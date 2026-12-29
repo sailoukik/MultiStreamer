@@ -49,10 +49,53 @@ type Player struct {
 	// their track IDs. Once the engine commits to a URI it cannot be recalled,
 	// so onStreamStart uses this to spot a queue edit that came too late.
 	staged     map[string]string
+	shuffle    shuffler
+	lookup     func(id string) (provider.Track, bool)
+	resolvers  map[string]Resolver
 	stageMu    sync.Mutex // orders PlayURI and SetNextURI; taken before mu
 	done       chan struct{}
 	pollWakeCh chan struct{}
 	closeOnce  sync.Once
+}
+
+// Resolver returns the URI to play for a track: a file:// URI, or a loopback
+// http:// URI for a stream served by this process.
+type Resolver func(provider.Track) (string, error)
+
+// AddSource lets the player play tracks whose ID starts with prefix. Call it
+// before playback starts.
+func (p *Player) AddSource(prefix string, r Resolver) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.resolvers == nil {
+		p.resolvers = make(map[string]Resolver)
+	}
+	p.resolvers[prefix] = r
+}
+
+// SetLookup sets how to find queued IDs that LoadTracks did not include, such
+// as search results from a streaming source.
+func (p *Player) SetLookup(fn func(id string) (provider.Track, bool)) {
+	p.mu.Lock()
+	p.lookup = fn
+	p.mu.Unlock()
+}
+
+// resolve returns the URI for a track from any source.
+func (p *Player) resolve(t provider.Track) (string, error) {
+	p.mu.RLock()
+	var r Resolver
+	for prefix, fn := range p.resolvers {
+		if strings.HasPrefix(t.ID, prefix) {
+			r = fn
+			break
+		}
+	}
+	p.mu.RUnlock()
+	if r != nil {
+		return r(t)
+	}
+	return trackURI(t)
 }
 
 func newWithEngine(engine gstEngine) *Player {
@@ -116,7 +159,7 @@ func (p *Player) currentState() player.State {
 }
 
 func (p *Player) playTrack(t provider.Track) {
-	uri, err := trackURI(t)
+	uri, err := p.resolve(t)
 	if err != nil {
 		p.mu.Lock()
 		p.state.Track = nil
@@ -159,7 +202,8 @@ func trackURI(t provider.Track) (string, error) {
 }
 
 // nextIdxLocked returns the index that follows the current track when it plays
-// to its end. The caller holds mu.
+// to its end. The answer is stable until the queue, track or mode changes. The
+// caller holds mu for writing.
 func (p *Player) nextIdxLocked() (int, bool) {
 	n := len(p.queue)
 	switch {
@@ -167,6 +211,8 @@ func (p *Player) nextIdxLocked() (int, bool) {
 		return 0, false
 	case p.state.RepeatMode == player.RepeatModeOne:
 		return p.idx, true
+	case p.state.ShuffleMode && n > 1:
+		return p.shuffle.next(p.queue, p.idx, p.state.RepeatMode == player.RepeatModeAll)
 	case p.idx+1 < n:
 		return p.idx + 1, true
 	default:
@@ -180,17 +226,17 @@ func (p *Player) nextIdxLocked() (int, bool) {
 func (p *Player) stageNext() {
 	p.stageMu.Lock()
 	defer p.stageMu.Unlock()
-	p.mu.RLock()
+	p.mu.Lock()
 	idx, ok := p.nextIdxLocked()
 	ok = ok && p.state.Track != nil && !p.ended && !p.stopped && !p.closed
 	var t provider.Track
 	if ok {
 		t = p.queue[idx]
 	}
-	p.mu.RUnlock()
+	p.mu.Unlock()
 	uri := ""
 	if ok {
-		if u, err := trackURI(t); err == nil {
+		if u, err := p.resolve(t); err == nil {
 			uri = u
 			p.mu.Lock()
 			if p.staged == nil {
@@ -254,6 +300,7 @@ func (p *Player) Play() error {
 	if (p.ended || p.state.Track == nil) && len(p.queue) > 0 {
 		if p.ended || p.idx < 0 || p.idx >= len(p.queue) {
 			p.idx = 0
+			p.shuffle = shuffler{}
 		}
 		p.ended = false
 		t := p.queue[p.idx]
@@ -299,13 +346,8 @@ func (p *Player) Next() error {
 	if p.idx < 0 || p.idx >= len(p.queue) {
 		p.idx = 0
 	}
-	if p.state.RepeatMode == player.RepeatModeOne {
-		t := p.queue[p.idx]
-		p.mu.Unlock()
-		p.playTrack(t)
-		return nil
-	}
-	if p.state.RepeatMode == player.RepeatModeOff && p.idx >= len(p.queue)-1 {
+	idx, ok := p.nextIdxLocked()
+	if !ok {
 		p.ended = true
 		p.state.Playing = false
 		p.state.Position = 0
@@ -315,7 +357,7 @@ func (p *Player) Next() error {
 		p.broadcast(s)
 		return nil
 	}
-	p.idx = (p.idx + 1) % len(p.queue)
+	p.idx = idx
 	t := p.queue[p.idx]
 	p.mu.Unlock()
 	p.playTrack(t)
@@ -371,13 +413,14 @@ func (p *Player) SetQueue(ids []string) error {
 		return nil
 	}
 	p.mu.Lock()
-	newQueue := tracksForIDs(p.allTracks, ids)
+	newQueue := p.tracksForIDsLocked(ids)
 	if len(newQueue) == 0 {
 		p.mu.Unlock()
 		return nil
 	}
 	p.queue = newQueue
 	p.idx = 0
+	p.shuffle = shuffler{}
 	t := p.queue[0]
 	p.mu.Unlock()
 	p.playTrack(t)
@@ -403,7 +446,7 @@ func (p *Player) SetPlaylist(_ string, startIdx int) error {
 
 func (p *Player) AppendQueue(ids []string) error {
 	p.mu.Lock()
-	extra := tracksForIDs(p.allTracks, ids)
+	extra := p.tracksForIDsLocked(ids)
 	if len(extra) == 0 {
 		p.mu.Unlock()
 		return nil
@@ -440,7 +483,9 @@ func (p *Player) SetRepeat(mode int) error {
 func (p *Player) SetShuffle(on bool) error {
 	p.mu.Lock()
 	p.state.ShuffleMode = on
+	p.shuffle = shuffler{}
 	p.mu.Unlock()
+	p.stageNext()
 	return nil
 }
 
@@ -585,14 +630,18 @@ func (p *Player) LoadTracks(tracks []provider.Track) {
 	p.mu.Unlock()
 }
 
-func tracksForIDs(tracks []provider.Track, ids []string) []provider.Track {
-	byID := make(map[string]provider.Track, len(tracks))
-	for _, t := range tracks {
+func (p *Player) tracksForIDsLocked(ids []string) []provider.Track {
+	byID := make(map[string]provider.Track, len(p.allTracks))
+	for _, t := range p.allTracks {
 		byID[t.ID] = t
 	}
 	out := make([]provider.Track, 0, len(ids))
 	for _, id := range ids {
-		if t, ok := byID[id]; ok {
+		t, ok := byID[id]
+		if !ok && p.lookup != nil {
+			t, ok = p.lookup(id)
+		}
+		if ok {
 			out = append(out, t)
 		}
 	}

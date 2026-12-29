@@ -9,7 +9,7 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
 - [x] **M1: Local playback quality.** Gapless playback for local files, ReplayGain from tags,
   and a true format readout (codec, bit depth, sample rate). Leave samples unprocessed when
   EQ, gain and volume are neutral.
-- [ ] **M2: One library, many sources.** A source layer that combines providers, so search,
+- [x] **M2: One library, many sources.** A source layer that combines providers, so search,
   queue and library can mix local and streamed tracks in one run.
 - [ ] **M3: Navidrome / Subsonic.** Browse, search and stream original files without transcoding.
 - [ ] **M4: Spectrum visualizer.** Real-time FFT display.
@@ -17,7 +17,8 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
 - [ ] **M6: Spotify.** Starts with a short study of playback options, their quality limits and
   their terms. Needs a Premium account.
 - [ ] **M7: Apple Music in the shared source layer.** Move the inherited provider onto M2.
-- [ ] **M8: Semantic Vibe Mode.** Search the local library by mood with local embeddings.
+- [ ] **M8: Semantic Vibe Mode.** Search the local library by mood with local embeddings. Also fix
+  Vibe Mode's local index, which vibez never builds because it checks for the wrong provider name.
 
 ## Known limits
 

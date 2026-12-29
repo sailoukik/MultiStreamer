@@ -15,6 +15,7 @@ Early development, based on vibez 2.6.1. Added so far, for local files on Linux:
 
 - Gapless playback.
 - ReplayGain from file tags: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default).
+- Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
 
 With ReplayGain off, a flat equalizer and full volume, the player does not alter your samples.
