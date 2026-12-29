@@ -88,6 +88,11 @@ typedef struct {
     gdouble rg_val[4];
     GstElement* rg_volume;
     GstElement* rg_format;
+    // Visualizer tap: the latest samples, mixed to mono. NULL while it is off.
+    gfloat* tap;
+    guint64 tap_n;           // samples written since tap_rate was last set
+    gint tap_rate;
+    GstClockTime tap_end;    // running time just after the last sample
 } VibezGstState;
 
 enum { VIBEZ_RG_OFF = 0, VIBEZ_RG_TRACK = 1, VIBEZ_RG_ALBUM = 2 };
@@ -857,6 +862,118 @@ static void vibez_gst_set_replaygain(VibezGstState* st, gint mode) {
     vibez_rg_apply(st);
 }
 
+// ── Visualizer tap ──────────────────────────────────────────────────────────
+
+#define VIBEZ_TAP_SIZE (1u << 18) // over a second at 192 kHz; a power of two
+
+// on_tap_buffer copies samples for the visualizer. It never changes the buffer
+// and does nothing while the visualizer is off.
+static GstPadProbeReturn on_tap_buffer(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
+    VibezGstState* st = (VibezGstState*)user_data;
+    g_mutex_lock(&st->mu);
+    gboolean on = st->tap != NULL;
+    g_mutex_unlock(&st->mu);
+    GstBuffer* buf = GST_PAD_PROBE_INFO_BUFFER(info);
+    if (!on || !buf || !GST_BUFFER_PTS_IS_VALID(buf)) return GST_PAD_PROBE_OK;
+
+    gint rate = 0, ch = 0;
+    int fmt = 0; // 1: S16, 2: F32, 3: F64
+    GstCaps* caps = gst_pad_get_current_caps(pad);
+    if (caps) {
+        GstStructure* s = gst_caps_get_structure(caps, 0);
+        const gchar* f = gst_structure_get_string(s, "format");
+        gst_structure_get_int(s, "rate", &rate);
+        gst_structure_get_int(s, "channels", &ch);
+        if (g_strcmp0(f, "S16LE") == 0) fmt = 1;
+        else if (g_strcmp0(f, "F32LE") == 0) fmt = 2;
+        else if (g_strcmp0(f, "F64LE") == 0) fmt = 3;
+        gst_caps_unref(caps);
+    }
+    GstClockTime start = GST_CLOCK_TIME_NONE;
+    GstEvent* ev = gst_pad_get_sticky_event(pad, GST_EVENT_SEGMENT, 0);
+    if (ev) {
+        const GstSegment* seg = NULL;
+        gst_event_parse_segment(ev, &seg);
+        if (seg->format == GST_FORMAT_TIME)
+            start = gst_segment_to_running_time(seg, GST_FORMAT_TIME, GST_BUFFER_PTS(buf));
+        gst_event_unref(ev);
+    }
+    GstMapInfo map;
+    if (!fmt || rate <= 0 || ch <= 0 || !GST_CLOCK_TIME_IS_VALID(start) || !gst_buffer_map(buf, &map, GST_MAP_READ))
+        return GST_PAD_PROBE_OK;
+    gsize width = fmt == 1 ? 2 : fmt == 2 ? 4 : 8;
+    gsize frames = map.size / (width * (gsize)ch);
+    g_mutex_lock(&st->mu);
+    if (st->tap) {
+        if (st->tap_rate != rate) {
+            st->tap_rate = rate;
+            st->tap_n = 0;
+        }
+        for (gsize i = 0; i < frames; i++) {
+            gdouble sum = 0;
+            for (gint c = 0; c < ch; c++) {
+                gsize k = i * (gsize)ch + (gsize)c;
+                sum += fmt == 1 ? ((const gint16*)map.data)[k] / 32768.0
+                     : fmt == 2 ? (gdouble)((const gfloat*)map.data)[k]
+                                : ((const gdouble*)map.data)[k];
+            }
+            st->tap[(st->tap_n + i) & (VIBEZ_TAP_SIZE - 1)] = (gfloat)(sum / ch);
+        }
+        st->tap_n += frames;
+        st->tap_end = start + gst_util_uint64_scale_int(frames, GST_SECOND, rate);
+    }
+    g_mutex_unlock(&st->mu);
+    gst_buffer_unmap(buf, &map);
+    return GST_PAD_PROBE_OK;
+}
+
+static void vibez_tap_enable(VibezGstState* st, gboolean on) {
+    gfloat* fresh = on ? g_new0(gfloat, VIBEZ_TAP_SIZE) : NULL;
+    g_mutex_lock(&st->mu);
+    if (!on || !st->tap) {
+        gfloat* old = st->tap;
+        st->tap = fresh;
+        fresh = old;
+        st->tap_n = 0;
+        st->tap_rate = 0;
+    }
+    g_mutex_unlock(&st->mu);
+    g_free(fresh);
+}
+
+static gint vibez_tap_rate(VibezGstState* st) {
+    g_mutex_lock(&st->mu);
+    gint r = st->tap ? st->tap_rate : 0;
+    g_mutex_unlock(&st->mu);
+    return r;
+}
+
+// vibez_tap_read copies the n samples around the moment now being heard. The tap
+// sits ahead of the output buffers, so the newest samples are still to come.
+// It fails when that moment is not in the tap, such as just after a seek.
+static gboolean vibez_tap_read(GstElement* p, VibezGstState* st, gint rate, gfloat* out, guint n) {
+    GstClock* clock = gst_element_get_clock(p);
+    if (!clock) return FALSE;
+    GstClockTime t = gst_clock_get_time(clock), base = gst_element_get_base_time(p);
+    gst_object_unref(clock);
+    if (!GST_CLOCK_TIME_IS_VALID(t) || t < base) return FALSE;
+    t -= base;
+    gboolean ok = FALSE;
+    g_mutex_lock(&st->mu);
+    if (st->tap && st->tap_rate == rate && st->tap_n >= n) {
+        guint64 ahead = st->tap_end > t ? gst_util_uint64_scale_int(st->tap_end - t, rate, GST_SECOND) : 0;
+        ahead = ahead > n / 2 ? ahead - n / 2 : 0;
+        gboolean stale = st->tap_end + GST_SECOND / 2 < t;
+        if (!stale && ahead + n <= MIN(st->tap_n, VIBEZ_TAP_SIZE)) {
+            guint64 from = st->tap_n - ahead - n;
+            for (guint i = 0; i < n; i++) out[i] = st->tap[(from + i) & (VIBEZ_TAP_SIZE - 1)];
+            ok = TRUE;
+        }
+    }
+    g_mutex_unlock(&st->mu);
+    return ok;
+}
+
 // vibez_rg_wrap_filter returns a bin of "format ! volume ! inner", or inner
 // itself when the elements (coreelements, gst-plugins-base) are missing.
 static GstElement* vibez_rg_wrap_filter(GstElement* inner, VibezGstState* st) {
@@ -923,6 +1040,8 @@ static void vibez_gst_state_free(VibezGstState* st) {
     g_mutex_lock(&st->mu);
     g_free(st->next_uri);
     st->next_uri = NULL;
+    g_free(st->tap);
+    st->tap = NULL;
     g_mutex_unlock(&st->mu);
     g_mutex_clear(&st->mu);
     g_free(st);
@@ -1178,6 +1297,11 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const ch
         gboolean use_embedded_eq = (filter == NULL);
         if (!filter) filter = gst_element_factory_make("identity", "vibez-filter");
         if (filter) {
+            GstPad* tap = gst_element_get_static_pad(filter, "src");
+            if (tap) {
+                gst_pad_add_probe(tap, GST_PAD_PROBE_TYPE_BUFFER, on_tap_buffer, st, NULL);
+                gst_object_unref(tap);
+            }
             g_object_set(G_OBJECT(p), "audio-filter", vibez_rg_wrap_filter(filter, st), NULL);
             GstPad* sp = gst_element_get_static_pad(filter, "sink");
             if (sp) {
@@ -1338,6 +1462,7 @@ import (
 	"unsafe"
 
 	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/simone-vibes/vibez/internal/spectrum"
 )
 
 const aacDecoderHelp = "install gstreamer1.0-libav or gstreamer1.0-plugins-bad (Debian/Ubuntu) / gst-libav or gst-plugins-bad (Arch/Fedora)"
@@ -1605,6 +1730,43 @@ func (p *Player) SetVolume(v float64) {
 		C.vibez_gst_set_volume(p.pipeline, C.gdouble(v))
 	}
 	p.mu.Unlock()
+}
+
+// SetSpectrum starts or stops collecting samples for Spectrum.
+func (p *Player) SetSpectrum(on bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.st != nil {
+		var b C.gboolean
+		if on {
+			b = 1
+		}
+		C.vibez_tap_enable(p.st, b)
+	}
+}
+
+// Spectrum returns n bar levels (0 to 1, low to high frequency) for the audio
+// being heard now, or nil when there is none.
+func (p *Player) Spectrum(n int) []float64 {
+	samples, rate := p.heard()
+	return spectrum.Levels(samples, rate, n)
+}
+
+func (p *Player) heard() ([]float32, int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pipeline == nil || p.st == nil {
+		return nil, 0
+	}
+	rate := C.vibez_tap_rate(p.st)
+	if rate <= 0 {
+		return nil, 0
+	}
+	buf := make([]float32, spectrum.WindowSize(int(rate)))
+	if C.vibez_tap_read(p.pipeline, p.st, rate, (*C.gfloat)(unsafe.Pointer(&buf[0])), C.guint(len(buf))) == 0 { //nolint:gosec // buffer and length match
+		return nil, 0
+	}
+	return buf, int(rate)
 }
 
 // ReplayGain modes for SetReplayGain.

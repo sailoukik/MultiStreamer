@@ -32,6 +32,8 @@ func (f *fakeGST) Seek(time.Duration)      {}
 func (f *fakeGST) SetVolume(float64)       {}
 func (f *fakeGST) SetEqualizer([]float64)  {}
 func (f *fakeGST) SetReplayGain(int)       {}
+func (f *fakeGST) SetSpectrum(bool)        {}
+func (f *fakeGST) Spectrum(int) []float64  { return nil }
 func (f *fakeGST) SetNextURI(u string)     { f.mu.Lock(); f.next = u; f.mu.Unlock() }
 func (f *fakeGST) Destroy()                {}
 func (f *fakeGST) Position() time.Duration { f.mu.Lock(); defer f.mu.Unlock(); return f.pos }

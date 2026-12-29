@@ -109,6 +109,14 @@ type ReplayGainer interface {
 	SetReplayGain(mode string) error
 }
 
+// Visualizer is implemented by players that can show what is being heard.
+type Visualizer interface {
+	SetSpectrum(on bool)
+	// Spectrum returns n levels from 0 to 1, from low to high frequency, or nil
+	// when nothing is being heard.
+	Spectrum(n int) []float64
+}
+
 // QueueSnapshot is a queue and the place reached in it.
 type QueueSnapshot struct {
 	Tracks      []provider.Track
