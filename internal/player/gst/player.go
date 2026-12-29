@@ -81,7 +81,17 @@ typedef struct {
     guint32 eq_seen;
     gint eq_rate;
     VibezBiquad eq_bank[VIBEZ_EQ_BANDS];
+    // ReplayGain: mode plus the tags of the stream now passing the filter.
+    // rg_volume and rg_format live in the audio-filter bin and are owned by it.
+    gint rg_mode; // VIBEZ_RG_*
+    gboolean rg_has[4]; // indexed by VIBEZ_RG_TAG_*
+    gdouble rg_val[4];
+    GstElement* rg_volume;
+    GstElement* rg_format;
 } VibezGstState;
+
+enum { VIBEZ_RG_OFF = 0, VIBEZ_RG_TRACK = 1, VIBEZ_RG_ALBUM = 2 };
+enum { VIBEZ_RG_TAG_TG = 0, VIBEZ_RG_TAG_TP = 1, VIBEZ_RG_TAG_AG = 2, VIBEZ_RG_TAG_AP = 3 };
 
 // ── Embedded GstElement: vibez_aac_parse ────────────────────────────────────
 // Parses ADTS AAC frames into raw AAC frames with codec_data (AudioSpecificConfig)
@@ -757,6 +767,107 @@ static GstPadProbeReturn on_filter_event(GstPad* pad, GstPadProbeInfo* info, gpo
     return GST_PAD_PROBE_OK;
 }
 
+// ── ReplayGain ──────────────────────────────────────────────────────────────
+
+// vibez_rg_factor returns the linear gain for the current stream. The caller
+// holds st->mu. Untagged streams and mode off give exactly 1.0, which makes the
+// volume element pass samples through untouched. The result never pushes the
+// tagged peak past full scale; with no peak tag, positive gain is not applied.
+static gdouble vibez_rg_factor(const VibezGstState* st) {
+    if (st->rg_mode == VIBEZ_RG_OFF) return 1.0;
+    int g = VIBEZ_RG_TAG_TG;
+    if ((st->rg_mode == VIBEZ_RG_ALBUM && st->rg_has[VIBEZ_RG_TAG_AG]) || !st->rg_has[g])
+        g = VIBEZ_RG_TAG_AG;
+    if (!st->rg_has[g] || !isfinite(st->rg_val[g])) return 1.0;
+    gdouble db = CLAMP(st->rg_val[g], -51.0, 51.0);
+    gdouble lin = pow(10.0, db / 20.0);
+    gdouble peak = 1.0;
+    if (st->rg_has[g + 1] && isfinite(st->rg_val[g + 1]) && st->rg_val[g + 1] > 0.0)
+        peak = st->rg_val[g + 1];
+    return MIN(lin, 1.0 / peak);
+}
+
+// vibez_rg_apply pushes the current factor to the volume element. Called on the
+// streaming thread, it takes effect on the next buffer of that stream.
+static void vibez_rg_apply(VibezGstState* st) {
+    g_mutex_lock(&st->mu);
+    gdouble f = vibez_rg_factor(st);
+    g_mutex_unlock(&st->mu);
+    if (st->rg_volume) g_object_set(G_OBJECT(st->rg_volume), "volume", f, NULL);
+}
+
+static GstPadProbeReturn on_rg_event(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
+    (void)pad;
+    static const char* const names[4] = {
+        GST_TAG_TRACK_GAIN, GST_TAG_TRACK_PEAK, GST_TAG_ALBUM_GAIN, GST_TAG_ALBUM_PEAK
+    };
+    VibezGstState* st = (VibezGstState*)user_data;
+    GstEvent* ev = GST_PAD_PROBE_INFO_EVENT(info);
+    if (GST_EVENT_TYPE(ev) == GST_EVENT_STREAM_START) {
+        g_mutex_lock(&st->mu);
+        memset(st->rg_has, 0, sizeof(st->rg_has));
+        g_mutex_unlock(&st->mu);
+        vibez_rg_apply(st);
+    } else if (GST_EVENT_TYPE(ev) == GST_EVENT_TAG) {
+        GstTagList* tags = NULL;
+        gst_event_parse_tag(ev, &tags);
+        if (!tags) return GST_PAD_PROBE_OK;
+        g_mutex_lock(&st->mu);
+        for (int i = 0; i < 4; i++) {
+            gdouble v;
+            if (gst_tag_list_get_double(tags, names[i], &v)) {
+                st->rg_has[i] = TRUE;
+                st->rg_val[i] = v;
+            }
+        }
+        g_mutex_unlock(&st->mu);
+        vibez_rg_apply(st);
+    }
+    return GST_PAD_PROBE_OK;
+}
+
+// vibez_gst_set_replaygain switches mode live. Gain is applied in 32-bit float,
+// which holds 16- and 24-bit samples exactly; with ReplayGain off the format is
+// left alone.
+static void vibez_gst_set_replaygain(VibezGstState* st, gint mode) {
+    if (!st || !st->rg_volume || !st->rg_format) return;
+    g_mutex_lock(&st->mu);
+    st->rg_mode = mode;
+    g_mutex_unlock(&st->mu);
+    GstCaps* caps = mode == VIBEZ_RG_OFF ? gst_caps_new_any()
+        : gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "F32LE", NULL);
+    g_object_set(G_OBJECT(st->rg_format), "caps", caps, NULL);
+    gst_caps_unref(caps);
+    vibez_rg_apply(st);
+}
+
+// vibez_rg_wrap_filter returns a bin of "format ! volume ! inner", or inner
+// itself when the elements (coreelements, gst-plugins-base) are missing.
+static GstElement* vibez_rg_wrap_filter(GstElement* inner, VibezGstState* st) {
+    GstElement* fmt = gst_element_factory_make("capsfilter", "vibez-rg-format");
+    GstElement* vol = gst_element_factory_make("volume", "vibez-rg-volume");
+    if (!fmt || !vol) {
+        if (fmt) gst_object_unref(fmt);
+        if (vol) gst_object_unref(vol);
+        return inner;
+    }
+    GstElement* bin = gst_bin_new("vibez-filter-bin");
+    gst_bin_add_many(GST_BIN(bin), fmt, vol, inner, NULL);
+    gst_element_link_many(fmt, vol, inner, NULL);
+    GstPad* sink = gst_element_get_static_pad(fmt, "sink");
+    GstPad* src = gst_element_get_static_pad(inner, "src");
+    gst_element_add_pad(bin, gst_ghost_pad_new("sink", sink));
+    gst_element_add_pad(bin, gst_ghost_pad_new("src", src));
+    gst_object_unref(sink);
+    gst_object_unref(src);
+    GstPad* vp = gst_element_get_static_pad(vol, "sink");
+    gst_pad_add_probe(vp, GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM, on_rg_event, st, NULL);
+    gst_object_unref(vp);
+    st->rg_format = fmt;
+    st->rg_volume = vol;
+    return bin;
+}
+
 static void on_about_to_finish(GstElement* playbin, gpointer user_data) {
     VibezGstState* st = (VibezGstState*)user_data;
     if (!st) return;
@@ -987,7 +1098,10 @@ static void on_deep_element_added(GstBin* bin, GstBin* sub_bin, GstElement* elem
 // both the priming trim and the 10-band EQ). playbin is preferred over playbin3
 // because GStreamer's uridecodebin3/decodebin3 can stall READY->PAUSED and miss
 // gapless about-to-finish transitions under single-core contention.
-static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st) {
+//
+// sinkDesc, when set, is a gst-launch bin description that replaces the audio
+// output. Tests use it to capture the samples that would reach the device.
+static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const char* sinkDesc) {
     GstElement* p = gst_element_factory_make("playbin", "vibez-audio");
     if (!p) p = gst_element_factory_make("playbin3", "vibez-audio");
     if (p) {
@@ -1003,7 +1117,10 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st) {
         g_signal_connect(p, "about-to-finish", G_CALLBACK(on_about_to_finish), (gpointer)st);
         g_signal_connect(p, "deep-element-added", G_CALLBACK(on_deep_element_added), NULL);
         const char* null_env = getenv("VIBEZ_NULL_AUDIO");
-        if (null_env && strcmp(null_env, "1") == 0) {
+        if (sinkDesc && sinkDesc[0] != '\0') {
+            GstElement* sink = gst_parse_bin_from_description(sinkDesc, TRUE, NULL);
+            if (sink) g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
+        } else if (null_env && strcmp(null_env, "1") == 0) {
             GstElement* fake = gst_element_factory_make("fakesink", "vibez-nullsink");
             if (fake) {
                 g_object_set(G_OBJECT(fake), "sync", (gboolean)TRUE, NULL);
@@ -1032,7 +1149,7 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st) {
         gboolean use_embedded_eq = (filter == NULL);
         if (!filter) filter = gst_element_factory_make("identity", "vibez-filter");
         if (filter) {
-            g_object_set(G_OBJECT(p), "audio-filter", filter, NULL);
+            g_object_set(G_OBJECT(p), "audio-filter", vibez_rg_wrap_filter(filter, st), NULL);
             GstPad* sp = gst_element_get_static_pad(filter, "sink");
             if (sp) {
                 gst_pad_add_probe(sp, GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM, on_filter_event, st, NULL);
@@ -1221,6 +1338,12 @@ type Player struct {
 
 // New initialises GStreamer once and returns a ready Player.
 func New() (*Player, error) {
+	return newWithSink("")
+}
+
+// newWithSink is New with the audio output replaced by a gst-launch bin
+// description. An empty description selects the normal output.
+func newWithSink(sinkDesc string) (*Player, error) {
 	once.Do(func() { C.vibez_gst_init() })
 	st := C.vibez_gst_state_new()
 	p := &Player{
@@ -1230,7 +1353,9 @@ func New() (*Player, error) {
 	}
 
 	var eq *C.GstElement
-	pl := C.vibez_gst_new(&eq, st) //nolint:gocritic // CGO wrapper triggers false-positive dupSubExpr
+	desc := C.CString(sinkDesc)
+	defer C.free(unsafe.Pointer(desc))
+	pl := C.vibez_gst_new(&eq, st, desc) //nolint:gocritic // CGO wrapper triggers false-positive dupSubExpr
 	if pl == nil {
 		C.vibez_gst_state_free(st)
 		return nil, fmt.Errorf("gst: playbin3/playbin element unavailable — is gstreamer1.0-plugins-base installed?")
@@ -1367,19 +1492,23 @@ func (p *Player) SetNextURI(uri string) {
 }
 
 // PlayURI loads the given URI (file:// or loopback http://) and starts playback.
-func (p *Player) PlayURI(uri string) {
-	if !isAllowedPlayURI(uri) {
+func (p *Player) PlayURI(uri string) { p.playURIs(uri, "") }
+
+// playURIs is PlayURI with the gapless successor staged before playback starts.
+func (p *Player) playURIs(uri, next string) {
+	if !isAllowedPlayURI(uri) || (next != "" && !isAllowedPlayURI(next)) {
 		return
 	}
-	cs := C.CString(uri)
+	cs, cn := C.CString(uri), C.CString(next)
 	defer C.free(unsafe.Pointer(cs))
+	defer C.free(unsafe.Pointer(cn))
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.pipeline == nil {
 		return
 	}
 	if p.st != nil {
-		C.vibez_gst_state_set_next_uri(p.st, nil)
+		C.vibez_gst_state_set_next_uri(p.st, cn)
 	}
 	p.committedURI = ""
 	C.vibez_gst_set_uri(p.pipeline, p.st, cs)
@@ -1447,6 +1576,26 @@ func (p *Player) SetVolume(v float64) {
 		C.vibez_gst_set_volume(p.pipeline, C.gdouble(v))
 	}
 	p.mu.Unlock()
+}
+
+// ReplayGain modes for SetReplayGain.
+const (
+	ReplayGainOff   = int(C.VIBEZ_RG_OFF)
+	ReplayGainTrack = int(C.VIBEZ_RG_TRACK)
+	ReplayGainAlbum = int(C.VIBEZ_RG_ALBUM)
+)
+
+// SetReplayGain applies the loudness tags of each stream. Unknown modes count
+// as off.
+func (p *Player) SetReplayGain(mode int) {
+	if mode != ReplayGainTrack && mode != ReplayGainAlbum {
+		mode = ReplayGainOff
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pipeline != nil {
+		C.vibez_gst_set_replaygain(p.st, C.gint(mode))
+	}
 }
 
 // SetEqualizer sets the 10-band equalizer gains in dB (clamped to [-24, +12]).

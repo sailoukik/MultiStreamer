@@ -5,8 +5,8 @@ interface, each at the highest quality its source provides.
 
 Each milestone must build, pass tests and CI, and be merged before the next one starts.
 
-- [ ] **M0: Foundation.** Fork, release settings, docs, CI.
-- [ ] **M1: Local playback quality.** Gapless playback for local files, ReplayGain from tags,
+- [x] **M0: Foundation.** Fork, release settings, docs, CI.
+- [x] **M1: Local playback quality.** Gapless playback for local files, ReplayGain from tags,
   and a true format readout (codec, bit depth, sample rate). Leave samples unprocessed when
   EQ, gain and volume are neutral.
 - [ ] **M2: One library, many sources.** A source layer that combines providers, so search,
