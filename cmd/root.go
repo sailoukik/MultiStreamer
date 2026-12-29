@@ -20,6 +20,7 @@ import (
 	"github.com/simone-vibes/vibez/internal/provider"
 	demoProvider "github.com/simone-vibes/vibez/internal/provider/demo"
 	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/simone-vibes/vibez/internal/provider/multi"
 	"github.com/simone-vibes/vibez/internal/tui"
 	"github.com/simone-vibes/vibez/internal/tui/styles"
 	"github.com/simone-vibes/vibez/internal/vibe"
@@ -127,10 +128,15 @@ func runTUI(_ *cobra.Command, _ []string) error {
 
 		iconPath := assets.InstallIcon()
 		assets.InstallDesktopEntry()
-		prov, err := localProvider.New(cfg.MusicDir)
+		localProv, err := localProvider.New(cfg.MusicDir)
 		if err != nil {
 			return fmt.Errorf("local provider: %w", err)
 		}
+		// Streaming sources join this list as they are added.
+		prov := multi.New(multi.Source{
+			Provider: localProv,
+			Owns:     multi.HasPrefix("local:", "local-album:"),
+		})
 		plyr, err := localPlayer.New(func(msg string) {
 			fmt.Fprintln(os.Stderr, msg)
 		})
@@ -142,11 +148,16 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		if err != nil {
 			return fmt.Errorf("loading local tracks: %w", err)
 		}
+		if s, ok := any(plyr).(interface {
+			SetLookup(func(string) (provider.Track, bool))
+		}); ok {
+			s.SetLookup(prov.Track)
+		}
 		plyr.LoadTracks(tracks)
 		opts.IconPath = iconPath
 		opts.InitialTracks = tracks
 		opts.Backend = "Local mode · playing from " + cfg.MusicDir
-		opts.ScanNotice = prov.ScanNotice()
+		opts.ScanNotice = localProv.ScanNotice()
 		var progRef atomic.Pointer[tea.Program]
 		stopIPC, ipcLog := startControlIPC(cfg, prov, plyr, func(tracks []provider.Track) {
 			if pr := progRef.Load(); pr != nil {
