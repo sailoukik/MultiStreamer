@@ -660,6 +660,14 @@ func (m *Model) restoreAudioSettings() []tea.Cmd {
 		}))
 		m.appendLog("[eq] restored from config")
 	}
+	if mode := m.cfg.GetReplayGain(); mode != player.ReplayGainOff {
+		if rg, ok := m.player.(player.ReplayGainer); ok {
+			cmds = append(cmds, m.playerCmd(func(player.Player) error {
+				return rg.SetReplayGain(mode)
+			}))
+			m.appendLog("[replaygain] restored " + mode)
+		}
+	}
 	return cmds
 }
 
@@ -2137,6 +2145,7 @@ var allCommands = []cmdEntry{
 	{"vibe", "vibe [backend] [model]", "Select or inspect the Vibe AI backend (auto, apple-fm, ollama, lmstudio, llamacpp, omp, claude, gemini, gemini-acp, codex, codex-acp, copilot, opencode, opencode-acp, llm, keyword)"},
 	{"vol", "vol <0-100|+n|-n>", "Set, raise, or lower volume (e.g. vol 80, vol +10, vol -5)"},
 	{"quality", "quality <high|standard|256|64>", "Set Apple Music AAC bitrate"},
+	{"replaygain", "replaygain <off|track|album>", "Level loudness from ReplayGain tags (local files on Linux)"},
 	{"art", "art", "Toggle album-art view (cover + track info instead of the bar)"},
 	{"mute", "mute", "Toggle mute"},
 	{"login", "login", "Connect or re-authenticate your Apple Music account"},
@@ -2398,6 +2407,32 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 				return errors.Join(p.ClearQueue(), p.Stop())
 			})
 		}
+		return nil
+
+	case cmd == "replaygain" || strings.HasPrefix(cmd, "replaygain "):
+		mode := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(cmd, "replaygain")))
+		rg, ok := m.player.(player.ReplayGainer)
+		switch {
+		case !ok:
+			m.errMsg = "ReplayGain is not available with this player"
+		case mode == "":
+			m.errMsg = "ReplayGain is " + m.cfg.GetReplayGain() + "; use :replaygain <off|track|album>"
+		case !m.cfg.SetReplayGain(mode):
+			m.errMsg = ":replaygain requires off, track, or album"
+		default:
+			m.appendLog("[replaygain] → " + mode)
+			cfg := m.cfg
+			return func() tea.Msg {
+				if err := rg.SetReplayGain(mode); err != nil {
+					return errMsg{err}
+				}
+				if err := cfg.Save(""); err != nil {
+					return errMsg{fmt.Errorf("saving replaygain: %w", err)}
+				}
+				return nil
+			}
+		}
+		m.errExpiry = time.Now().Add(4 * time.Second)
 		return nil
 
 	case strings.HasPrefix(cmd, "quality"):
@@ -4715,6 +4750,7 @@ func (m *Model) enrichTrackFromQueue(t *provider.Track) {
 	}
 	if t.LocalFormat == "" {
 		t.LocalFormat = qt.LocalFormat
+		t.SampleRate, t.BitDepth = qt.SampleRate, qt.BitDepth
 	}
 }
 
@@ -4774,7 +4810,7 @@ func formatBadge(t *provider.Track, bitrateKbps int) (output, catalog string) {
 	}
 	if localPath != "" {
 		if t.LocalFormat != "" {
-			return t.LocalFormat, ""
+			return t.LocalQuality(), ""
 		}
 		return local.LosslessFormatLabel(localPath), ""
 	}

@@ -55,6 +55,9 @@ type Config struct {
 	LastfmSessionKey string `json:"lastfm_session_key,omitempty"`
 	// EQBands stores the last saved 10-band equalizer settings. nil means flat.
 	EQBands []EQBand `json:"eq_bands,omitempty"`
+	// ReplayGain is "track" or "album" to level loudness from file tags.
+	// Anything else means off.
+	ReplayGain string `json:"replaygain,omitempty"`
 	// WSL enables audio tuning workarounds for WSL2 environments where Hyper-V
 	// scheduler jitter causes audio underruns with default Chrome buffer sizes.
 	WSL bool `json:"wsl,omitempty"`
@@ -204,6 +207,30 @@ func (c *Config) DesktopNotificationsEnabled() bool {
 	c.stateMu.RLock()
 	defer c.stateMu.RUnlock()
 	return c.DesktopNotifications
+}
+
+// GetReplayGain returns the ReplayGain mode: "off", "track" or "album".
+func (c *Config) GetReplayGain() string {
+	if c == nil {
+		return "off"
+	}
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	if c.ReplayGain == "track" || c.ReplayGain == "album" {
+		return c.ReplayGain
+	}
+	return "off"
+}
+
+// SetReplayGain stores the mode and reports whether it is a known one.
+func (c *Config) SetReplayGain(mode string) bool {
+	if c == nil || (mode != "off" && mode != "track" && mode != "album") {
+		return false
+	}
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	c.ReplayGain = mode
+	return true
 }
 
 // GetEQBands returns a detached copy of the saved equalizer bands safely.
@@ -500,6 +527,7 @@ func (c *Config) forPersistence() *Config {
 		LastfmAPISecret:      c.LastfmAPISecret,
 		LastfmSessionKey:     c.LastfmSessionKey,
 		EQBands:              slices.Clone(c.EQBands),
+		ReplayGain:           c.ReplayGain,
 		WSL:                  c.WSL,
 		AlbumArt:             c.AlbumArt,
 		DesktopNotifications: c.DesktopNotifications,
