@@ -3,6 +3,7 @@
 package local
 
 import (
+	"errors"
 	"sync"
 	"time"
 
@@ -333,6 +334,20 @@ func (c *crossfader) current() fadeEngine {
 func (c *crossfader) Spectrum(n int) []float64 { return c.current().Spectrum(n) }
 
 func (c *crossfader) Position() time.Duration { return c.current().Position() }
+
+// SetOutput stops playback and changes the output of the current engine. The
+// caller stages no crossfades while a device is set, so no other engine needs it.
+func (c *crossfader) SetOutput(device string) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.cutTail()
+	c.next, c.armed, c.playing = "", false, false
+	o, ok := c.cur.(outputEngine)
+	if !ok {
+		return errors.New("not supported")
+	}
+	return o.SetOutput(device)
+}
 
 func (c *crossfader) SetNextURI(uri string) {
 	c.mu.Lock()

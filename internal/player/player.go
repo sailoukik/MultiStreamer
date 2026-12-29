@@ -43,6 +43,7 @@ type State struct {
 	Loading     bool // true when MusicKit playbackState is loading/buffering
 	Position    time.Duration
 	Volume      float64  // 0.0–1.0
+	Output      string   // what a card in exclusive use runs at, such as "JA11 24/96"; "" otherwise
 	Bitrate     int      // streaming bitrate in kbps; 0 = unknown
 	RepeatMode  int      // RepeatModeOff / RepeatModeOne / RepeatModeAll
 	ShuffleMode bool     // true = shuffle on
@@ -113,6 +114,17 @@ type ReplayGainer interface {
 // Zero turns it off, for gapless changes.
 type Crossfader interface {
 	SetCrossfade(d time.Duration) error
+}
+
+// ExclusiveOutput is implemented by players that can take over a sound card and
+// play to it directly, at each track's own sample rate.
+type ExclusiveOutput interface {
+	// ExclusiveCard checks that a card is connected, or finds the one in use when
+	// name is empty. ownVolume reports whether it is known to have a volume control
+	// of its own; without one it plays at full level.
+	ExclusiveCard(name string) (card string, ownVolume bool, err error)
+	// SetExclusive takes over a card, or goes back to shared output when it is "".
+	SetExclusive(card string) error
 }
 
 // Visualizer is implemented by players that can show what is being heard.
