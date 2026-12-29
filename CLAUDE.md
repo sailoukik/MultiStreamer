@@ -6,7 +6,8 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 
 ## Status
 
-Done: M0 (foundation), M1 (local playback quality). Next: **M2 (one library, many sources)**. Plan: `ROADMAP.md`.
+Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources).
+Next: **M3 (Navidrome / Subsonic)**. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
 ## Commands
@@ -22,7 +23,6 @@ VIBEZ_NULL_AUDIO=1 ./vibez --local --music-dir DIR   # no sound output
 
 - vibez keeps its config in `$HOME/.config/vibez` and ignores `XDG_CONFIG_HOME`. For trial runs set
   `HOME` to a scratch directory, or the run overwrites the real settings.
-- `local` ignores shuffle on Linux (inherited from vibez).
 - Tests that decode AAC fail without `gst-libav` (or another GStreamer AAC decoder).
 - If you change `XDG_CACHE_HOME` for tests, GStreamer rescans its plugins on first use, which
   takes over a minute. Reuse that cache directory, or set `GST_REGISTRY`.
@@ -33,6 +33,9 @@ VIBEZ_NULL_AUDIO=1 ./vibez --local --music-dir DIR   # no sound output
   (`browserless_flow.go`).
 - `internal/provider/provider.go`: `Provider` interface (search, library, playlists) and `Track`.
   Implementations: `apple`, `local`, `demo`.
+- `internal/provider/multi`: combines sources and routes each ID to its owner by prefix. IDs are
+  never rewritten, so a new source needs its own prefix (`local:` and `local-album:` are taken).
+  A failing source becomes a warning while any other works. Used by `--local`; add sources there.
 - `internal/player/player.go`: `Player` interface (transport, queue, EQ). Implementations:
   `browserless` (Apple Music), `local`, `demo`.
 - `internal/player/gst/player.go`: Linux GStreamer pipeline, mostly C in the cgo preamble.
@@ -42,7 +45,8 @@ VIBEZ_NULL_AUDIO=1 ./vibez --local --music-dir DIR   # no sound output
   It only accepts `file://` and loopback `http://` URIs, and disables remote HTTP sources, so
   remote streams must go through a local proxy.
 - `internal/player/local/player.go`: call `stageNext` after any change to the queue, position or
-  repeat mode, so the engine always holds the right next track.
+  repeat mode, so the engine always holds the right next track. New sources plug in with
+  `AddSource(prefix, resolver)`, which turns a track into a playable URI (Linux only so far).
 - `internal/tui/`: `model.go` is the root model; panels are in `views/`.
 
 ## Rules
