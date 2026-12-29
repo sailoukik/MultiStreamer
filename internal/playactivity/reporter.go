@@ -289,8 +289,8 @@ func (r *Reporter) endLocked(st player.State, reason int) {
 // reportID returns the ID Apple Music knows the track by, or "" if the track is
 // not one it can be reported under.
 func reportID(t provider.Track) string {
-	if t.ID == "" {
-		return ""
+	if strings.HasPrefix(t.ID, "local:") {
+		return "" // the user's own file; the ID holds its path
 	}
 	return t.ID
 }

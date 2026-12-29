@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/dhowden/tag"
 	"github.com/simone-vibes/vibez/internal/provider"
@@ -26,8 +27,11 @@ import (
 
 // Provider scans a local directory and exposes tracks via the provider interface.
 type Provider struct {
-	dir    string
+	dir string
+
+	mu     sync.RWMutex // guards everything below
 	tracks []provider.Track
+	byID   map[string]provider.Track
 
 	// skipped counts the files the last scan ignored for an unsupported
 	// extension, keyed by that extension ("" for a file that has none).
@@ -38,11 +42,51 @@ type Provider struct {
 
 // New creates a Provider and performs the initial directory scan.
 func New(dir string) (*Provider, error) {
-	p := &Provider{dir: dir}
+	p := Unscanned(dir)
 	if err := p.scan(); err != nil {
 		return nil, err
 	}
 	return p, nil
+}
+
+// Unscanned returns a Provider that is empty until Rescan is called.
+func Unscanned(dir string) *Provider { return &Provider{dir: dir} }
+
+// Rescan reads the directory again. On failure the last result is kept.
+func (p *Provider) Rescan(ctx context.Context) error {
+	res, err := scanDirectory(ctx, p.dir, false)
+	if err != nil {
+		return err
+	}
+	p.store(res)
+	return nil
+}
+
+func (p *Provider) store(res scanResult) {
+	byID := make(map[string]provider.Track, len(res.tracks))
+	for _, t := range res.tracks {
+		byID[t.ID] = t
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.tracks, p.byID = res.tracks, byID
+	p.skipped, p.unreadable = res.skipped, res.unreadable
+}
+
+// Track returns the track with the given ID.
+func (p *Provider) Track(id string) (provider.Track, bool) {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	t, ok := p.byID[id]
+	return t, ok
+}
+
+// all returns the current tracks. A rescan replaces the slice and never changes
+// it, so callers may read it without the lock.
+func (p *Provider) all() []provider.Track {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	return p.tracks
 }
 
 func (p *Provider) Name() string          { return "Local" }
@@ -53,14 +97,10 @@ func (p *Provider) IsAuthenticated() bool { return true }
 func (p *Provider) scan() error {
 	res, err := scanDirectory(context.Background(), p.dir, false)
 	if err != nil {
-		p.tracks = nil
-		p.skipped = map[string]int{}
-		p.unreadable = 0
+		p.store(scanResult{skipped: map[string]int{}})
 		return err
 	}
-	p.tracks = res.tracks
-	p.skipped = res.skipped
-	p.unreadable = res.unreadable
+	p.store(res)
 	return nil
 }
 
@@ -104,6 +144,8 @@ func openRegularAudioFile(path string) (*os.File, error) {
 // remedy the user can act on. The supported set is not documented anywhere
 // else a user would look, so the message names it.
 func (p *Provider) ScanNotice() string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
 	skipped := 0
 	for _, n := range p.skipped {
 		skipped += n
@@ -600,9 +642,7 @@ func normalizeRawISRC(v any) string {
 }
 
 func (p *Provider) GetLibraryTracks(_ context.Context) ([]provider.Track, error) {
-	out := make([]provider.Track, len(p.tracks))
-	copy(out, p.tracks)
-	return out, nil
+	return slices.Clone(p.all()), nil
 }
 
 func (p *Provider) Search(_ context.Context, query string) (*provider.SearchResult, error) {
@@ -611,7 +651,7 @@ func (p *Provider) Search(_ context.Context, query string) (*provider.SearchResu
 	var albums []provider.Album
 	seen := map[string]bool{}
 
-	for _, t := range p.tracks {
+	for _, t := range p.all() {
 		if strings.Contains(strings.ToLower(t.Title), q) ||
 			strings.Contains(strings.ToLower(t.Artist), q) ||
 			strings.Contains(strings.ToLower(t.Album), q) {
@@ -640,7 +680,7 @@ func (p *Provider) GetPlaylistTracks(_ context.Context, _ string) ([]provider.Tr
 func (p *Provider) GetAlbumTracks(_ context.Context, albumID string) ([]provider.Track, error) {
 	albumID = strings.TrimPrefix(albumID, "local-album:")
 	var out []provider.Track
-	for _, t := range p.tracks {
+	for _, t := range p.all() {
 		if t.Album == albumID {
 			out = append(out, t)
 		}
@@ -675,7 +715,7 @@ func (p *Provider) GetRecommendations(_ context.Context) ([]provider.Recommendat
 	// Group tracks by genre using their metadata tags.
 	// Tracks with no genre tag are skipped.
 	byGenre := map[string][]provider.Track{}
-	for _, t := range p.tracks {
+	for _, t := range p.all() {
 		for _, g := range t.Genres {
 			if g != "" {
 				byGenre[g] = append(byGenre[g], t)
