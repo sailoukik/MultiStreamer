@@ -483,6 +483,7 @@ type Model struct {
 	// Animation
 	glowStep    int
 	glowRunning bool
+	spec        spectrumView
 	introStep   int    // introDone (-1) when complete
 	initStatus  string // status text shown on the loading screen
 
@@ -660,6 +661,9 @@ func (m *Model) restoreAudioSettings() []tea.Cmd {
 		}))
 		m.appendLog("[eq] restored from config")
 	}
+	if v := m.visualizer(); v != nil && m.cfg.GetSpectrum() {
+		v.SetSpectrum(true)
+	}
 	if mode := m.cfg.GetReplayGain(); mode != player.ReplayGainOff {
 		if rg, ok := m.player.(player.ReplayGainer); ok {
 			cmds = append(cmds, m.playerCmd(func(player.Player) error {
@@ -832,6 +836,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.glowRunning = false
 		}
+
+	case spectrumMsg:
+		cmds = append(cmds, m.onSpectrum(msg))
 
 	case introTickMsg:
 		if m.introStep != introDone {
@@ -1053,6 +1060,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.playerState = s
 		m.ensureGlow(&cmds)
+		m.ensureSpectrum(&cmds)
 		if !wasPlaying && m.playerState.Playing {
 			m.appendLog("[player] playing")
 		} else if wasPlaying && !m.playerState.Playing && !m.playerState.Loading {
@@ -2146,6 +2154,7 @@ var allCommands = []cmdEntry{
 	{"vol", "vol <0-100|+n|-n>", "Set, raise, or lower volume (e.g. vol 80, vol +10, vol -5)"},
 	{"quality", "quality <high|standard|256|64>", "Set Apple Music AAC bitrate"},
 	{"replaygain", "replaygain <off|track|album>", "Level loudness from ReplayGain tags (local files on Linux)"},
+	{"spectrum", "spectrum", "Toggle the spectrum visualizer (local files and Subsonic on Linux)"},
 	{"art", "art", "Toggle album-art view (cover + track info instead of the bar)"},
 	{"mute", "mute", "Toggle mute"},
 	{"login", "login", "Connect or re-authenticate your Apple Music account"},
@@ -2316,6 +2325,9 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 		}
 		m.appendLog("[art] album-art view off")
 		return nil
+
+	case cmd == "spectrum":
+		return m.toggleSpectrum()
 
 	case cmd == "mute":
 		return m.toggleMute()

@@ -16,6 +16,7 @@ Early development, based on vibez 2.6.1. Added so far, on Linux:
 - Navidrome and Subsonic servers, in the same search and queue as local files.
 - Gapless playback, also between local and streamed tracks.
 - ReplayGain from file tags: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default).
+- Spectrum visualizer in Now Playing: `:spectrum` turns it on or off.
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
 

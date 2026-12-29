@@ -61,6 +61,8 @@ type Config struct {
 	SubsonicUser  string `json:"subsonic_user,omitempty"`
 	SubsonicToken string `json:"subsonic_token,omitempty"`
 	SubsonicSalt  string `json:"subsonic_salt,omitempty"`
+	// Spectrum shows the visualizer in Now Playing.
+	Spectrum bool `json:"spectrum,omitempty"`
 	// ReplayGain is "track" or "album" to level loudness from file tags.
 	// Anything else means off.
 	ReplayGain string `json:"replaygain,omitempty"`
@@ -220,6 +222,23 @@ func (c *Config) SetSubsonic(url, user, token, salt string) {
 	c.stateMu.Lock()
 	defer c.stateMu.Unlock()
 	c.SubsonicURL, c.SubsonicUser, c.SubsonicToken, c.SubsonicSalt = url, user, token, salt
+}
+
+// GetSpectrum reports whether the visualizer is on.
+func (c *Config) GetSpectrum() bool {
+	if c == nil {
+		return false
+	}
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	return c.Spectrum
+}
+
+// SetSpectrum stores whether the visualizer is on.
+func (c *Config) SetSpectrum(on bool) {
+	c.stateMu.Lock()
+	c.Spectrum = on
+	c.stateMu.Unlock()
 }
 
 // GetReplayGain returns the ReplayGain mode: "off", "track" or "album".
@@ -541,6 +560,7 @@ func (c *Config) forPersistence() *Config {
 		LastfmSessionKey:     c.LastfmSessionKey,
 		EQBands:              slices.Clone(c.EQBands),
 		ReplayGain:           c.ReplayGain,
+		Spectrum:             c.Spectrum,
 		SubsonicURL:          c.SubsonicURL,
 		SubsonicUser:         c.SubsonicUser,
 		SubsonicToken:        c.SubsonicToken,

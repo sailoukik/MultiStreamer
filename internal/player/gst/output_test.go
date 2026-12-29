@@ -23,6 +23,7 @@ func capture(t *testing.T, format string, rgMode int, first, next string) []byte
 	}
 	defer p.Destroy()
 	p.SetReplayGain(rgMode)
+	p.SetSpectrum(true) // watching the audio must not change it
 	eos, errs := make(chan struct{}, 1), make(chan error, 4)
 	p.OnEOS(func() { eos <- struct{}{} })
 	p.OnError(func(e error) { errs <- e })

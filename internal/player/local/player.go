@@ -28,6 +28,8 @@ type gstEngine interface {
 	SetVolume(float64)
 	SetEqualizer([]float64)
 	SetReplayGain(int)
+	SetSpectrum(bool)
+	Spectrum(int) []float64
 	SetNextURI(string)
 	Position() time.Duration
 	Destroy()
@@ -499,6 +501,12 @@ func (p *Player) SetEqualizer(bands []player.EQBand) error {
 	}
 	return nil
 }
+
+// SetSpectrum implements player.Visualizer.
+func (p *Player) SetSpectrum(on bool) { p.gst.SetSpectrum(on) }
+
+// Spectrum implements player.Visualizer.
+func (p *Player) Spectrum(n int) []float64 { return p.gst.Spectrum(n) }
 
 // SetReplayGain implements player.ReplayGainer.
 func (p *Player) SetReplayGain(mode string) error {
