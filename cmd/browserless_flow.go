@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/simone-vibes/vibez/internal/auth"
@@ -342,6 +343,21 @@ func runBrowserlessFlow(cfg *config.Config, opts tui.Options, onUserToken, onSto
 			}
 		},
 	}
+	// Hybrid mode also offers the music folder itself, next to Apple Music.
+	var files *localProvider.Provider
+	filesReady := make(chan struct{})
+	if dir := strings.TrimSpace(cfg.GetMusicDir()); cfg.HybridPlaybackEnabled() && dir != "" {
+		files = localProvider.Unscanned(dir)
+		var once sync.Once
+		hybridState.scanFn = func(ctx context.Context, dir string, onProgress func(localProvider.ScanProgress)) (*localProvider.Matcher, error) {
+			defer once.Do(func() { close(filesReady) })
+			matcher, err := localProvider.NewMatcherProgress(ctx, dir, onProgress)
+			if err != nil {
+				return nil, err
+			}
+			return matcher, files.Rescan(ctx)
+		}
+	}
 	authState := &reauthCoordinator{
 		cfg:         cfg,
 		onUserToken: onUserToken,
@@ -513,6 +529,21 @@ func runBrowserlessFlow(cfg *config.Config, opts tui.Options, onUserToken, onSto
 		}
 		_ = blPlayer.SetAudioBitrate(audioBitrateKbps)
 		hybridState.attachPlayer(blPlayer)
+		var library provider.Provider = prov
+		if files != nil {
+			blPlayer.SetLocalLibrary(files.Track)
+			library = newHybridLibrary(files, prov)
+			prog.Send(tui.InitStatusMsg("Reading your music folder..."))
+			select {
+			case <-filesReady:
+				if notice := files.ScanNotice(); notice != "" {
+					prog.Send(tui.DebugLogMsg("[hybrid] " + notice))
+				}
+			case <-scanCtx.Done():
+			case <-time.After(libraryWait):
+				prog.Send(tui.DebugLogMsg("[hybrid] still reading the music folder; restart vibez to see it all in the Library"))
+			}
+		}
 		blPlayer.OnSessionExpired = triggerReauth
 
 		if optimisticSession {
@@ -550,7 +581,7 @@ func runBrowserlessFlow(cfg *config.Config, opts tui.Options, onUserToken, onSto
 		startLastfmScrobbler(cfg, blPlayer, debugLog)
 		stopRPC = startDiscordRPC(cfg, blPlayer, debugLog)
 		stopActivity = startPlayActivity(cfg, blPlayer, debugLog)
-		ipcCleanup, ipcLog := startControlIPC(cfg, prov, blPlayer, func(tracks []provider.Track) {
+		ipcCleanup, ipcLog := startControlIPC(cfg, library, blPlayer, func(tracks []provider.Track) {
 			prog.Send(tui.QueueSyncMsg{Tracks: tracks})
 		})
 		if ipcLog != "" {
@@ -577,7 +608,7 @@ func runBrowserlessFlow(cfg *config.Config, opts tui.Options, onUserToken, onSto
 		backendLabel := browserlessBackendLabel(audioBitrateKbps)
 		prog.Send(tui.EngineReadyMsg{
 			Player:   blPlayer,
-			Provider: prov,
+			Provider: library,
 			Backend:  backendLabel,
 		})
 	}()
