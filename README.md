@@ -15,12 +15,16 @@ Early development, based on vibez 2.6.1. Added so far, on Linux:
 
 - Navidrome and Subsonic servers, in the same search and queue as local files.
 - Gapless playback, also between local and streamed tracks.
-- ReplayGain from file tags: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default).
+- ReplayGain: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default). Local files
+  without tags are measured in the background (EBU R128, -18 LUFS). A file you start before it has
+  been measured plays at its original level that time.
+- Crossfade: `:crossfade 5` for five seconds, `:crossfade off` for gapless (the default). Consecutive
+  tracks of an album always stay gapless.
 - Spectrum visualizer in Now Playing: `:spectrum` turns it on or off.
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
 
-With ReplayGain off, a flat equalizer and full volume, the player does not alter your samples.
+With ReplayGain and crossfade off, a flat equalizer and full volume, the player does not alter your samples.
 PipeWire may still resample them if your device runs at a different rate.
 
 | Source | Status |

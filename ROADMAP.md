@@ -15,7 +15,7 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
   Still open: album art (its URLs carry the login, so they need a safe route), and reporting plays
   to the server.
 - [x] **M4: Spectrum visualizer.** Real-time FFT display.
-- [ ] **M5: Crossfade and loudness.** Optional crossfade, and LUFS analysis for untagged files.
+- [x] **M5: Crossfade and loudness.** Optional crossfade, and LUFS analysis for untagged files.
 - [ ] **M6: Spotify.** Starts with a short study of playback options, their quality limits and
   their terms. Needs a Premium account.
 - [ ] **M7: Apple Music in the shared source layer.** Move the inherited provider onto M2.
