@@ -96,6 +96,19 @@ type NextQueuer interface {
 	PlayNext(ids []string) error
 }
 
+// ReplayGain modes. ReplayGainOff leaves samples untouched.
+const (
+	ReplayGainOff   = "off"
+	ReplayGainTrack = "track"
+	ReplayGainAlbum = "album"
+)
+
+// ReplayGainer is implemented by players that can level loudness from the
+// ReplayGain tags in the files they play.
+type ReplayGainer interface {
+	SetReplayGain(mode string) error
+}
+
 // QueueSnapshot is a queue and the place reached in it.
 type QueueSnapshot struct {
 	Tracks      []provider.Track

@@ -27,21 +27,29 @@ type gstEngine interface {
 	Seek(time.Duration)
 	SetVolume(float64)
 	SetEqualizer([]float64)
+	SetReplayGain(int)
+	SetNextURI(string)
 	Position() time.Duration
 	Destroy()
 }
 
 // Player implements player.Player for local audio files using GStreamer.
 type Player struct {
-	gst        gstEngine
-	mu         sync.RWMutex
-	state      player.State
-	bcast      player.Broadcast
-	closed     bool
-	queue      []provider.Track
-	allTracks  []provider.Track
-	idx        int
-	ended      bool
+	gst       gstEngine
+	mu        sync.RWMutex
+	state     player.State
+	bcast     player.Broadcast
+	closed    bool
+	queue     []provider.Track
+	allTracks []provider.Track
+	idx       int
+	ended     bool
+	stopped   bool
+	// staged maps the URIs handed to the engine since the last track change to
+	// their track IDs. Once the engine commits to a URI it cannot be recalled,
+	// so onStreamStart uses this to spot a queue edit that came too late.
+	staged     map[string]string
+	stageMu    sync.Mutex // orders PlayURI and SetNextURI; taken before mu
 	done       chan struct{}
 	pollWakeCh chan struct{}
 	closeOnce  sync.Once
@@ -67,6 +75,7 @@ func New(_ func(string)) (*Player, error) {
 	gstPlayer.OnEOS(func() {
 		_ = p.Next()
 	})
+	gstPlayer.OnStreamStart(p.onStreamStart)
 	gstPlayer.OnError(func(e error) {
 		p.mu.Lock()
 		p.state.Error = provider.Clean(e.Error())
@@ -107,16 +116,7 @@ func (p *Player) currentState() player.State {
 }
 
 func (p *Player) playTrack(t provider.Track) {
-	rawPath, ok := strings.CutPrefix(t.ID, "local:")
-	if !ok || rawPath == "" {
-		p.mu.Lock()
-		p.state.Error = fmt.Sprintf("local player: invalid track ID %q", provider.Clean(t.ID))
-		s := p.state
-		p.mu.Unlock()
-		p.broadcast(s)
-		return
-	}
-	cleanPath, err := VerifyRegularAudioPath(rawPath)
+	uri, err := trackURI(t)
 	if err != nil {
 		p.mu.Lock()
 		p.state.Track = nil
@@ -128,21 +128,129 @@ func (p *Player) playTrack(t provider.Track) {
 		p.broadcast(s)
 		return
 	}
-	uri := (&url.URL{Scheme: "file", Path: filepath.ToSlash(cleanPath)}).String()
+	p.stageMu.Lock()
 	p.gst.PlayURI(uri)
 	p.mu.Lock()
+	p.staged = nil
 	p.ended = false
+	p.stopped = false
 	p.state.Error = ""
 	p.state.Track = &t
 	p.state.Playing = true
 	p.state.Position = 0
 	s := p.state
 	p.mu.Unlock()
+	p.stageMu.Unlock()
 	p.broadcast(s)
+	p.stageNext()
+}
+
+// trackURI validates a local track's path and returns its file URI.
+func trackURI(t provider.Track) (string, error) {
+	rawPath, ok := strings.CutPrefix(t.ID, "local:")
+	if !ok || rawPath == "" {
+		return "", fmt.Errorf("local player: invalid track ID %q", provider.Clean(t.ID))
+	}
+	cleanPath, err := VerifyRegularAudioPath(rawPath)
+	if err != nil {
+		return "", err
+	}
+	return (&url.URL{Scheme: "file", Path: filepath.ToSlash(cleanPath)}).String(), nil
+}
+
+// nextIdxLocked returns the index that follows the current track when it plays
+// to its end. The caller holds mu.
+func (p *Player) nextIdxLocked() (int, bool) {
+	n := len(p.queue)
+	switch {
+	case n == 0 || p.idx < 0 || p.idx >= n:
+		return 0, false
+	case p.state.RepeatMode == player.RepeatModeOne:
+		return p.idx, true
+	case p.idx+1 < n:
+		return p.idx + 1, true
+	default:
+		return 0, p.state.RepeatMode == player.RepeatModeAll
+	}
+}
+
+// stageNext hands the engine the track to continue with gaplessly. Call it
+// after anything that can change which track comes next. A track that cannot be
+// opened is not staged; it is then reported by the normal end-of-track path.
+func (p *Player) stageNext() {
+	p.stageMu.Lock()
+	defer p.stageMu.Unlock()
+	p.mu.RLock()
+	idx, ok := p.nextIdxLocked()
+	ok = ok && p.state.Track != nil && !p.ended && !p.stopped && !p.closed
+	var t provider.Track
+	if ok {
+		t = p.queue[idx]
+	}
+	p.mu.RUnlock()
+	uri := ""
+	if ok {
+		if u, err := trackURI(t); err == nil {
+			uri = u
+			p.mu.Lock()
+			if p.staged == nil {
+				p.staged = make(map[string]string)
+			}
+			p.staged[uri] = t.ID
+			p.mu.Unlock()
+		}
+	}
+	p.gst.SetNextURI(uri)
+}
+
+// onStreamStart follows the engine onto the track it moved to gaplessly.
+func (p *Player) onStreamStart(uri string) {
+	p.mu.Lock()
+	id, ok := p.staged[uri]
+	if !ok {
+		p.mu.Unlock()
+		return // left over from before a manual track change
+	}
+	idx, more := p.nextIdxLocked()
+	if !more {
+		// The rest of the queue was removed after the engine had committed.
+		p.ended = true
+		p.state.Playing = false
+		p.state.Position = 0
+		s := p.state
+		p.mu.Unlock()
+		p.gst.Stop()
+		p.broadcast(s)
+		return
+	}
+	p.idx = idx
+	t := p.queue[idx]
+	if t.ID != id {
+		// The queue changed after the engine had committed.
+		p.mu.Unlock()
+		p.playTrack(t)
+		return
+	}
+	p.staged = nil
+	p.state.Error = ""
+	p.state.Track = &t
+	p.state.Position = 0
+	s := p.state
+	p.mu.Unlock()
+	p.broadcast(s)
+	p.stageNext()
 }
 
 func (p *Player) Play() error {
 	p.mu.Lock()
+	if p.stopped && p.idx >= 0 && p.idx < len(p.queue) {
+		// Stop released the stream, and the engine may already have been
+		// pointed at the next track, so load the current one again.
+		t := p.queue[p.idx]
+		p.mu.Unlock()
+		p.playTrack(t)
+		return nil
+	}
 	if (p.ended || p.state.Track == nil) && len(p.queue) > 0 {
 		if p.ended || p.idx < 0 || p.idx >= len(p.queue) {
 			p.idx = 0
@@ -174,6 +282,7 @@ func (p *Player) Pause() error {
 func (p *Player) Stop() error {
 	p.gst.Stop()
 	p.mu.Lock()
+	p.stopped = true
 	p.state.Playing = false
 	s := p.state
 	p.mu.Unlock()
@@ -314,6 +423,8 @@ func (p *Player) AppendQueue(ids []string) error {
 	p.mu.Unlock()
 	if wasEmpty || wasEnded {
 		p.playTrack(t)
+	} else {
+		p.stageNext()
 	}
 	return nil
 }
@@ -322,6 +433,7 @@ func (p *Player) SetRepeat(mode int) error {
 	p.mu.Lock()
 	p.state.RepeatMode = mode
 	p.mu.Unlock()
+	p.stageNext()
 	return nil
 }
 
@@ -339,6 +451,19 @@ func (p *Player) SetEqualizer(bands []player.EQBand) error {
 			gains[i] = b.Gain
 		}
 		p.gst.SetEqualizer(gains)
+	}
+	return nil
+}
+
+// SetReplayGain implements player.ReplayGainer.
+func (p *Player) SetReplayGain(mode string) error {
+	switch mode {
+	case player.ReplayGainTrack:
+		p.gst.SetReplayGain(gst.ReplayGainTrack)
+	case player.ReplayGainAlbum:
+		p.gst.SetReplayGain(gst.ReplayGainAlbum)
+	default:
+		p.gst.SetReplayGain(gst.ReplayGainOff)
 	}
 	return nil
 }
@@ -367,6 +492,7 @@ func (p *Player) RemoveFromQueue(idx int) error {
 		p.gst.Stop()
 	}
 	p.broadcast(s)
+	p.stageNext()
 	return nil
 }
 
@@ -390,6 +516,7 @@ func (p *Player) MoveInQueue(from, to int) error {
 		}
 	}
 	p.mu.Unlock()
+	p.stageNext()
 	return nil
 }
 
