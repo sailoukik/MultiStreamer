@@ -11,7 +11,14 @@ library, queue and search, and to play each one at the best quality it offers.
 
 ## Status
 
-Early development. Today this is vibez 2.6.1 with the fork's own release settings.
+Early development, based on vibez 2.6.1. Added so far, for local files on Linux:
+
+- Gapless playback.
+- ReplayGain from file tags: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default).
+- Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
+
+With ReplayGain off, a flat equalizer and full volume, the player does not alter your samples.
+PipeWire may still resample them if your device runs at a different rate.
 
 | Source | Status |
 |---|---|
