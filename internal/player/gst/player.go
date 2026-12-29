@@ -460,11 +460,27 @@ static gboolean vibez_uri_is_loopback_http(const gchar* uri) {
     return strcmp(hostport, "127.0.0.1") == 0 || g_ascii_strcasecmp(hostport, "localhost") == 0;
 }
 
+// vibez_uri_is_seekable reports whether a loopback URI is served by a relay that
+// supports byte ranges, marked by a path under /range/.
+static gboolean vibez_uri_is_seekable(const gchar* uri) {
+    const gchar* path = strncmp(uri, "http://", 7) == 0 ? strchr(uri + 7, '/') : NULL;
+    return path && g_str_has_prefix(path, "/range/");
+}
+
 static gboolean vibez_http_src_uri_set_uri(GstURIHandler* handler, const gchar* uri, GError** error) {
     if (uri && !vibez_uri_is_loopback_http(uri)) {
         if (error) {
             g_set_error_literal(error, GST_URI_ERROR, GST_URI_ERROR_BAD_URI,
                 "vibezhttpsrc handles only loopback http URIs");
+        }
+        return FALSE;
+    }
+    // This source cannot seek. Refusing /range/ paths makes playbin fall back to
+    // souphttpsrc, which can.
+    if (uri && vibez_uri_is_seekable(uri)) {
+        if (error) {
+            g_set_error_literal(error, GST_URI_ERROR, GST_URI_ERROR_BAD_URI,
+                "vibezhttpsrc cannot serve seekable streams");
         }
         return FALSE;
     }
@@ -1078,6 +1094,18 @@ static void on_avdemux_aiff_no_more_pads(GstElement* elem, gpointer user_data) {
     }
 }
 
+// on_source_setup keeps souphttpsrc on the loopback address it was given: no
+// redirects, and no proxy from the environment.
+static void on_source_setup(GstElement* playbin, GstElement* src, gpointer user_data) {
+    (void)playbin;
+    (void)user_data;
+    GObjectClass* k = G_OBJECT_GET_CLASS(src);
+    if (g_object_class_find_property(k, "automatic-redirect"))
+        g_object_set(G_OBJECT(src), "automatic-redirect", FALSE, NULL);
+    if (g_object_class_find_property(k, "proxy"))
+        g_object_set(G_OBJECT(src), "proxy", "", NULL);
+}
+
 static void on_deep_element_added(GstBin* bin, GstBin* sub_bin, GstElement* elem, gpointer user_data) {
     (void)sub_bin;
     (void)user_data;
@@ -1115,6 +1143,7 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const ch
             g_object_set(G_OBJECT(p), "buffer-size", (gint)(256 * 1024), NULL);
         }
         g_signal_connect(p, "about-to-finish", G_CALLBACK(on_about_to_finish), (gpointer)st);
+        g_signal_connect(p, "source-setup", G_CALLBACK(on_source_setup), NULL);
         g_signal_connect(p, "deep-element-added", G_CALLBACK(on_deep_element_added), NULL);
         const char* null_env = getenv("VIBEZ_NULL_AUDIO");
         if (sinkDesc && sinkDesc[0] != '\0') {

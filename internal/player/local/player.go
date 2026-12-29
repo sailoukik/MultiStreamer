@@ -60,7 +60,7 @@ type Player struct {
 
 // Resolver returns the URI to play for a track: a file:// URI, or a loopback
 // http:// URI for a stream served by this process.
-type Resolver func(provider.Track) (string, error)
+type Resolver = func(provider.Track) (string, error)
 
 // AddSource lets the player play tracks whose ID starts with prefix. Call it
 // before playback starts.
