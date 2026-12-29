@@ -11,7 +11,9 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
   EQ, gain and volume are neutral.
 - [x] **M2: One library, many sources.** A source layer that combines providers, so search,
   queue and library can mix local and streamed tracks in one run.
-- [ ] **M3: Navidrome / Subsonic.** Browse, search and stream original files without transcoding.
+- [x] **M3: Navidrome / Subsonic.** Browse, search and stream original files without transcoding.
+  Still open: album art (its URLs carry the login, so they need a safe route), and reporting plays
+  to the server.
 - [ ] **M4: Spectrum visualizer.** Real-time FFT display.
 - [ ] **M5: Crossfade and loudness.** Optional crossfade, and LUFS analysis for untagged files.
 - [ ] **M6: Spotify.** Starts with a short study of playback options, their quality limits and

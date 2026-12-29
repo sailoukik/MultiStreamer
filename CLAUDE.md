@@ -6,8 +6,8 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 
 ## Status
 
-Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources).
-Next: **M3 (Navidrome / Subsonic)**. Plan: `ROADMAP.md`.
+Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
+M3 (Navidrome / Subsonic). Next: **M4 (spectrum visualizer)**. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
 ## Commands
@@ -27,6 +27,14 @@ VIBEZ_NULL_AUDIO=1 ./vibez --local --music-dir DIR   # no sound output
 - If you change `XDG_CACHE_HOME` for tests, GStreamer rescans its plugins on first use, which
   takes over a minute. Reuse that cache directory, or set `GST_REGISTRY`.
 
+Live Subsonic test, only against a throwaway server (it writes playlists and stars). Library: album
+"Alpha" by Ann (`Hi Res`, FLAC 24/96, 20 s; `Second Song`, FLAC, 6 s) and one other track:
+
+```sh
+SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TEST_FILE=.../1.flac \
+  go test -run TestLiveServer -v ./internal/provider/subsonic
+```
+
 ## Architecture
 
 - `cmd/root.go`: flags and startup. Separate paths for `--local`, `--demo` and Apple Music
@@ -34,8 +42,11 @@ VIBEZ_NULL_AUDIO=1 ./vibez --local --music-dir DIR   # no sound output
 - `internal/provider/provider.go`: `Provider` interface (search, library, playlists) and `Track`.
   Implementations: `apple`, `local`, `demo`.
 - `internal/provider/multi`: combines sources and routes each ID to its owner by prefix. IDs are
-  never rewritten, so a new source needs its own prefix (`local:` and `local-album:` are taken).
-  A failing source becomes a warning while any other works. Used by `--local`; add sources there.
+  never rewritten, so a new source needs its own prefix (`local:`, `local-album:` and `subsonic*:` are taken).
+  A failing source becomes a warning while any other works. Used by `--local` and `--subsonic`; add sources in `cmd/root.go`.
+- `internal/provider/subsonic`: API client, provider and relay. The relay serves original files on
+  loopback under `/range/`, which makes the engine use the seekable `souphttpsrc`. Server URLs
+  carry the login, so never put them in a `Track`, an error or a log.
 - `internal/player/player.go`: `Player` interface (transport, queue, EQ). Implementations:
   `browserless` (Apple Music), `local`, `demo`.
 - `internal/player/gst/player.go`: Linux GStreamer pipeline, mostly C in the cgo preamble.

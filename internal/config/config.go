@@ -55,6 +55,12 @@ type Config struct {
 	LastfmSessionKey string `json:"lastfm_session_key,omitempty"`
 	// EQBands stores the last saved 10-band equalizer settings. nil means flat.
 	EQBands []EQBand `json:"eq_bands,omitempty"`
+	// Login for a Navidrome or Subsonic server, set by "vibez auth subsonic
+	// login". The token is derived from the password, which is not stored.
+	SubsonicURL   string `json:"subsonic_url,omitempty"`
+	SubsonicUser  string `json:"subsonic_user,omitempty"`
+	SubsonicToken string `json:"subsonic_token,omitempty"`
+	SubsonicSalt  string `json:"subsonic_salt,omitempty"`
 	// ReplayGain is "track" or "album" to level loudness from file tags.
 	// Anything else means off.
 	ReplayGain string `json:"replaygain,omitempty"`
@@ -207,6 +213,13 @@ func (c *Config) DesktopNotificationsEnabled() bool {
 	c.stateMu.RLock()
 	defer c.stateMu.RUnlock()
 	return c.DesktopNotifications
+}
+
+// SetSubsonic stores a server login. Empty values remove it.
+func (c *Config) SetSubsonic(url, user, token, salt string) {
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	c.SubsonicURL, c.SubsonicUser, c.SubsonicToken, c.SubsonicSalt = url, user, token, salt
 }
 
 // GetReplayGain returns the ReplayGain mode: "off", "track" or "album".
@@ -528,6 +541,10 @@ func (c *Config) forPersistence() *Config {
 		LastfmSessionKey:     c.LastfmSessionKey,
 		EQBands:              slices.Clone(c.EQBands),
 		ReplayGain:           c.ReplayGain,
+		SubsonicURL:          c.SubsonicURL,
+		SubsonicUser:         c.SubsonicUser,
+		SubsonicToken:        c.SubsonicToken,
+		SubsonicSalt:         c.SubsonicSalt,
 		WSL:                  c.WSL,
 		AlbumArt:             c.AlbumArt,
 		DesktopNotifications: c.DesktopNotifications,

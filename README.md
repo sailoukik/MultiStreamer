@@ -11,9 +11,10 @@ library, queue and search, and to play each one at the best quality it offers.
 
 ## Status
 
-Early development, based on vibez 2.6.1. Added so far, for local files on Linux:
+Early development, based on vibez 2.6.1. Added so far, on Linux:
 
-- Gapless playback.
+- Navidrome and Subsonic servers, in the same search and queue as local files.
+- Gapless playback, also between local and streamed tracks.
 - ReplayGain from file tags: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default).
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
@@ -25,7 +26,7 @@ PipeWire may still resample them if your device runs at a different rate.
 |---|---|
 | Local files (FLAC, ALAC, WAV, MP3, Opus and more) | Works |
 | Apple Music | Works, inherited from vibez; needs a subscription and an Apple developer token |
-| Navidrome / Subsonic | Planned |
+| Navidrome / Subsonic | Works on Linux; streams your original files, never transcoded |
 | Spotify | Planned |
 
 See [ROADMAP.md](ROADMAP.md) for the order of work.
@@ -46,6 +47,8 @@ git clone https://github.com/sailoukik/MultiStreamer
 cd MultiStreamer
 make build
 ./vibez --local --music-dir ~/Music   # your own files
+./vibez auth subsonic login           # connect to your Navidrome or Subsonic server once
+./vibez --subsonic                    # your server, plus local files if a music folder is set
 ./vibez --demo                        # try the interface with fake data
 ```
 
