@@ -17,8 +17,11 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
 - [x] **M4: Spectrum visualizer.** Real-time FFT display.
 - [x] **M5: Crossfade and loudness.** Optional crossfade, and LUFS analysis for untagged files.
 - [ ] **M6: Spotify.** Starts with a short study of playback options, their quality limits and
-  their terms. Needs a Premium account.
-- [ ] **M7: Apple Music in the shared source layer.** Move the inherited provider onto M2.
+  their terms. Needs a Premium account. Postponed; the study favours a
+  separate mode that controls Spotify's own Soloist player, because Spotify does not allow its
+  music to be combined with other sources.
+- [ ] **M7: Apple Music in the shared source layer.** Built: `--hybrid` puts your own files and Apple
+  Music in one search, library and queue. Still to do: a trial with a real account.
 - [ ] **M8: Semantic Vibe Mode.** Search the local library by mood with local embeddings. Also fix
   Vibe Mode's local index, which vibez never builds because it checks for the wrong provider name.
 

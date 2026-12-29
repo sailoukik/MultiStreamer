@@ -7,7 +7,8 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 ## Status
 
 Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
-M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness). Next: **M6 (Spotify)**. Plan: `ROADMAP.md`.
+M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness). In progress: **M7 (Apple Music with local files)**, which still needs a
+trial with a real account. M6 (Spotify) is postponed. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
 ## Commands
@@ -47,6 +48,8 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 - `internal/provider/subsonic`: API client, provider and relay. The relay serves original files on
   loopback under `/range/`, which makes the engine use the seekable `souphttpsrc`. Server URLs
   carry the login, so never put them in a `Track`, an error or a log.
+- `cmd/hybrid_library.go`: `--hybrid` combines the music folder with Apple Music. `local:` IDs hold file
+  paths, so they must never reach Apple; `browserless/own_files_test.go` checks the requests.
 - `internal/player/player.go`: `Player` interface (transport, queue, EQ). Implementations:
   `browserless` (Apple Music), `local`, `demo`.
 - `internal/player/gst/player.go`: Linux GStreamer pipeline, mostly C in the cgo preamble.

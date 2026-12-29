@@ -66,6 +66,7 @@ type Player struct {
 	streamer     *StreamServer
 	sink         audioSink
 	localMatcher *local.Matcher
+	localTrack   func(id string) (provider.Track, bool)
 
 	// OnSessionExpired is invoked at most once per expiry cycle when Apple's
 	// MZPlay endpoint rejects the user token with 401/403. Call
@@ -126,6 +127,43 @@ func (p *Player) SetLocalMatcher(m *local.Matcher) {
 	p.mu.Lock()
 	p.localMatcher = m
 	p.mu.Unlock()
+}
+
+// localPrefix marks tracks of the user's own music folder. The rest of the ID is
+// the file path, so these IDs must never be sent to Apple.
+const localPrefix = "local:"
+
+// SetLocalLibrary lets the queue hold the user's own files next to Apple Music
+// tracks. lookup returns the details of a "local:" track.
+func (p *Player) SetLocalLibrary(lookup func(id string) (provider.Track, bool)) {
+	p.mu.Lock()
+	p.localTrack = lookup
+	p.mu.Unlock()
+}
+
+// ownFile returns the file behind a "local:" track.
+func ownFile(t provider.Track) (local.MatchResult, bool) {
+	path, ok := strings.CutPrefix(t.ID, localPrefix)
+	if !ok {
+		return local.MatchResult{}, false
+	}
+	format := t.LocalFormat
+	if format == "" {
+		format = local.LosslessFormatLabel(path)
+	}
+	return local.MatchResult{Path: path, Format: format}, true
+}
+
+// catalogIDOf returns the ID to look t up by at Apple, or "" for the user's own
+// files.
+func catalogIDOf(t provider.Track) string {
+	switch {
+	case strings.HasPrefix(t.ID, localPrefix):
+		return ""
+	case t.CatalogID != "":
+		return t.CatalogID
+	}
+	return t.ID
 }
 
 // prepareTrack prepares t's stream under catalogID. A library song whose
@@ -777,7 +815,7 @@ func (p *Player) logHybridTrack(s player.State, t provider.Track) {
 func (p *Player) scheduleNextPrefetch() {
 	p.mu.Lock()
 	p.cancelPrefetchLocked()
-	if p.closed || (p.streamer == nil && p.localMatcher == nil) {
+	if p.closed || (p.streamer == nil && p.localMatcher == nil && p.localTrack == nil) {
 		p.mu.Unlock()
 		return
 	}
@@ -798,10 +836,7 @@ func (p *Player) scheduleNextPrefetch() {
 	p.mu.Unlock()
 	go func() {
 		defer p.bgWg.Done()
-		catalogID := nextTrack.CatalogID
-		if catalogID == "" {
-			catalogID = nextTrack.ID
-		}
+		catalogID := catalogIDOf(nextTrack)
 		if strings.HasPrefix(catalogID, "i.") && prov != nil {
 			if resolved, err := prov.ResolveCatalogSongID(ctx, catalogID); err == nil && resolved != "" {
 				catalogID = resolved
@@ -817,8 +852,12 @@ func (p *Player) scheduleNextPrefetch() {
 				nextTrack = meta
 			}
 		}
-		if matcher != nil {
-			match, matched := matcher.Match(nextTrack)
+		_, own := ownFile(nextTrack)
+		if own || matcher != nil {
+			match, matched := ownFile(nextTrack)
+			if !own {
+				match, matched = matcher.Match(nextTrack)
+			}
 			if !matched && nextTrack.ISRC == "" && prov != nil && catalogID != "" && !strings.HasPrefix(catalogID, "i.") {
 				if fetched, err := prov.GetCatalogTracks(ctx, []string{catalogID}); err == nil && len(fetched) > 0 && fetched[0].ISRC != "" {
 					nextTrack.ISRC = fetched[0].ISRC
@@ -857,7 +896,7 @@ func (p *Player) scheduleNextPrefetch() {
 				}
 			}
 		}
-		if streamer == nil {
+		if streamer == nil || own {
 			return
 		}
 		preparedID, streamURL, duration, err := p.prepareTrack(ctx, prov, streamer, nextTrack, catalogID, prefer256k)
@@ -1024,10 +1063,7 @@ func (p *Player) loadTrack(t provider.Track, resumePos time.Duration, unavailabl
 
 	go func() {
 		defer p.bgWg.Done()
-		catalogID := t.CatalogID
-		if catalogID == "" {
-			catalogID = t.ID
-		}
+		catalogID := catalogIDOf(t)
 		// If it's a library ID (starts with "i."), resolve catalog ID
 		if strings.HasPrefix(catalogID, "i.") && prov != nil {
 			resolved, err := prov.ResolveCatalogSongID(ctx, catalogID)
@@ -1078,8 +1114,12 @@ func (p *Player) loadTrack(t provider.Track, resumePos time.Duration, unavailabl
 			}
 		}
 
-		if matcher != nil {
-			match, matched := matcher.Match(t)
+		_, own := ownFile(t)
+		if own || matcher != nil {
+			match, matched := ownFile(t)
+			if !own {
+				match, matched = matcher.Match(t)
+			}
 			if !matched && !backfilledCatalog && t.ISRC == "" && prov != nil && catalogID != "" && !strings.HasPrefix(catalogID, "i.") {
 				if fetched, err := prov.GetCatalogTracks(ctx, []string{catalogID}); err == nil && len(fetched) > 0 && fetched[0].ISRC != "" {
 					t.ISRC = fetched[0].ISRC
@@ -1135,11 +1175,18 @@ func (p *Player) loadTrack(t provider.Track, resumePos time.Duration, unavailabl
 			}
 		}
 
-		if streamer == nil {
+		if streamer == nil && !own {
 			return
 		}
 		staleID := catalogID
-		catalogID, streamURL, duration, err := p.prepareTrack(ctx, prov, streamer, t, catalogID, prefer256k)
+		var streamURL string
+		var duration time.Duration
+		var err error
+		if own {
+			err = fmt.Errorf("%w: the file is missing or cannot be read", license.ErrTrackUnavailable)
+		} else {
+			catalogID, streamURL, duration, err = p.prepareTrack(ctx, prov, streamer, t, catalogID, prefer256k)
+		}
 		if err == nil && catalogID != staleID {
 			t = backfillEquivalent(ctx, prov, t, catalogID)
 			p.mu.Lock()
@@ -1637,9 +1684,20 @@ func (p *Player) SetAudioBitrate(kbps int) error {
 }
 
 func (p *Player) resolveTracksForIDs(ctx context.Context, ids []string) []provider.Track {
+	p.mu.RLock()
+	lookup := p.localTrack
+	p.mu.RUnlock()
 	tracks := make([]provider.Track, len(ids))
 	for i, id := range ids {
 		tracks[i] = provider.Track{ID: id, CatalogID: id}
+		if strings.HasPrefix(id, localPrefix) {
+			tracks[i].CatalogID = ""
+			if lookup != nil {
+				if t, ok := lookup(id); ok {
+					tracks[i] = t
+				}
+			}
+		}
 	}
 	if p.provider == nil {
 		return tracks
@@ -1648,7 +1706,7 @@ func (p *Player) resolveTracksForIDs(ctx context.Context, ids []string) []provid
 	var catalogIDs []string
 	seen := make(map[string]bool, len(ids))
 	for _, id := range ids {
-		if id != "" && !strings.HasPrefix(id, "i.") && !seen[id] {
+		if id != "" && !strings.HasPrefix(id, "i.") && !strings.HasPrefix(id, localPrefix) && !seen[id] {
 			seen[id] = true
 			catalogIDs = append(catalogIDs, id)
 		}

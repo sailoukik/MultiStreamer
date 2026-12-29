@@ -21,6 +21,8 @@ Early development, based on vibez 2.6.1. Added so far, on Linux:
 - Crossfade: `:crossfade 5` for five seconds, `:crossfade off` for gapless (the default). Consecutive
   tracks of an album always stay gapless.
 - Spectrum visualizer in Now Playing: `:spectrum` turns it on or off.
+- Apple Music and your own files in one search, library and queue: `./vibez --hybrid --music-dir ~/Music`.
+  Songs you own as lossless files play from disk. Not yet tried with a real account.
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
 
