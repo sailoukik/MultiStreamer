@@ -31,6 +31,7 @@ type gstEngine interface {
 	SetSpectrum(bool)
 	Spectrum(int) []float64
 	SetNextURI(string)
+	SetLoudness(uri string, gain, peak float64)
 	Position() time.Duration
 	Destroy()
 }
@@ -58,6 +59,15 @@ type Player struct {
 	done       chan struct{}
 	pollWakeCh chan struct{}
 	closeOnce  sync.Once
+	crossfade  time.Duration // guarded by mu
+	leveler    *leveler      // nil in tests without one
+	leveling   bool          // guarded by mu
+}
+
+// fadeStager is implemented by engines that can crossfade.
+type fadeStager interface {
+	StageFade(uri string, d time.Duration)
+	EnableFades(on bool)
 }
 
 // Resolver returns the URI to play for a track: a file:// URI, or a loopback
@@ -112,22 +122,32 @@ func newWithEngine(engine gstEngine) *Player {
 
 // New creates a local Player backed by a GStreamer pipeline.
 func New(_ func(string)) (*Player, error) {
-	gstPlayer, err := gst.New()
+	var p *Player // set before anything plays, so before any callback
+	engine, err := newCrossfader(func(h engineHooks) (fadeEngine, error) {
+		e, err := gst.New()
+		if err != nil {
+			return nil, err
+		}
+		e.OnEOS(h.eos)
+		e.OnStreamStart(h.streamStart)
+		e.OnError(h.err)
+		return e, nil
+	}, engineHooks{
+		eos:         func() { _ = p.Next() },
+		streamStart: func(uri string) { p.onStreamStart(uri) },
+		err: func(e error) {
+			p.mu.Lock()
+			p.state.Error = provider.Clean(e.Error())
+			s := p.state
+			p.mu.Unlock()
+			p.broadcast(s)
+		},
+	})
 	if err != nil {
 		return nil, fmt.Errorf("local player: %w", err)
 	}
-	p := newWithEngine(gstPlayer)
-	gstPlayer.OnEOS(func() {
-		_ = p.Next()
-	})
-	gstPlayer.OnStreamStart(p.onStreamStart)
-	gstPlayer.OnError(func(e error) {
-		p.mu.Lock()
-		p.state.Error = provider.Clean(e.Error())
-		s := p.state
-		p.mu.Unlock()
-		p.broadcast(s)
-	})
+	p = newWithEngine(engine)
+	p.leveler = newLeveler(levelCachePath(), gst.MeasureLoudness, engine.SetLoudness)
 	return p, nil
 }
 
@@ -232,8 +252,10 @@ func (p *Player) stageNext() {
 	idx, ok := p.nextIdxLocked()
 	ok = ok && p.state.Track != nil && !p.ended && !p.stopped && !p.closed
 	var t provider.Track
+	var fade time.Duration
 	if ok {
 		t = p.queue[idx]
+		fade = fadeFor(p.crossfade, *p.state.Track, t)
 	}
 	p.mu.Unlock()
 	uri := ""
@@ -248,7 +270,61 @@ func (p *Player) stageNext() {
 			p.mu.Unlock()
 		}
 	}
+	if f, ok := p.gst.(fadeStager); ok {
+		if uri != "" && fade > 0 {
+			p.gst.SetNextURI("")
+			f.StageFade(uri, fade)
+			p.levelQueue(uri)
+			return
+		}
+		f.StageFade("", 0)
+	}
 	p.gst.SetNextURI(uri)
+	p.levelQueue(uri)
+}
+
+// levelQueue has the staged track and those after it measured, if ReplayGain is
+// on. The current one is last: its gain only counts the next time it is played.
+func (p *Player) levelQueue(staged string) {
+	p.mu.RLock()
+	if !p.leveling || p.leveler == nil {
+		p.mu.RUnlock()
+		return
+	}
+	var tracks []provider.Track
+	if p.idx >= 0 && p.idx < len(p.queue) {
+		end := min(len(p.queue), p.idx+1+levelAhead)
+		tracks = append(tracks, p.queue[p.idx+1:end]...)
+		tracks = append(tracks, p.queue[p.idx])
+	}
+	p.mu.RUnlock()
+	var uris []string
+	if staged != "" {
+		uris = append(uris, staged)
+	}
+	for _, t := range tracks {
+		if !strings.HasPrefix(t.ID, "local:") {
+			continue // measuring a remote track would download it a second time
+		}
+		if uri, err := trackURI(t); err == nil {
+			uris = append(uris, uri)
+		}
+	}
+	p.leveler.Want(uris)
+}
+
+// SetCrossfade implements player.Crossfader.
+func (p *Player) SetCrossfade(d time.Duration) error {
+	f, ok := p.gst.(fadeStager)
+	if !ok {
+		return fmt.Errorf("local player: crossfade is not available")
+	}
+	p.mu.Lock()
+	p.crossfade = max(0, d)
+	p.mu.Unlock()
+	f.EnableFades(d > 0)
+	p.stageNext()
+	return nil
 }
 
 // onStreamStart follows the engine onto the track it moved to gaplessly.
@@ -518,6 +594,10 @@ func (p *Player) SetReplayGain(mode string) error {
 	default:
 		p.gst.SetReplayGain(gst.ReplayGainOff)
 	}
+	p.mu.Lock()
+	p.leveling = mode == player.ReplayGainTrack || mode == player.ReplayGainAlbum
+	p.mu.Unlock()
+	p.stageNext()
 	return nil
 }
 
@@ -621,6 +701,9 @@ func (p *Player) Close() error {
 		p.mu.Unlock()
 		close(p.done)
 		p.bcast.Close()
+		if p.leveler != nil {
+			p.leveler.Close()
+		}
 		if p.gst != nil {
 			p.gst.Destroy()
 		}

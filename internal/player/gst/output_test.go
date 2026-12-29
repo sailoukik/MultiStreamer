@@ -27,7 +27,7 @@ func capture(t *testing.T, format string, rgMode int, first, next string) []byte
 	eos, errs := make(chan struct{}, 1), make(chan error, 4)
 	p.OnEOS(func() { eos <- struct{}{} })
 	p.OnError(func(e error) { errs <- e })
-	p.playURIs(fileURI(t, first), fileURI(t, next))
+	p.playURIs(fileURI(t, first), fileURI(t, next), 0)
 	select {
 	case <-eos:
 	case err := <-errs:
