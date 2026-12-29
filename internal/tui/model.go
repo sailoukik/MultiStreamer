@@ -664,6 +664,14 @@ func (m *Model) restoreAudioSettings() []tea.Cmd {
 	if v := m.visualizer(); v != nil && m.cfg.GetSpectrum() {
 		v.SetSpectrum(true)
 	}
+	if s := m.cfg.GetCrossfade(); s > 0 {
+		if cf, ok := m.player.(player.Crossfader); ok {
+			cmds = append(cmds, m.playerCmd(func(player.Player) error {
+				return cf.SetCrossfade(time.Duration(s) * time.Second)
+			}))
+			m.appendLog(fmt.Sprintf("[crossfade] restored %d s", s))
+		}
+	}
 	if mode := m.cfg.GetReplayGain(); mode != player.ReplayGainOff {
 		if rg, ok := m.player.(player.ReplayGainer); ok {
 			cmds = append(cmds, m.playerCmd(func(player.Player) error {
@@ -2153,7 +2161,8 @@ var allCommands = []cmdEntry{
 	{"vibe", "vibe [backend] [model]", "Select or inspect the Vibe AI backend (auto, apple-fm, ollama, lmstudio, llamacpp, omp, claude, gemini, gemini-acp, codex, codex-acp, copilot, opencode, opencode-acp, llm, keyword)"},
 	{"vol", "vol <0-100|+n|-n>", "Set, raise, or lower volume (e.g. vol 80, vol +10, vol -5)"},
 	{"quality", "quality <high|standard|256|64>", "Set Apple Music AAC bitrate"},
-	{"replaygain", "replaygain <off|track|album>", "Level loudness from ReplayGain tags (local files on Linux)"},
+	{"replaygain", "replaygain <off|track|album>", "Level loudness from tags, or measured for untagged files (local files on Linux)"},
+	{"crossfade", "crossfade <off|1-12>", "Overlap tracks by this many seconds; albums stay gapless (local files and Subsonic on Linux)"},
 	{"spectrum", "spectrum", "Toggle the spectrum visualizer (local files and Subsonic on Linux)"},
 	{"art", "art", "Toggle album-art view (cover + track info instead of the bar)"},
 	{"mute", "mute", "Toggle mute"},
@@ -2420,6 +2429,9 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 			})
 		}
 		return nil
+
+	case cmd == "crossfade" || strings.HasPrefix(cmd, "crossfade "):
+		return m.crossfadeCommand(strings.ToLower(strings.TrimSpace(strings.TrimPrefix(cmd, "crossfade"))))
 
 	case cmd == "replaygain" || strings.HasPrefix(cmd, "replaygain "):
 		mode := strings.ToLower(strings.TrimSpace(strings.TrimPrefix(cmd, "replaygain")))

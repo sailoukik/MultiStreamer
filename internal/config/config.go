@@ -63,6 +63,8 @@ type Config struct {
 	SubsonicSalt  string `json:"subsonic_salt,omitempty"`
 	// Spectrum shows the visualizer in Now Playing.
 	Spectrum bool `json:"spectrum,omitempty"`
+	// Crossfade overlaps tracks by this many seconds. Zero means gapless.
+	Crossfade int `json:"crossfade,omitempty"`
 	// ReplayGain is "track" or "album" to level loudness from file tags.
 	// Anything else means off.
 	ReplayGain string `json:"replaygain,omitempty"`
@@ -239,6 +241,30 @@ func (c *Config) SetSpectrum(on bool) {
 	c.stateMu.Lock()
 	c.Spectrum = on
 	c.stateMu.Unlock()
+}
+
+// MaxCrossfade is the longest crossfade in seconds.
+const MaxCrossfade = 12
+
+// GetCrossfade returns the crossfade length in seconds; zero means off.
+func (c *Config) GetCrossfade() int {
+	if c == nil {
+		return 0
+	}
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	return min(max(c.Crossfade, 0), MaxCrossfade)
+}
+
+// SetCrossfade stores the length and reports whether it is in range.
+func (c *Config) SetCrossfade(seconds int) bool {
+	if c == nil || seconds < 0 || seconds > MaxCrossfade {
+		return false
+	}
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	c.Crossfade = seconds
+	return true
 }
 
 // GetReplayGain returns the ReplayGain mode: "off", "track" or "album".
@@ -560,6 +586,7 @@ func (c *Config) forPersistence() *Config {
 		LastfmSessionKey:     c.LastfmSessionKey,
 		EQBands:              slices.Clone(c.EQBands),
 		ReplayGain:           c.ReplayGain,
+		Crossfade:            c.Crossfade,
 		Spectrum:             c.Spectrum,
 		SubsonicURL:          c.SubsonicURL,
 		SubsonicUser:         c.SubsonicUser,
