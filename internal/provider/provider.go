@@ -2,6 +2,7 @@ package provider
 
 import (
 	"context"
+	"strconv"
 	"time"
 )
 
@@ -58,6 +59,20 @@ type Track struct {
 	// "WAV", "AIFF", "MP3", "OGG") detected while indexing so rendering does not
 	// re-open audio files.
 	LocalFormat string
+	// SampleRate (Hz) and BitDepth describe a local lossless file, read from its
+	// headers. Zero means unknown.
+	SampleRate int
+	BitDepth   int
+}
+
+// LocalQuality returns LocalFormat with bit depth and sample rate when known,
+// such as "FLAC 24/96" or "FLAC 16/44.1".
+func (t Track) LocalQuality() string {
+	if t.LocalFormat == "" || t.SampleRate <= 0 || t.BitDepth <= 0 {
+		return t.LocalFormat
+	}
+	khz := strconv.FormatFloat(float64(t.SampleRate)/1000, 'f', -1, 64)
+	return t.LocalFormat + " " + strconv.Itoa(t.BitDepth) + "/" + khz
 }
 
 // NormalizeISRC strips hyphens and whitespace from an ISRC and returns the

@@ -225,6 +225,7 @@ func trackFromFile(path string) (provider.Track, error) {
 	}
 
 	dur, format := readFileInfo(f, path)
+	rate, bits := readPCMFormat(f, path)
 
 	return provider.Track{
 		ID:          fmt.Sprintf("local:%s", path),
@@ -238,6 +239,8 @@ func trackFromFile(path string) (provider.Track, error) {
 		ISRC:        isrc,
 		LocalPath:   path,
 		LocalFormat: format,
+		SampleRate:  rate,
+		BitDepth:    bits,
 	}, nil
 }
 

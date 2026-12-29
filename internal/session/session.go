@@ -78,6 +78,7 @@ func Save(dir string, q player.QueueSnapshot) error {
 	for i, t := range q.Tracks {
 		// Local files are matched again when the track plays.
 		t.LocalPath, t.LocalFormat = "", ""
+		t.SampleRate, t.BitDepth = 0, 0
 		f.Entries[i] = entry{Track: t, Container: t.Container}
 	}
 	data, err := json.Marshal(f)

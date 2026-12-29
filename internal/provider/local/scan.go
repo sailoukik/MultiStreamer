@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	scanCacheVersion    = 1
+	scanCacheVersion    = 2
 	maxScanWorkers      = 8
 	maxScanCacheBytes   = 64 << 20 // 64 MiB cap on persisted directory index
 	maxCachedGenreCount = 16
@@ -396,6 +396,7 @@ func sanitizeCachedTrack(path string, t provider.Track) provider.Track {
 	t.ArtworkPalette = provider.ArtworkPalette{}
 	t.AudioVariants = nil
 	t.LocalFormat = sanitizeCachedFormat(path, t.LocalFormat)
+	t.SampleRate, t.BitDepth = saneFormat(t.SampleRate, t.BitDepth)
 	return t
 }
 
