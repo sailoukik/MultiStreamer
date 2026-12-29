@@ -7,7 +7,7 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 ## Status
 
 Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
-M3 (Navidrome / Subsonic). Next: **M4 (spectrum visualizer)**. Plan: `ROADMAP.md`.
+M3 (Navidrome / Subsonic), M4 (spectrum visualizer). Next: **M5 (crossfade and loudness)**. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
 ## Commands
@@ -58,6 +58,8 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 - `internal/player/local/player.go`: call `stageNext` after any change to the queue, position or
   repeat mode, so the engine always holds the right next track. New sources plug in with
   `AddSource(prefix, resolver)`, which turns a track into a playable URI (Linux only so far).
+- `internal/spectrum`: FFT and bar levels. The engine taps samples after the filter and picks those at
+  the pipeline clock's current time, because decoding runs ahead of what is heard.
 - `internal/tui/`: `model.go` is the root model; panels are in `views/`.
 
 ## Rules
