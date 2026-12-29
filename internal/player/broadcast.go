@@ -149,8 +149,10 @@ func (sub *subscriber) push(s State) {
 	sub.mu.Lock()
 	// Replace the newest queued entry when both it and s are state-only. A
 	// subscriber that is behind wants the current position, not every tick it
-	// missed, and this keeps an idle backlog from growing at all.
-	if n := len(sub.queue); len(s.Logs) == 0 && n > 0 && len(sub.queue[n-1].Logs) == 0 {
+	// missed, and this keeps an idle backlog from growing at all. An error must
+	// not vanish because the next track started right after it.
+	if n := len(sub.queue); len(s.Logs) == 0 && n > 0 && len(sub.queue[n-1].Logs) == 0 &&
+		(sub.queue[n-1].Error == "" || sub.queue[n-1].Error == s.Error) {
 		sub.queue[n-1] = s
 	} else {
 		sub.queue = append(sub.queue, s)
