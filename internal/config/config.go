@@ -63,6 +63,8 @@ type Config struct {
 	SubsonicSalt  string `json:"subsonic_salt,omitempty"`
 	// YtDlpPath is the yt-dlp used for YouTube Music. Empty means the one on PATH.
 	YtDlpPath string `json:"yt_dlp_path,omitempty"`
+	// Exclusive is the sound card to play to directly. Empty means shared output.
+	Exclusive string `json:"exclusive,omitempty"`
 	// Spectrum shows the visualizer in Now Playing.
 	Spectrum bool `json:"spectrum,omitempty"`
 	// Crossfade overlaps tracks by this many seconds. Zero means gapless.
@@ -243,6 +245,26 @@ func (c *Config) SetSpectrum(on bool) {
 	c.stateMu.Lock()
 	c.Spectrum = on
 	c.stateMu.Unlock()
+}
+
+// GetExclusive returns the sound card to play to directly, or "".
+func (c *Config) GetExclusive() string {
+	if c == nil {
+		return ""
+	}
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	return c.Exclusive
+}
+
+// SetExclusive stores the sound card to play to directly.
+func (c *Config) SetExclusive(card string) {
+	if c == nil {
+		return
+	}
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	c.Exclusive = card
 }
 
 // MaxCrossfade is the longest crossfade in seconds.
@@ -589,6 +611,7 @@ func (c *Config) forPersistence() *Config {
 		EQBands:              slices.Clone(c.EQBands),
 		ReplayGain:           c.ReplayGain,
 		Crossfade:            c.Crossfade,
+		Exclusive:            c.Exclusive,
 		Spectrum:             c.Spectrum,
 		YtDlpPath:            c.YtDlpPath,
 		SubsonicURL:          c.SubsonicURL,

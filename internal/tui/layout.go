@@ -1150,6 +1150,7 @@ func (m *Model) buildHeroContentCached(contentW, h, screenX0 int) (raw, padded [
 	}
 	if t != nil {
 		outBadge, catBadge := formatBadge(t, m.playerState.Bitrate)
+		outBadge = withOutput(outBadge, m.playerState)
 		key.trackID = t.ID
 		key.title = t.Title
 		key.artist = t.Artist
@@ -1250,6 +1251,7 @@ func (m *Model) renderAlbumMetaText(t *provider.Track, contentW int, truncate, i
 	if output == "" && catalog == "" && m.playerState.Bitrate > 0 {
 		output = qualityLabel(m.playerState.Bitrate)
 	}
+	output = withOutput(output, m.playerState)
 	var albumKey heroAlbumMetaKey
 	canCache := !includeTime && truncate
 	if canCache {
