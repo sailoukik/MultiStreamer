@@ -26,9 +26,13 @@ Early development, based on vibez 2.6.1. Added so far, on Linux:
   Songs you own as lossless files play from disk. Not yet tried with a real account.
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
+- Exclusive output, like WASAPI Exclusive in MusicBee: `:exclusive on` plays straight to your DAC at each file's
+  own sample rate, and Now Playing shows what the DAC really runs at. Linux only, not with Apple Music.
 
 With ReplayGain and crossfade off, a flat equalizer and full volume, the player does not alter your samples.
-PipeWire may still resample them if your device runs at a different rate.
+PipeWire may still resample them if your device runs at a different rate; `:exclusive on` avoids that.
+While it is on, no other program can use the DAC, crossfade rests, and the system volume keys do not work: use
+vibez's volume, where 100% leaves the samples unaltered. `:exclusive off` gives the DAC back.
 
 | Source | Status |
 |---|---|

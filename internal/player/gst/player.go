@@ -1444,6 +1444,33 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const ch
     return p;
 }
 
+// vibez_gst_set_output stops playback and selects the output: an ALSA device,
+// opened directly, or the normal output when device is empty. It returns
+// whether the device could be opened. The sound server may need a moment to
+// close it.
+static gboolean vibez_gst_set_output(GstElement* p, const char* device) {
+    gst_element_set_state(p, GST_STATE_NULL);
+    const char* null_env = getenv("VIBEZ_NULL_AUDIO");
+    if (null_env && strcmp(null_env, "1") == 0) return TRUE;
+    if (device[0] == '\0') {
+        g_object_set(G_OBJECT(p), "audio-sink", NULL, NULL);
+        return TRUE;
+    }
+    GstElement* sink = gst_element_factory_make("alsasink", "vibez-direct");
+    if (!sink) return FALSE;
+    gst_object_ref_sink(sink);
+    g_object_set(G_OBJECT(sink), "device", device, NULL);
+    gboolean ok = FALSE;
+    for (int i = 0; i < 20 && !ok; i++) {
+        if (i > 0) g_usleep(100000);
+        ok = gst_element_set_state(sink, GST_STATE_READY) != GST_STATE_CHANGE_FAILURE;
+        gst_element_set_state(sink, GST_STATE_NULL);
+    }
+    if (ok) g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
+    gst_object_unref(sink);
+    return ok;
+}
+
 static void vibez_gst_set_eq_band(GstElement* eq, VibezGstState* st, gint idx, gdouble gain) {
     if (idx < 0 || idx >= VIBEZ_EQ_BANDS) return;
     if (gain < -24.0) gain = -24.0;
@@ -1582,6 +1609,7 @@ static void vibez_gst_destroy(GstElement* p) {
 import "C"
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
@@ -1887,6 +1915,26 @@ func (p *Player) Seek(pos time.Duration) {
 		C.vibez_gst_seek(p.pipeline, C.gint64(pos.Nanoseconds()))
 	}
 	p.mu.Unlock()
+}
+
+// SetOutput stops playback and selects an ALSA device to play to directly, or
+// the normal output when device is empty.
+func (p *Player) SetOutput(device string) error {
+	cs := C.CString(device)
+	defer C.free(unsafe.Pointer(cs))
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.pipeline == nil {
+		return nil
+	}
+	if p.st != nil {
+		C.vibez_gst_state_set_next_uri(p.st, nil)
+	}
+	p.committedURI = ""
+	if C.vibez_gst_set_output(p.pipeline, cs) == 0 {
+		return errors.New("the device is busy or cannot be opened")
+	}
+	return nil
 }
 
 // SetVolume sets playback volume in [0.0, 1.0].

@@ -64,6 +64,11 @@ type Player struct {
 	leveling   bool          // guarded by mu
 	failure    func(provider.Track) error
 	skips      int // failed tracks skipped in a row; guarded by mu
+
+	outMu       sync.Mutex // held while the output changes; taken before stageMu
+	exclusive   alsaCard   // the card in direct use; guarded by mu
+	releaseCard func()     // guarded by outMu
+	reserve     func(number int) (release func(), err error)
 }
 
 // fadeStager is implemented by engines that can crossfade.
@@ -156,6 +161,7 @@ func newWithEngine(engine gstEngine) *Player {
 		gst:        engine,
 		done:       make(chan struct{}),
 		pollWakeCh: make(chan struct{}, 1),
+		reserve:    reserveCard,
 	}
 	go p.pollState()
 	return p
@@ -290,7 +296,9 @@ func (p *Player) stageNext() {
 	var fade time.Duration
 	if ok {
 		t = p.queue[idx]
-		fade = fadeFor(p.crossfade, *p.state.Track, t)
+		if p.exclusive.id == "" {
+			fade = fadeFor(p.crossfade, *p.state.Track, t)
+		}
 	}
 	p.mu.Unlock()
 	uri := ""
@@ -356,8 +364,9 @@ func (p *Player) SetCrossfade(d time.Duration) error {
 	}
 	p.mu.Lock()
 	p.crossfade = max(0, d)
+	fades := d > 0 && p.exclusive.id == ""
 	p.mu.Unlock()
-	f.EnableFades(d > 0)
+	f.EnableFades(fades)
 	p.stageNext()
 	return nil
 }
@@ -742,6 +751,12 @@ func (p *Player) Close() error {
 		if p.gst != nil {
 			p.gst.Destroy()
 		}
+		p.outMu.Lock()
+		if p.releaseCard != nil {
+			p.releaseCard()
+			p.releaseCard = nil
+		}
+		p.outMu.Unlock()
 	})
 	return nil
 }
@@ -817,6 +832,9 @@ func (p *Player) pollState() {
 			}
 			pos := p.gst.Position()
 			p.mu.Lock()
+			if p.exclusive.id != "" {
+				p.state.Output = p.exclusive.running()
+			}
 			if p.state.Playing {
 				p.state.Position = pos
 				if pos > time.Second {

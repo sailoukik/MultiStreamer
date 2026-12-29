@@ -7,7 +7,7 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 ## Status
 
 Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
-M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness), M9 (YouTube Music). In progress: **M7 (Apple Music with local files)**, which still needs a
+M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness), M9 (YouTube Music), M10 (exclusive output). In progress: **M7 (Apple Music with local files)**, which still needs a
 trial with a real account. M6 (Spotify) is postponed. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
@@ -68,6 +68,10 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 - `internal/player/local/crossfade.go`: runs two engines and swaps them at each crossfade; callbacks of
   the engine that is not current are ignored. The fades themselves run inside the engine, by stream
   position. Settings must reach both engines: extend `configure` when adding one.
+- `internal/player/local/exclusive.go`, `alsa.go`: `:exclusive`. Reserves the card over D-Bus
+  (`org.freedesktop.ReserveDevice1`), then the engine uses `alsasink` on `hw:`. Only one engine can hold the
+  card, so nothing may stage a crossfade meanwhile. PipeWire's volume no longer applies: a card without its own
+  volume control must be turned down before it opens. Never test this on a card the user is listening to.
 - `internal/loudness` (BS.1770 meter), `gst/measure.go` (decodes a file for it) and
   `local/leveler.go` (background queue, cached in `vibez/loudness.json`). File tags win over measurements.
 - `internal/spectrum`: FFT and bar levels. The engine taps samples after the filter and picks those at

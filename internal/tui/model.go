@@ -664,6 +664,17 @@ func (m *Model) restoreAudioSettings() []tea.Cmd {
 	if v := m.visualizer(); v != nil && m.cfg.GetSpectrum() {
 		v.SetSpectrum(true)
 	}
+	if card := m.cfg.GetExclusive(); card != "" {
+		if ex, ok := m.player.(player.ExclusiveOutput); ok {
+			cmds = append(cmds, m.playerCmd(func(player.Player) error {
+				if err := ex.SetExclusive(card); err != nil {
+					return fmt.Errorf("exclusive output is off: %w", err)
+				}
+				return nil
+			}))
+			m.appendLog("[exclusive] restoring " + card)
+		}
+	}
 	if s := m.cfg.GetCrossfade(); s > 0 {
 		if cf, ok := m.player.(player.Crossfader); ok {
 			cmds = append(cmds, m.playerCmd(func(player.Player) error {
@@ -1744,6 +1755,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.errExpiry = time.Now().Add(30 * time.Second)
 		m.introStep = introDone
 
+	case exclusiveMsg:
+		cmds = append(cmds, m.exclusiveChanged(msg))
+
 	case saveVolumeMsg:
 		m.cfg.SetVolume(msg.vol)
 		m.volSaveDirty = true
@@ -2163,6 +2177,7 @@ var allCommands = []cmdEntry{
 	{"quality", "quality <high|standard|256|64>", "Set Apple Music AAC bitrate"},
 	{"replaygain", "replaygain <off|track|album>", "Level loudness from tags, or measured for untagged files (local files on Linux)"},
 	{"crossfade", "crossfade <off|1-12>", "Overlap tracks by this many seconds; albums stay gapless (local files and Subsonic on Linux)"},
+	{"exclusive", "exclusive <on|off|card>", "Play directly to the sound card at each track's own sample rate; other programs cannot use it meanwhile (Linux, not Apple Music)"},
 	{"spectrum", "spectrum", "Toggle the spectrum visualizer (local files and Subsonic on Linux)"},
 	{"art", "art", "Toggle album-art view (cover + track info instead of the bar)"},
 	{"mute", "mute", "Toggle mute"},
@@ -2429,6 +2444,9 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 			})
 		}
 		return nil
+
+	case cmd == "exclusive" || strings.HasPrefix(cmd, "exclusive "):
+		return m.exclusiveCommand(strings.TrimSpace(strings.TrimPrefix(cmd, "exclusive")))
 
 	case cmd == "crossfade" || strings.HasPrefix(cmd, "crossfade "):
 		return m.crossfadeCommand(strings.ToLower(strings.TrimSpace(strings.TrimPrefix(cmd, "crossfade"))))
