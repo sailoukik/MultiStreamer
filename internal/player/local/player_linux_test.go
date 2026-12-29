@@ -26,18 +26,19 @@ func (f *fakeGST) PlayURI(u string) {
 	f.uris = append(f.uris, u)
 	f.mu.Unlock()
 }
-func (f *fakeGST) Play()                   {}
-func (f *fakeGST) Pause()                  {}
-func (f *fakeGST) Seek(time.Duration)      {}
-func (f *fakeGST) SetVolume(float64)       {}
-func (f *fakeGST) SetEqualizer([]float64)  {}
-func (f *fakeGST) SetReplayGain(int)       {}
-func (f *fakeGST) SetSpectrum(bool)        {}
-func (f *fakeGST) Spectrum(int) []float64  { return nil }
-func (f *fakeGST) SetNextURI(u string)     { f.mu.Lock(); f.next = u; f.mu.Unlock() }
-func (f *fakeGST) Destroy()                {}
-func (f *fakeGST) Position() time.Duration { f.mu.Lock(); defer f.mu.Unlock(); return f.pos }
-func (f *fakeGST) Stop()                   { f.mu.Lock(); f.stopped++; f.mu.Unlock() }
+func (f *fakeGST) Play()                                {}
+func (f *fakeGST) Pause()                               {}
+func (f *fakeGST) Seek(time.Duration)                   {}
+func (f *fakeGST) SetVolume(float64)                    {}
+func (f *fakeGST) SetEqualizer([]float64)               {}
+func (f *fakeGST) SetReplayGain(int)                    {}
+func (f *fakeGST) SetLoudness(string, float64, float64) {}
+func (f *fakeGST) SetSpectrum(bool)                     {}
+func (f *fakeGST) Spectrum(int) []float64               { return nil }
+func (f *fakeGST) SetNextURI(u string)                  { f.mu.Lock(); f.next = u; f.mu.Unlock() }
+func (f *fakeGST) Destroy()                             {}
+func (f *fakeGST) Position() time.Duration              { f.mu.Lock(); defer f.mu.Unlock(); return f.pos }
+func (f *fakeGST) Stop()                                { f.mu.Lock(); f.stopped++; f.mu.Unlock() }
 
 func TestLinuxRemoveLastTrackResetsIndexAndNextDoesNotPanic(t *testing.T) {
 	dir := t.TempDir()

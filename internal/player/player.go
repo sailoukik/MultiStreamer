@@ -109,6 +109,12 @@ type ReplayGainer interface {
 	SetReplayGain(mode string) error
 }
 
+// Crossfader is implemented by players that can overlap one track with the next.
+// Zero turns it off, for gapless changes.
+type Crossfader interface {
+	SetCrossfade(d time.Duration) error
+}
+
 // Visualizer is implemented by players that can show what is being heard.
 type Visualizer interface {
 	SetSpectrum(on bool)
