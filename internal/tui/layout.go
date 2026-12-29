@@ -1057,7 +1057,10 @@ func (m *Model) canFitSideBySideArt(contentW, availH int) (ok bool, artRows, art
 	return true, artRows, artCols
 }
 
-func (m *Model) nowPlayingHeight() int {
+// nowPlayingHeight is the inner height of the Now Playing card.
+func (m *Model) nowPlayingHeight() int { return m.trackInfoHeight() + m.spectrumRows() }
+
+func (m *Model) trackInfoHeight() int {
 	if !m.artModeActive() {
 		return 7
 	}
@@ -1089,17 +1092,17 @@ func (m *Model) nowPlayingTextLines(contentW, h int) []string {
 func (m *Model) buildHeroViewData(cardW int) ([]string, heroHitMeta) {
 	npH := m.nowPlayingHeight()
 	contentW := max(0, cardW-4)
-	raw, _, meta := m.buildHeroContentCached(contentW, npH, 2) // "│ " is 2 cols wide
+	raw, _, meta := m.buildHeroContentCached(contentW, npH-m.spectrumRows(), 2) // "│ " is 2 cols wide
 	meta.innerH = npH
-	return raw, meta
+	return m.withSpectrum(raw, contentW), meta
 }
 
 func (m *Model) buildHeroViewDataPadded(cardW int) ([]string, heroHitMeta) {
 	npH := m.nowPlayingHeight()
 	contentW := max(0, cardW-4)
-	_, padded, meta := m.buildHeroContentCached(contentW, npH, 2) // "│ " is 2 cols wide
+	_, padded, meta := m.buildHeroContentCached(contentW, npH-m.spectrumRows(), 2) // "│ " is 2 cols wide
 	meta.innerH = npH
-	return padded, meta
+	return m.withSpectrum(padded, contentW), meta
 }
 
 func (m *Model) buildHeroContent(contentW, h, screenX0 int) ([]string, heroHitMeta) {
