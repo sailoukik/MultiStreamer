@@ -4808,7 +4808,7 @@ func formatBadge(t *provider.Track, bitrateKbps int) (output, catalog string) {
 			localPath = path
 		}
 	}
-	if localPath != "" {
+	if localPath != "" || (t.LocalFormat != "" && t.CatalogID == "") { // a file on disk or on the user's server
 		if t.LocalFormat != "" {
 			return t.LocalQuality(), ""
 		}

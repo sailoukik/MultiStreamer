@@ -3,6 +3,7 @@ package cmd
 import (
 	"bufio"
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 	demoProvider "github.com/simone-vibes/vibez/internal/provider/demo"
 	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
 	"github.com/simone-vibes/vibez/internal/provider/multi"
+	"github.com/simone-vibes/vibez/internal/provider/subsonic"
 	"github.com/simone-vibes/vibez/internal/tui"
 	"github.com/simone-vibes/vibez/internal/tui/styles"
 	"github.com/simone-vibes/vibez/internal/vibe"
@@ -33,6 +35,7 @@ var memProfiling bool
 var demo bool
 var noUpdate bool
 var local bool
+var useSubsonic bool
 var hybrid bool
 var musicDir string
 var noDiscord bool
@@ -59,6 +62,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&noUpdate, "no-update", false, "skip automatic update check on startup")
 	rootCmd.PersistentFlags().BoolVar(&desktopNotifications, "notifications", false, "enable standalone OS track-change notifications")
 	rootCmd.PersistentFlags().BoolVar(&local, "local", false, "run with local music files (no Apple account required)")
+	rootCmd.PersistentFlags().BoolVar(&useSubsonic, "subsonic", false, "play from your Navidrome or Subsonic server, plus local files if a music directory is set")
 	rootCmd.PersistentFlags().BoolVar(&hybrid, "hybrid", false, "play matching local lossless files from music_dir in Apple Music queues")
 	rootCmd.PersistentFlags().StringVar(&musicDir, "music-dir", "", "path to your music directory (saved to config)")
 	rootCmd.PersistentFlags().BoolVar(&noDiscord, "no-discord", false, "disable Discord Rich Presence")
@@ -101,7 +105,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		cfg.HybridPlayback = true
 	}
 
-	if local {
+	if local || useSubsonic {
 		// if --music-dir was passed, it will save to config.
 		if musicDir != "" {
 			cfg.MusicDir = musicDir
@@ -112,7 +116,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 
 		// If musicDir is still empty, prompt the user on the command line
 		// before launching the TUI.
-		if cfg.MusicDir == "" {
+		if cfg.MusicDir == "" && !useSubsonic {
 			fmt.Print("Enter path to your music directory: ")
 			dir, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 			dir = strings.TrimSpace(dir)
@@ -128,15 +132,35 @@ func runTUI(_ *cobra.Command, _ []string) error {
 
 		iconPath := assets.InstallIcon()
 		assets.InstallDesktopEntry()
-		localProv, err := localProvider.New(cfg.MusicDir)
-		if err != nil {
-			return fmt.Errorf("local provider: %w", err)
+		var sources []multi.Source
+		var localProv *localProvider.Provider
+		if cfg.MusicDir != "" {
+			if localProv, err = localProvider.New(cfg.MusicDir); err != nil {
+				return fmt.Errorf("local provider: %w", err)
+			}
+			sources = append(sources, multi.Source{
+				Provider: localProv,
+				Owns:     multi.HasPrefix("local:", "local-album:"),
+			})
 		}
-		// Streaming sources join this list as they are added.
-		prov := multi.New(multi.Source{
-			Provider: localProv,
-			Owns:     multi.HasPrefix("local:", "local-album:"),
-		})
+		var relay *subsonic.Relay
+		if useSubsonic {
+			subProv, err := subsonic.New(subsonic.Credentials{
+				URL: cfg.SubsonicURL, User: cfg.SubsonicUser, Token: cfg.SubsonicToken, Salt: cfg.SubsonicSalt,
+			})
+			if err != nil {
+				return fmt.Errorf("%w; run: vibez auth subsonic login", err)
+			}
+			if relay, err = subsonic.NewRelay(subProv); err != nil {
+				return fmt.Errorf("starting the stream relay: %w", err)
+			}
+			defer func() { _ = relay.Close() }()
+			sources = append(sources, multi.Source{
+				Provider: subProv,
+				Owns:     multi.HasPrefix(subsonic.Prefixes()...),
+			})
+		}
+		prov := multi.New(sources...)
 		plyr, err := localPlayer.New(func(msg string) {
 			fmt.Fprintln(os.Stderr, msg)
 		})
@@ -144,9 +168,22 @@ func runTUI(_ *cobra.Command, _ []string) error {
 			return err
 		}
 		defer func() { _ = plyr.Close() }()
-		tracks, err := prov.GetLibraryTracks(context.Background())
-		if err != nil {
-			return fmt.Errorf("loading local tracks: %w", err)
+		if relay != nil {
+			s, ok := any(plyr).(interface {
+				AddSource(string, func(provider.Track) (string, error))
+			})
+			if !ok {
+				return errors.New("--subsonic works only on Linux for now")
+			}
+			s.AddSource(subsonic.TrackPrefix, relay.Resolve)
+		}
+		// Only local files fill the first queue: a server library can be huge,
+		// and may be unreachable.
+		var tracks []provider.Track
+		if localProv != nil {
+			if tracks, err = localProv.GetLibraryTracks(context.Background()); err != nil {
+				return fmt.Errorf("loading local tracks: %w", err)
+			}
 		}
 		if s, ok := any(plyr).(interface {
 			SetLookup(func(string) (provider.Track, bool))
@@ -157,7 +194,15 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		opts.IconPath = iconPath
 		opts.InitialTracks = tracks
 		opts.Backend = "Local mode · playing from " + cfg.MusicDir
-		opts.ScanNotice = localProv.ScanNotice()
+		if localProv != nil {
+			opts.ScanNotice = localProv.ScanNotice()
+		}
+		if useSubsonic {
+			opts.Backend = "Subsonic server"
+			if localProv != nil {
+				opts.Backend += " + " + cfg.MusicDir
+			}
+		}
 		var progRef atomic.Pointer[tea.Program]
 		stopIPC, ipcLog := startControlIPC(cfg, prov, plyr, func(tracks []provider.Track) {
 			if pr := progRef.Load(); pr != nil {
