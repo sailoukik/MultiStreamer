@@ -848,21 +848,22 @@ func init() {
 
 func TestCheckAPIURL(t *testing.T) {
 	good := []string{
-		"https://api.github.com/repos/simonepelosi/vibez/releases/latest",
-		"https://api.github.com/repos/simonepelosi/vibez/releases/tags/v1.0.0",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases/latest",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases/tags/v1.0.0",
 	}
 	bad := []string{
-		"http://api.github.com/repos/simonepelosi/vibez/releases/latest",
-		"https://api.github.com/repos/attacker/vibez/releases/latest",
-		"https://api.github.com:8443/repos/simonepelosi/vibez/releases/latest",
-		"https://user@api.github.com/repos/simonepelosi/vibez/releases/latest",
-		"https://evil.example/repos/simonepelosi/vibez/releases/latest",
-		"https://api.github.com/repos/simonepelosi/vibez/releases-evil/latest",
-		"https://api.github.com/repos/simonepelosi/vibez/releases/../../attacker/evil/releases/latest",
-		"https://api.github.com/repos/simonepelosi/vibez/releases/%2e%2e/%2e%2e/attacker/evil/releases/latest",
-		"https://api.github.com/repos/simonepelosi/vibez/releases/%2e%2e/tags",
-		"https://api.github.com/repos/simonepelosi/vibez/releases/..%2fattacker",
-		`https://api.github.com/repos/simonepelosi/vibez/releases\..\attacker`,
+		"http://api.github.com/repos/sailoukik/MultiStreamer/releases/latest",
+		"https://api.github.com/repos/simonepelosi/vibez/releases/latest",
+		"https://api.github.com/repos/attacker/MultiStreamer/releases/latest",
+		"https://api.github.com:8443/repos/sailoukik/MultiStreamer/releases/latest",
+		"https://user@api.github.com/repos/sailoukik/MultiStreamer/releases/latest",
+		"https://evil.example/repos/sailoukik/MultiStreamer/releases/latest",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases-evil/latest",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases/../../attacker/evil/releases/latest",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases/%2e%2e/%2e%2e/attacker/evil/releases/latest",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases/%2e%2e/tags",
+		"https://api.github.com/repos/sailoukik/MultiStreamer/releases/..%2fattacker",
+		`https://api.github.com/repos/sailoukik/MultiStreamer/releases\..\attacker`,
 	}
 	for _, u := range good {
 		if err := checkAPIURL(u); err != nil {
@@ -878,26 +879,27 @@ func TestCheckAPIURL(t *testing.T) {
 
 func TestCheckAssetURL(t *testing.T) {
 	good := []string{
-		"https://github.com/simonepelosi/vibez/releases/download/v1.2.0/vibez_linux_amd64.tar.gz",
+		"https://github.com/sailoukik/MultiStreamer/releases/download/v1.2.0/vibez_linux_amd64.tar.gz",
 		"https://objects.githubusercontent.com/github-production-release-asset/abc",
 		"https://release-assets.githubusercontent.com/x",
 	}
 	bad := []string{
-		"http://github.com/simonepelosi/vibez/releases/download/v1/x.tar.gz",
-		"https://github.com/attacker/vibez/releases/download/v1/x.tar.gz",
-		"https://raw.githubusercontent.com/simonepelosi/vibez/main/x",
-		"https://user@github.com/simonepelosi/vibez/releases/download/v1/x.tar.gz",
-		"https://github.com:8443/simonepelosi/vibez/releases/download/v1/x.tar.gz",
+		"http://github.com/sailoukik/MultiStreamer/releases/download/v1/x.tar.gz",
+		"https://github.com/simonepelosi/vibez/releases/download/v1/x.tar.gz",
+		"https://github.com/attacker/MultiStreamer/releases/download/v1/x.tar.gz",
+		"https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/x",
+		"https://user@github.com/sailoukik/MultiStreamer/releases/download/v1/x.tar.gz",
+		"https://github.com:8443/sailoukik/MultiStreamer/releases/download/v1/x.tar.gz",
 		"https://evil.example/vibez.tar.gz",
 		"https://github.com.evil.example/x",
 		"https://githubusercontent.com.evil.example/x",
 		"https://evilgithubusercontent.com/x",
 		"file:///etc/passwd",
 		"ftp://github.com/x",
-		"https://github.com/simonepelosi/vibez/releases/download-evil/v1/x.tar.gz",
-		"https://github.com/simonepelosi/vibez/releases/download/../../../attacker/evil/releases/download/v1/x.tar.gz",
-		"https://github.com/simonepelosi/vibez/releases/download/%2e%2e/%2e%2e/attacker/evil/x",
-		"https://github.com/simonepelosi/vibez/releases/download/v1/..%2f..%2fattacker",
+		"https://github.com/sailoukik/MultiStreamer/releases/download-evil/v1/x.tar.gz",
+		"https://github.com/sailoukik/MultiStreamer/releases/download/../../../attacker/evil/releases/download/v1/x.tar.gz",
+		"https://github.com/sailoukik/MultiStreamer/releases/download/%2e%2e/%2e%2e/attacker/evil/x",
+		"https://github.com/sailoukik/MultiStreamer/releases/download/v1/..%2f..%2fattacker",
 		"https://objects.githubusercontent.com/a/../../b",
 		`https://objects.githubusercontent.com/a\..\b`,
 		"",

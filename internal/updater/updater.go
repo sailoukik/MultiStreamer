@@ -27,7 +27,7 @@ import (
 )
 
 const (
-	repo          = "simonepelosi/vibez"
+	repo          = "sailoukik/MultiStreamer"
 	apiURL        = "https://api.github.com/repos/" + repo + "/releases/latest"
 	checkInterval = 24 * time.Hour
 	apiTimeout    = 5 * time.Second

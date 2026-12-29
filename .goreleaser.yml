@@ -149,8 +149,8 @@ changelog:
 
 release:
   github:
-    owner: simonepelosi
-    name: vibez
+    owner: sailoukik
+    name: MultiStreamer
   draft: false
   prerelease: auto
   replace_existing_artifacts: true

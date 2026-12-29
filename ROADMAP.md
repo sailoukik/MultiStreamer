@@ -1,50 +1,30 @@
 # Roadmap
 
-This document tracks implemented milestones and planned features for **vibez**.
+The goal: play any supported streaming service and a local FLAC library from one terminal
+interface, each at the highest quality its source provides.
 
----
+Each milestone must build, pass tests and CI, and be merged before the next one starts.
 
-## Shipped Highlights
+- [ ] **M0: Foundation.** Fork, release settings, docs, CI.
+- [ ] **M1: Local playback quality.** Gapless playback for local files, ReplayGain from tags,
+  and a true format readout (codec, bit depth, sample rate). Leave samples unprocessed when
+  EQ, gain and volume are neutral.
+- [ ] **M2: One library, many sources.** A source layer that combines providers, so search,
+  queue and library can mix local and streamed tracks in one run.
+- [ ] **M3: Navidrome / Subsonic.** Browse, search and stream original files without transcoding.
+- [ ] **M4: Spectrum visualizer.** Real-time FFT display.
+- [ ] **M5: Crossfade and loudness.** Optional crossfade, and LUFS analysis for untagged files.
+- [ ] **M6: Spotify.** Starts with a short study of playback options, their quality limits and
+  their terms. Needs a Premium account.
+- [ ] **M7: Apple Music in the shared source layer.** Move the inherited provider onto M2.
+- [ ] **M8: Semantic Vibe Mode.** Search the local library by mood with local embeddings.
 
-- **In-process Widevine CDM & native audio sinks** — zero Chrome/Playwright/Node.js dependencies across Linux (GStreamer), macOS (Core Audio), and Windows (Media Foundation + `waveOut`)
-- **Offline Local Mode (`--local`) & Hybrid Lossless Mode (`--hybrid`)** — recursive library indexing, format support across platforms, and automatic ISRC/metadata lossless substitution inside Apple Music queues
-- **10-band Parametric Equalizer (`e`)** — real-time native biquad / GStreamer filtering persisted to config
-- **Synced Lyrics (`y`)** — LRCLIB integration with line & word highlighting and lyric-to-timestamp seeking
-- **AI-powered Vibe Mode (`v`)** — automatic detection of local LLM runtimes (Ollama, LM Studio, `llama.cpp`) with transparent fallback to the built-in keyword mood planner
-- **Discovery (`d`) & Radio (`R`) Modes** — multi-source similarity engine (Apple Music Similar Artists & Stations, Last.fm similarity/tags, offline `--local` scoring, adaptive drift, and live `f`/`x` feedback) plus track-seeded endless stations
-- **System Integration** — Linux MPRIS D-Bus + desktop icon/entry, Windows SMTC, Discord Rich Presence, Last.fm scrobbling, opt-in standalone desktop notifications (`--notifications`), `--demo` mode, custom JSON themes, and verified SHA-256 self-updater
+## Known limits
 
----
+- Apple Music streams through vibez are AAC, up to 256 kbps. Lossless is not available.
+- Apple Music needs a developer token. vibez release builds embed one; builds of this fork
+  need their own.
 
-## Planned
+## Later
 
-### Spotify provider
-
-Full-track streaming and library browsing via Spotify:
-
-- OAuth 2.0 PKCE authentication flow (no client secret needed)
-- Search, library, and playlist browsing via Spotify Web API
-- Playback via Spotify Connect or `librespot` integration (Spotify Premium required)
-
-### YouTube Music provider
-
-Catalog search, playlists, and native audio streaming for YouTube Music.
-
-### Deezer provider
-
-Full-track streaming via Deezer's API (OAuth 2.0 flow + search/library/playlists).
-
-### Tidal provider
-
-Catalog search, playlists, and lossless playback tiers via Tidal API.
-
----
-
-## Ideas / Future Exploration
-
-- **`mpd` protocol bridge** — allow `ncmpcpp` and other `mpd` clients to control vibez playback and queues
-- **Keyboard macro recorder** — record and replay custom key sequences
-
----
-
-If you'd like to help build any of these, open an issue first so we can align on the design.
+YouTube Music, MPD protocol bridge, Kitty graphics album art, listening stats, radio and podcasts.
