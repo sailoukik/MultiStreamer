@@ -62,6 +62,8 @@ type Player struct {
 	crossfade  time.Duration // guarded by mu
 	leveler    *leveler      // nil in tests without one
 	leveling   bool          // guarded by mu
+	failure    func(provider.Track) error
+	skips      int // failed tracks skipped in a row; guarded by mu
 }
 
 // fadeStager is implemented by engines that can crossfade.
@@ -83,6 +85,45 @@ func (p *Player) AddSource(prefix string, r Resolver) {
 		p.resolvers = make(map[string]Resolver)
 	}
 	p.resolvers[prefix] = r
+}
+
+// maxSkips stops a queue in which nothing can be played.
+const maxSkips = 5
+
+// SetFailureReason tells the player how to learn why a streamed track could not
+// be fetched. Such tracks are skipped. Call it before playback starts.
+func (p *Player) SetFailureReason(fn func(provider.Track) error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.failure = fn
+}
+
+func (p *Player) onEngineError(e error) {
+	p.mu.Lock()
+	skip := false
+	if p.failure != nil && p.state.Track != nil {
+		// The engine may have failed on the track it was about to start.
+		candidates := []provider.Track{*p.state.Track}
+		if idx, ok := p.nextIdxLocked(); ok {
+			candidates = append(candidates, p.queue[idx])
+		}
+		for _, t := range candidates {
+			if reason := p.failure(t); reason != nil {
+				e = fmt.Errorf("%s: %w", t.Title, reason)
+				p.skips++
+				// Repeating one track would only fail again.
+				skip = p.skips <= maxSkips && p.state.RepeatMode != player.RepeatModeOne
+				break
+			}
+		}
+	}
+	p.state.Error = provider.Clean(e.Error())
+	s := p.state
+	p.mu.Unlock()
+	p.broadcast(s)
+	if skip {
+		_ = p.Next()
+	}
 }
 
 // SetLookup sets how to find queued IDs that LoadTracks did not include, such
@@ -135,13 +176,7 @@ func New(_ func(string)) (*Player, error) {
 	}, engineHooks{
 		eos:         func() { _ = p.Next() },
 		streamStart: func(uri string) { p.onStreamStart(uri) },
-		err: func(e error) {
-			p.mu.Lock()
-			p.state.Error = provider.Clean(e.Error())
-			s := p.state
-			p.mu.Unlock()
-			p.broadcast(s)
-		},
+		err:         func(e error) { p.onEngineError(e) },
 	})
 	if err != nil {
 		return nil, fmt.Errorf("local player: %w", err)
@@ -784,6 +819,9 @@ func (p *Player) pollState() {
 			p.mu.Lock()
 			if p.state.Playing {
 				p.state.Position = pos
+				if pos > time.Second {
+					p.skips = 0
+				}
 			}
 			s := p.state
 			p.mu.Unlock()

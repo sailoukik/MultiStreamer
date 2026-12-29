@@ -345,3 +345,14 @@ func TestBroadcastConcurrentSendUnsubscribeAndTrackIsolation(t *testing.T) {
 	}
 	wg.Wait()
 }
+
+func TestBroadcastKeepsAnErrorFollowedByOtherUpdates(t *testing.T) {
+	sub := &subscriber{ch: make(chan State), wake: make(chan struct{}, 1), done: make(chan struct{})}
+	sub.push(State{Error: "broken"})
+	sub.push(State{Error: "broken", Playing: true}) // repeats merge
+	sub.push(State{})
+	sub.push(State{Playing: true})
+	if n := len(sub.queue); n != 2 || sub.queue[0].Error != "broken" || sub.queue[1].Error != "" {
+		t.Fatalf("queue = %+v", sub.queue)
+	}
+}

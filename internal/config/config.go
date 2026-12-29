@@ -61,6 +61,8 @@ type Config struct {
 	SubsonicUser  string `json:"subsonic_user,omitempty"`
 	SubsonicToken string `json:"subsonic_token,omitempty"`
 	SubsonicSalt  string `json:"subsonic_salt,omitempty"`
+	// YtDlpPath is the yt-dlp used for YouTube Music. Empty means the one on PATH.
+	YtDlpPath string `json:"yt_dlp_path,omitempty"`
 	// Spectrum shows the visualizer in Now Playing.
 	Spectrum bool `json:"spectrum,omitempty"`
 	// Crossfade overlaps tracks by this many seconds. Zero means gapless.
@@ -588,6 +590,7 @@ func (c *Config) forPersistence() *Config {
 		ReplayGain:           c.ReplayGain,
 		Crossfade:            c.Crossfade,
 		Spectrum:             c.Spectrum,
+		YtDlpPath:            c.YtDlpPath,
 		SubsonicURL:          c.SubsonicURL,
 		SubsonicUser:         c.SubsonicUser,
 		SubsonicToken:        c.SubsonicToken,

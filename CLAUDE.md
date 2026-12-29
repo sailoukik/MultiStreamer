@@ -7,7 +7,7 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 ## Status
 
 Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
-M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness). In progress: **M7 (Apple Music with local files)**, which still needs a
+M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness), M9 (YouTube Music). In progress: **M7 (Apple Music with local files)**, which still needs a
 trial with a real account. M6 (Spotify) is postponed. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
@@ -43,11 +43,15 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 - `internal/provider/provider.go`: `Provider` interface (search, library, playlists) and `Track`.
   Implementations: `apple`, `local`, `demo`.
 - `internal/provider/multi`: combines sources and routes each ID to its owner by prefix. IDs are
-  never rewritten, so a new source needs its own prefix (`local:`, `local-album:` and `subsonic*:` are taken).
-  A failing source becomes a warning while any other works. Used by `--local` and `--subsonic`; add sources in `cmd/root.go`.
+  never rewritten, so a new source needs its own prefix (`local:`, `local-album:`, `subsonic*:` and `ytm*:` are taken).
+  A failing source becomes a warning while any other works. Used by `--local`, `--subsonic` and `--youtube`; add sources in `cmd/root.go`.
 - `internal/provider/subsonic`: API client, provider and relay. The relay serves original files on
   loopback under `/range/`, which makes the engine use the seekable `souphttpsrc`. Server URLs
   carry the login, so never put them in a `Track`, an error or a log.
+- `internal/provider/ytmusic`: YouTube Music without an account. `client.go` reads the web player's API
+  by searching for named parts, because its layout changes. `relay.go` runs yt-dlp, keeps the last three
+  songs in memory (never on disk) and serves them on loopback while they arrive. yt-dlp must do the
+  download itself: its URLs answer 403 to other clients.
 - `cmd/hybrid_library.go`: `--hybrid` combines the music folder with Apple Music. `local:` IDs hold file
   paths, so they must never reach Apple; `browserless/own_files_test.go` checks the requests.
 - `internal/player/player.go`: `Player` interface (transport, queue, EQ). Implementations:

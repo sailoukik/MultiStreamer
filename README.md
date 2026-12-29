@@ -14,6 +14,7 @@ library, queue and search, and to play each one at the best quality it offers.
 Early development, based on vibez 2.6.1. Added so far, on Linux:
 
 - Navidrome and Subsonic servers, in the same search and queue as local files.
+- YouTube Music without an account, in the same search and queue as local files.
 - Gapless playback, also between local and streamed tracks.
 - ReplayGain: `:replaygain track`, `:replaygain album` or `:replaygain off` (the default). Local files
   without tags are measured in the background (EBU R128, -18 LUFS). A file you start before it has
@@ -34,6 +35,7 @@ PipeWire may still resample them if your device runs at a different rate.
 | Local files (FLAC, ALAC, WAV, MP3, Opus and more) | Works |
 | Apple Music | Works, inherited from vibez; needs a subscription and an Apple developer token |
 | Navidrome / Subsonic | Works on Linux; streams your original files, never transcoded |
+| YouTube Music | Works on Linux without an account; about 130 kbps Opus; needs yt-dlp |
 | Spotify | Planned |
 
 See [ROADMAP.md](ROADMAP.md) for the order of work.
@@ -56,8 +58,14 @@ make build
 ./vibez --local --music-dir ~/Music   # your own files
 ./vibez auth subsonic login           # connect to your Navidrome or Subsonic server once
 ./vibez --subsonic                    # your server, plus local files if a music folder is set
+./vibez --youtube                     # YouTube Music, plus local files if a music folder is set
 ./vibez --demo                        # try the interface with fake data
 ```
+
+`--youtube` needs a recent [yt-dlp](https://github.com/yt-dlp/yt-dlp) and a JavaScript runtime for it, such as
+Deno. If songs are refused, update yt-dlp first. To use a copy that is not on your `PATH`, set `yt_dlp_path` in
+`~/.config/vibez/config.json`. Songs are streamed, not saved. YouTube does not offer or approve this kind of access,
+and its terms restrict it, so whether to use it is your decision.
 
 The binary, Go module and config directory (`~/.config/vibez`) keep the vibez name for now, so
 that upstream fixes merge cleanly. The inherited features, key bindings and settings are

@@ -1348,6 +1348,9 @@ static void on_source_setup(GstElement* playbin, GstElement* src, gpointer user_
         g_object_set(G_OBJECT(src), "automatic-redirect", FALSE, NULL);
     if (g_object_class_find_property(k, "proxy"))
         g_object_set(G_OBJECT(src), "proxy", "", NULL);
+    // A relay may need a while to fetch the start of a song.
+    if (g_object_class_find_property(k, "timeout"))
+        g_object_set(G_OBJECT(src), "timeout", (guint)60, NULL);
 }
 
 static void on_deep_element_added(GstBin* bin, GstBin* sub_bin, GstElement* elem, gpointer user_data) {

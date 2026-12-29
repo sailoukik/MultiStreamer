@@ -5,7 +5,9 @@ package local
 import (
 	"errors"
 	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/simone-vibes/vibez/internal/player"
 	"github.com/simone-vibes/vibez/internal/provider"
@@ -117,5 +119,51 @@ func TestShuffleIsUsedByThePlayer(t *testing.T) {
 	_ = p.SetRepeat(player.RepeatModeAll)
 	if fg.next == "" {
 		t.Fatal("repeat all did not stage another pass")
+	}
+}
+
+func TestUnavailableStreamedTracksAreSkipped(t *testing.T) {
+	p, _, ids := gaplessPlayer(t)
+	bad := map[string]bool{ids[1]: true}
+	p.SetFailureReason(func(tr provider.Track) error {
+		if bad[tr.ID] {
+			return errors.New("not available")
+		}
+		return nil
+	})
+	states := p.Subscribe()
+	// The engine fails on the next track while the first one is still current.
+	p.onEngineError(errors.New("gst: Not Found"))
+	wantPlaying(t, p, ids[1])
+	p.onEngineError(errors.New("gst: Not Found"))
+	wantPlaying(t, p, ids[2])
+	for deadline := time.After(5 * time.Second); ; {
+		select {
+		case s := <-states:
+			if !strings.Contains(s.Error, "not available") {
+				continue
+			}
+		case <-deadline:
+			t.Fatal("the reason was not shown")
+		}
+		break
+	}
+	// An error without a known reason does not skip.
+	p.onEngineError(errors.New("gst: device lost"))
+	wantPlaying(t, p, ids[2])
+	if st, _ := p.GetState(); !strings.Contains(st.Error, "device lost") {
+		t.Errorf("error = %q", st.Error)
+	}
+}
+
+func TestSkippingStopsWhenNothingPlays(t *testing.T) {
+	p, fg, _ := gaplessPlayer(t)
+	p.SetFailureReason(func(provider.Track) error { return errors.New("not available") })
+	_ = p.SetRepeat(player.RepeatModeAll)
+	for range 20 {
+		p.onEngineError(errors.New("gst: Not Found"))
+	}
+	if n := len(fg.uris); n > 1+maxSkips {
+		t.Errorf("tried %d tracks", n)
 	}
 }

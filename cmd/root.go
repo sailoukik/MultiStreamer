@@ -23,6 +23,7 @@ import (
 	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
 	"github.com/simone-vibes/vibez/internal/provider/multi"
 	"github.com/simone-vibes/vibez/internal/provider/subsonic"
+	"github.com/simone-vibes/vibez/internal/provider/ytmusic"
 	"github.com/simone-vibes/vibez/internal/tui"
 	"github.com/simone-vibes/vibez/internal/tui/styles"
 	"github.com/simone-vibes/vibez/internal/vibe"
@@ -36,6 +37,7 @@ var demo bool
 var noUpdate bool
 var local bool
 var useSubsonic bool
+var useYouTube bool
 var hybrid bool
 var musicDir string
 var noDiscord bool
@@ -63,6 +65,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&desktopNotifications, "notifications", false, "enable standalone OS track-change notifications")
 	rootCmd.PersistentFlags().BoolVar(&local, "local", false, "run with local music files (no Apple account required)")
 	rootCmd.PersistentFlags().BoolVar(&useSubsonic, "subsonic", false, "play from your Navidrome or Subsonic server, plus local files if a music directory is set")
+	rootCmd.PersistentFlags().BoolVar(&useYouTube, "youtube", false, "play from YouTube Music without an account (needs yt-dlp), plus local files if a music directory is set")
 	rootCmd.PersistentFlags().BoolVar(&hybrid, "hybrid", false, "play matching local lossless files from music_dir in Apple Music queues")
 	rootCmd.PersistentFlags().StringVar(&musicDir, "music-dir", "", "path to your music directory (saved to config)")
 	rootCmd.PersistentFlags().BoolVar(&noDiscord, "no-discord", false, "disable Discord Rich Presence")
@@ -105,7 +108,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		cfg.HybridPlayback = true
 	}
 
-	if local || useSubsonic {
+	if local || useSubsonic || useYouTube {
 		// if --music-dir was passed, it will save to config.
 		if musicDir != "" {
 			cfg.MusicDir = musicDir
@@ -116,7 +119,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 
 		// If musicDir is still empty, prompt the user on the command line
 		// before launching the TUI.
-		if cfg.MusicDir == "" && !useSubsonic {
+		if cfg.MusicDir == "" && !useSubsonic && !useYouTube {
 			fmt.Print("Enter path to your music directory: ")
 			dir, _ := bufio.NewReader(os.Stdin).ReadString('\n')
 			dir = strings.TrimSpace(dir)
@@ -160,6 +163,21 @@ func runTUI(_ *cobra.Command, _ []string) error {
 				Owns:     multi.HasPrefix(subsonic.Prefixes()...),
 			})
 		}
+		var ytRelay *ytmusic.Relay
+		if useYouTube {
+			exe, err := ytmusic.FindYtDlp(cfg.YtDlpPath)
+			if err != nil {
+				return err
+			}
+			if ytRelay, err = ytmusic.NewRelay(exe); err != nil {
+				return fmt.Errorf("starting the YouTube Music relay: %w", err)
+			}
+			defer func() { _ = ytRelay.Close() }()
+			sources = append(sources, multi.Source{
+				Provider: ytmusic.New(),
+				Owns:     multi.HasPrefix(ytmusic.Prefixes()...),
+			})
+		}
 		prov := multi.New(sources...)
 		plyr, err := localPlayer.New(func(msg string) {
 			fmt.Fprintln(os.Stderr, msg)
@@ -176,6 +194,17 @@ func runTUI(_ *cobra.Command, _ []string) error {
 				return errors.New("--subsonic works only on Linux for now")
 			}
 			s.AddSource(subsonic.TrackPrefix, relay.Resolve)
+		}
+		if ytRelay != nil {
+			s, ok := any(plyr).(interface {
+				AddSource(string, func(provider.Track) (string, error))
+				SetFailureReason(func(provider.Track) error)
+			})
+			if !ok {
+				return errors.New("--youtube works only on Linux for now")
+			}
+			s.AddSource(ytmusic.TrackPrefix, ytRelay.Resolve)
+			s.SetFailureReason(ytRelay.Failure)
 		}
 		// Only local files fill the first queue: a server library can be huge,
 		// and may be unreachable.
@@ -197,11 +226,18 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		if localProv != nil {
 			opts.ScanNotice = localProv.ScanNotice()
 		}
-		if useSubsonic {
-			opts.Backend = "Subsonic server"
-			if localProv != nil {
-				opts.Backend += " + " + cfg.MusicDir
+		if useSubsonic || useYouTube {
+			var names []string
+			if useYouTube {
+				names = append(names, "YouTube Music")
 			}
+			if useSubsonic {
+				names = append(names, "Subsonic server")
+			}
+			if localProv != nil {
+				names = append(names, cfg.MusicDir)
+			}
+			opts.Backend = strings.Join(names, " + ")
 		}
 		var progRef atomic.Pointer[tea.Program]
 		stopIPC, ipcLog := startControlIPC(cfg, prov, plyr, func(tracks []provider.Track) {
