@@ -88,6 +88,16 @@ typedef struct {
     gdouble rg_val[4];
     GstElement* rg_volume;
     GstElement* rg_format;
+    // Measured gain and peak for untagged files, by URI. It moves along with the
+    // streams: looked up when a URI is loaded, current from its stream start.
+    GHashTable* loud;        // gchar* -> gdouble[2]
+    gboolean loud_has, loud_next_has;
+    gdouble loud_val[2], loud_next_val[2];
+    // Crossfade: the current stream's gain runs from 0 to 1 over fade_in, and
+    // from 1 to 0 between out_from and out_to, all in stream time.
+    gboolean want_float;     // process in 32-bit float even with ReplayGain off
+    GstClockTime fade_in, fade_in_next;
+    GstClockTime out_from, out_to;
     // Visualizer tap: the latest samples, mixed to mono. NULL while it is off.
     gfloat* tap;
     guint64 tap_n;           // samples written since tap_rate was last set
@@ -791,7 +801,7 @@ static GstPadProbeReturn on_filter_event(GstPad* pad, GstPadProbeInfo* info, gpo
 // ── ReplayGain ──────────────────────────────────────────────────────────────
 
 // vibez_rg_factor returns the linear gain for the current stream. The caller
-// holds st->mu. Untagged streams and mode off give exactly 1.0, which makes the
+// holds st->mu. Tags win over a measured gain. Streams with neither and mode off give exactly 1.0, which makes the
 // volume element pass samples through untouched. The result never pushes the
 // tagged peak past full scale; with no peak tag, positive gain is not applied.
 static gdouble vibez_rg_factor(const VibezGstState* st) {
@@ -799,11 +809,19 @@ static gdouble vibez_rg_factor(const VibezGstState* st) {
     int g = VIBEZ_RG_TAG_TG;
     if ((st->rg_mode == VIBEZ_RG_ALBUM && st->rg_has[VIBEZ_RG_TAG_AG]) || !st->rg_has[g])
         g = VIBEZ_RG_TAG_AG;
-    if (!st->rg_has[g] || !isfinite(st->rg_val[g])) return 1.0;
-    gdouble db = CLAMP(st->rg_val[g], -51.0, 51.0);
-    gdouble lin = pow(10.0, db / 20.0);
-    gdouble peak = 1.0;
-    if (st->rg_has[g + 1] && isfinite(st->rg_val[g + 1]) && st->rg_val[g + 1] > 0.0)
+    gdouble gain, peak = 1.0;
+    if (st->rg_has[g]) {
+        gain = st->rg_val[g];
+    } else if (st->loud_has) {
+        gain = st->loud_val[0];
+        if (st->loud_val[1] > 0.0) peak = st->loud_val[1];
+        g = -1;
+    } else {
+        return 1.0;
+    }
+    if (!isfinite(gain)) return 1.0;
+    gdouble lin = pow(10.0, CLAMP(gain, -51.0, 51.0) / 20.0);
+    if (g >= 0 && st->rg_has[g + 1] && isfinite(st->rg_val[g + 1]) && st->rg_val[g + 1] > 0.0)
         peak = st->rg_val[g + 1];
     return MIN(lin, 1.0 / peak);
 }
@@ -827,6 +845,11 @@ static GstPadProbeReturn on_rg_event(GstPad* pad, GstPadProbeInfo* info, gpointe
     if (GST_EVENT_TYPE(ev) == GST_EVENT_STREAM_START) {
         g_mutex_lock(&st->mu);
         memset(st->rg_has, 0, sizeof(st->rg_has));
+        st->loud_has = st->loud_next_has;
+        memcpy(st->loud_val, st->loud_next_val, sizeof(st->loud_val));
+        st->fade_in = st->fade_in_next;
+        st->fade_in_next = 0;
+        st->out_from = st->out_to = 0;
         g_mutex_unlock(&st->mu);
         vibez_rg_apply(st);
     } else if (GST_EVENT_TYPE(ev) == GST_EVENT_TAG) {
@@ -847,19 +870,113 @@ static GstPadProbeReturn on_rg_event(GstPad* pad, GstPadProbeInfo* info, gpointe
     return GST_PAD_PROBE_OK;
 }
 
-// vibez_gst_set_replaygain switches mode live. Gain is applied in 32-bit float,
-// which holds 16- and 24-bit samples exactly; with ReplayGain off the format is
-// left alone.
+// vibez_loud_stage looks up the measured gain for the stream about to load. The
+// caller holds st->mu.
+static void vibez_loud_stage(VibezGstState* st, const gchar* uri) {
+    const gdouble* v = st->loud && uri ? g_hash_table_lookup(st->loud, uri) : NULL;
+    st->loud_next_has = v != NULL;
+    if (v) memcpy(st->loud_next_val, v, sizeof(st->loud_next_val));
+}
+
+static void vibez_loud_set(VibezGstState* st, const char* uri, gdouble gain, gdouble peak) {
+    gdouble* v = g_new(gdouble, 2);
+    v[0] = gain;
+    v[1] = peak;
+    g_mutex_lock(&st->mu);
+    if (!st->loud) st->loud = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
+    g_hash_table_replace(st->loud, g_strdup(uri), v);
+    g_mutex_unlock(&st->mu);
+}
+
+// vibez_apply_format has gain and fades run in 32-bit float, which holds 16- and
+// 24-bit samples exactly. With both off the format is left alone.
+static void vibez_apply_format(VibezGstState* st) {
+    if (!st->rg_format) return;
+    g_mutex_lock(&st->mu);
+    gboolean flt = st->rg_mode != VIBEZ_RG_OFF || st->want_float;
+    g_mutex_unlock(&st->mu);
+    GstCaps* caps = !flt ? gst_caps_new_any()
+        : gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "F32LE", NULL);
+    g_object_set(G_OBJECT(st->rg_format), "caps", caps, NULL);
+    gst_caps_unref(caps);
+}
+
+// vibez_gst_set_replaygain switches mode live.
 static void vibez_gst_set_replaygain(VibezGstState* st, gint mode) {
     if (!st || !st->rg_volume || !st->rg_format) return;
     g_mutex_lock(&st->mu);
     st->rg_mode = mode;
     g_mutex_unlock(&st->mu);
-    GstCaps* caps = mode == VIBEZ_RG_OFF ? gst_caps_new_any()
-        : gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "F32LE", NULL);
-    g_object_set(G_OBJECT(st->rg_format), "caps", caps, NULL);
-    gst_caps_unref(caps);
+    vibez_apply_format(st);
     vibez_rg_apply(st);
+}
+
+// ── Crossfade ───────────────────────────────────────────────────────────────
+
+static void vibez_set_float(VibezGstState* st, gboolean on) {
+    g_mutex_lock(&st->mu);
+    gboolean changed = st->want_float != on;
+    st->want_float = on;
+    g_mutex_unlock(&st->mu);
+    if (changed) vibez_apply_format(st);
+}
+
+static void vibez_set_fade_out(VibezGstState* st, guint64 from, guint64 to) {
+    g_mutex_lock(&st->mu);
+    st->out_from = from;
+    st->out_to = to;
+    g_mutex_unlock(&st->mu);
+}
+
+// on_fade_buffer applies the fades. Both are straight lines, so two tracks fading
+// against each other never add up to more than full scale.
+static GstPadProbeReturn on_fade_buffer(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
+    VibezGstState* st = (VibezGstState*)user_data;
+    GstBuffer* buf = GST_PAD_PROBE_INFO_BUFFER(info);
+    g_mutex_lock(&st->mu);
+    GstClockTime in = st->fade_in, from = st->out_from, to = st->out_to;
+    g_mutex_unlock(&st->mu);
+    if (!buf || (in == 0 && to <= from) || !GST_BUFFER_PTS_IS_VALID(buf)) return GST_PAD_PROBE_OK;
+
+    GstClockTime t = GST_CLOCK_TIME_NONE;
+    GstEvent* ev = gst_pad_get_sticky_event(pad, GST_EVENT_SEGMENT, 0);
+    if (ev) {
+        const GstSegment* seg = NULL;
+        gst_event_parse_segment(ev, &seg);
+        if (seg->format == GST_FORMAT_TIME)
+            t = gst_segment_to_stream_time(seg, GST_FORMAT_TIME, GST_BUFFER_PTS(buf));
+        gst_event_unref(ev);
+    }
+    if (!GST_CLOCK_TIME_IS_VALID(t)) return GST_PAD_PROBE_OK;
+    gint rate = 0, ch = 0;
+    gboolean flt = FALSE;
+    GstCaps* caps = gst_pad_get_current_caps(pad);
+    if (caps) {
+        GstStructure* s = gst_caps_get_structure(caps, 0);
+        flt = g_strcmp0(gst_structure_get_string(s, "format"), "F32LE") == 0;
+        gst_structure_get_int(s, "rate", &rate);
+        gst_structure_get_int(s, "channels", &ch);
+        gst_caps_unref(caps);
+    }
+    if (!flt || rate <= 0 || ch <= 0) return GST_PAD_PROBE_OK;
+    gsize frames = gst_buffer_get_size(buf) / (sizeof(gfloat) * (gsize)ch);
+    GstClockTime end = t + gst_util_uint64_scale_int(frames, GST_SECOND, rate);
+    if (t >= in && (to <= from || end <= from)) return GST_PAD_PROBE_OK;
+
+    buf = gst_buffer_make_writable(buf);
+    GST_PAD_PROBE_INFO_DATA(info) = buf;
+    GstMapInfo map;
+    if (!gst_buffer_map(buf, &map, GST_MAP_READWRITE)) return GST_PAD_PROBE_OK;
+    gfloat* x = (gfloat*)map.data;
+    for (gsize i = 0; i < frames; i++) {
+        gdouble at = (gdouble)t + (gdouble)i * 1e9 / rate, g = 1.0;
+        if (in > 0) g = MIN(g, at / (gdouble)in);
+        if (to > from) g = MIN(g, ((gdouble)to - at) / (gdouble)(to - from));
+        g = CLAMP(g, 0.0, 1.0);
+        for (gint c = 0; c < ch; c++) x[i * (gsize)ch + (gsize)c] *= (gfloat)g;
+    }
+    gst_buffer_unmap(buf, &map);
+    return GST_PAD_PROBE_OK;
 }
 
 // ── Visualizer tap ──────────────────────────────────────────────────────────
@@ -996,6 +1113,9 @@ static GstElement* vibez_rg_wrap_filter(GstElement* inner, VibezGstState* st) {
     GstPad* vp = gst_element_get_static_pad(vol, "sink");
     gst_pad_add_probe(vp, GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM, on_rg_event, st, NULL);
     gst_object_unref(vp);
+    vp = gst_element_get_static_pad(vol, "src");
+    gst_pad_add_probe(vp, GST_PAD_PROBE_TYPE_BUFFER, on_fade_buffer, st, NULL);
+    gst_object_unref(vp);
     st->rg_format = fmt;
     st->rg_volume = vol;
     return bin;
@@ -1010,7 +1130,10 @@ static void on_about_to_finish(GstElement* playbin, gpointer user_data) {
         uri = st->next_uri;
         st->next_uri = NULL;
     }
-    if (uri) st->trim_next = vibez_uri_is_whole_track(uri);
+    if (uri) {
+        st->trim_next = vibez_uri_is_whole_track(uri);
+        vibez_loud_stage(st, uri);
+    }
     g_mutex_unlock(&st->mu);
     if (!uri) return;
 
@@ -1042,6 +1165,8 @@ static void vibez_gst_state_free(VibezGstState* st) {
     st->next_uri = NULL;
     g_free(st->tap);
     st->tap = NULL;
+    if (st->loud) g_hash_table_destroy(st->loud);
+    st->loud = NULL;
     g_mutex_unlock(&st->mu);
     g_mutex_clear(&st->mu);
     g_free(st);
@@ -1333,7 +1458,7 @@ static void vibez_gst_set_eq_band(GstElement* eq, VibezGstState* st, gint idx, g
     }
 }
 
-static void vibez_gst_set_uri(GstElement* p, VibezGstState* st, const char* uri) {
+static void vibez_gst_set_uri(GstElement* p, VibezGstState* st, const char* uri, guint64 fade_in) {
     // Use READY (not NULL) to release the current media while keeping the
     // pipeline and its PipeWire/PulseAudio connection alive. Going to NULL
     // would tear down the audio sink and create a new OS-level player entry
@@ -1350,6 +1475,8 @@ static void vibez_gst_set_uri(GstElement* p, VibezGstState* st, const char* uri)
     }
     g_mutex_lock(&st->mu);
     st->trim_next = vibez_uri_is_whole_track(uri);
+    vibez_loud_stage(st, uri);
+    st->fade_in_next = fade_in;
     for (int b = 0; b < VIBEZ_EQ_BANDS; b++) {
         st->eq_bank[b].z1[0] = st->eq_bank[b].z1[1] = 0.0;
         st->eq_bank[b].z2[0] = st->eq_bank[b].z2[1] = 0.0;
@@ -1497,8 +1624,10 @@ func New() (*Player, error) {
 
 // newWithSink is New with the audio output replaced by a gst-launch bin
 // description. An empty description selects the normal output.
+func initGStreamer() { once.Do(func() { C.vibez_gst_init() }) }
+
 func newWithSink(sinkDesc string) (*Player, error) {
-	once.Do(func() { C.vibez_gst_init() })
+	initGStreamer()
 	st := C.vibez_gst_state_new()
 	p := &Player{
 		st:   st,
@@ -1646,10 +1775,48 @@ func (p *Player) SetNextURI(uri string) {
 }
 
 // PlayURI loads the given URI (file:// or loopback http://) and starts playback.
-func (p *Player) PlayURI(uri string) { p.playURIs(uri, "") }
+func (p *Player) PlayURI(uri string) { p.playURIs(uri, "", 0) }
+
+// FadeIn plays uri like PlayURI, rising from silence over d. It needs SetFloat.
+func (p *Player) FadeIn(uri string, d time.Duration) { p.playURIs(uri, "", d) }
+
+// FadeOut lowers the current track to silence between two positions in it.
+// Equal positions cancel the fade. It needs SetFloat.
+func (p *Player) FadeOut(from, to time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.st != nil {
+		C.vibez_set_fade_out(p.st, C.guint64(max(0, from)), C.guint64(max(0, to))) //nolint:gosec // not negative
+	}
+}
+
+// SetFloat prepares the engine for fades by processing in 32-bit float.
+func (p *Player) SetFloat(on bool) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.st != nil {
+		var b C.gboolean
+		if on {
+			b = 1
+		}
+		C.vibez_set_float(p.st, b)
+	}
+}
+
+// SetLoudness gives the measured gain (dB) and peak of a file without tags. It
+// takes effect the next time uri is loaded, while ReplayGain is on.
+func (p *Player) SetLoudness(uri string, gain, peak float64) {
+	cs := C.CString(uri)
+	defer C.free(unsafe.Pointer(cs))
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.st != nil {
+		C.vibez_loud_set(p.st, cs, C.gdouble(gain), C.gdouble(peak))
+	}
+}
 
 // playURIs is PlayURI with the gapless successor staged before playback starts.
-func (p *Player) playURIs(uri, next string) {
+func (p *Player) playURIs(uri, next string, fadeIn time.Duration) {
 	if !isAllowedPlayURI(uri) || (next != "" && !isAllowedPlayURI(next)) {
 		return
 	}
@@ -1665,7 +1832,7 @@ func (p *Player) playURIs(uri, next string) {
 		C.vibez_gst_state_set_next_uri(p.st, cn)
 	}
 	p.committedURI = ""
-	C.vibez_gst_set_uri(p.pipeline, p.st, cs)
+	C.vibez_gst_set_uri(p.pipeline, p.st, cs, C.guint64(max(0, fadeIn))) //nolint:gosec // not negative
 	C.vibez_gst_play(p.pipeline)
 	p.wakeBus()
 }
