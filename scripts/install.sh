@@ -1,16 +1,16 @@
 #!/usr/bin/env sh
-# vibez installer — https://github.com/simonepelosi/vibez
+# vibez installer — https://github.com/sailoukik/MultiStreamer
 #
 # Usage (review before running!):
 #   curl --proto '=https' --tlsv1.2 -sSf \
-#     https://raw.githubusercontent.com/simonepelosi/vibez/main/scripts/install.sh | sh
+#     https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.sh | sh
 #
 # Override the install directory:
 #   VIBEZ_INSTALL_DIR=/usr/local/bin curl ... | sh
 
 set -eu
 
-REPO="simonepelosi/vibez"
+REPO="sailoukik/MultiStreamer"
 BIN="vibez"
 INSTALL_DIR="${VIBEZ_INSTALL_DIR:-${HOME}/.local/bin}"
 
@@ -95,7 +95,7 @@ case "${OS}" in
     linux)
         PLATFORM="Linux ${ARCH_RAW}"
         [ "${ARCH}" = "amd64" ] || \
-            die "no prebuilt Linux/${ARCH} binary is published yet — build from source: git clone https://github.com/simonepelosi/vibez && cd vibez && make build"
+            die "no prebuilt Linux/${ARCH} binary is published yet — build from source: git clone https://github.com/sailoukik/MultiStreamer && cd MultiStreamer && make build"
         ;;
     darwin)
         PLATFORM="macOS ${ARCH_RAW}"
