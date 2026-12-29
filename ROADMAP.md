@@ -27,6 +27,8 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
 
 - [x] **M9: YouTube Music without an account.** `--youtube` puts YouTube Music and local files in one
   search and queue. yt-dlp fetches the audio. Linux only so far.
+- [x] **M10: Exclusive output.** `:exclusive on` bypasses PipeWire and plays to the DAC at each track's
+  own rate. Linux only.
 
 ## Known limits
 
