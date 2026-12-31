@@ -341,7 +341,7 @@ func TestFetchRetriesOn429And503WithRetryAfter(t *testing.T) {
 				return
 			}
 			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(`{"trackName":"Stress Relief","artistName":"late night drive home","duration":205,"syncedLyrics":"[00:27.94] I never thought"}`))
+			_, _ = w.Write([]byte(`{"trackName":"Stress Relief","artistName":"late night drive home","duration":205,"syncedLyrics":"[00:02.94] I never thought"}`))
 		default:
 			searchHits.Add(1)
 			w.WriteHeader(http.StatusNotFound)
@@ -356,7 +356,7 @@ func TestFetchRetriesOn429And503WithRetryAfter(t *testing.T) {
 		return nil
 	}
 
-	res, err := c.Fetch(context.Background(), "late night drive home", "Stress Relief", "Am I sinking or Am I swimming? - EP", 205*time.Second)
+	res, err := c.Fetch(context.Background(), "late night drive home", "Stress Relief", "Am I sinking or Am I swimming? - EP", 0)
 	if err != nil {
 		t.Fatalf("Fetch() unexpected error after 503/429 retries: %v", err)
 	}
