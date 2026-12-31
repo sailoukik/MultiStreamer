@@ -468,7 +468,7 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 			m.playerState.Loading = mode.loading
 
 			var baseLines []string
-			var bearStart, MultiStreamerIdx int
+			var bearStart, brandIdx int
 			for idx, step := range glowSteps {
 				m.glowStep = step
 				lines := strings.Split(ansi.Strip(m.View().Content), "\n")
@@ -478,8 +478,8 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 				if idx == 0 {
 					baseLines = lines
 					bearStart = strings.Index(lines[0], "ʕ")
-					MultiStreamerIdx = strings.Index(lines[0], "MultiStreamer")
-					if bearStart < 0 || MultiStreamerIdx <= bearStart {
+					brandIdx = strings.Index(lines[0], "MultiStreamer")
+					if bearStart < 0 || brandIdx <= bearStart {
 						t.Fatalf("unexpected header layout in %q", lines[0])
 					}
 					continue
@@ -490,22 +490,22 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 					t.Fatalf("art=%v mode=%s step=%d line[0] width = %d, want 140", artOn, mode.name, step, w)
 				}
 				curBearStart := strings.Index(lines[0], "ʕ")
-				curMultiStreamerIdx := strings.Index(lines[0], "multistreamer")
-				if curBearStart != bearStart || curMultiStreamerIdx < 0 {
+				curbrandIdx := strings.Index(lines[0], "multistreamer")
+				if curBearStart != bearStart || curbrandIdx < 0 {
 					t.Fatalf("art=%v mode=%s step=%d header bear/multistreamer shifted: bear %d->%d, multistreamer %d",
-						artOn, mode.name, step, bearStart, curBearStart, curMultiStreamerIdx)
+						artOn, mode.name, step, bearStart, curBearStart, curbrandIdx)
 				}
-				if got, want := ansi.StringWidth(lines[0][curBearStart:curMultiStreamerIdx]), 6; got != want {
+				if got, want := ansi.StringWidth(lines[0][curBearStart:curbrandIdx]), 6; got != want {
 					t.Fatalf("art=%v mode=%s step=%d bear+gap width = %d, want %d (%q)",
-						artOn, mode.name, step, got, want, lines[0][curBearStart:curMultiStreamerIdx])
+						artOn, mode.name, step, got, want, lines[0][curBearStart:curbrandIdx])
 				}
 				if lines[0][:curBearStart] != baseLines[0][:bearStart] {
 					t.Fatalf("art=%v mode=%s step=%d header prefix drifted: %q vs %q",
 						artOn, mode.name, step, lines[0][:curBearStart], baseLines[0][:bearStart])
 				}
-				if lines[0][curMultiStreamerIdx:] != baseLines[0][brandIdx:] {
+				if lines[0][curbrandIdx:] != baseLines[0][brandIdx:] {
 					t.Fatalf("art=%v mode=%s step=%d header after multistreamer shifted:\ngot:  %q\nwant: %q",
-						artOn, mode.name, step, lines[0][curMultiStreamerIdx:], baseLines[0][brandIdx:])
+						artOn, mode.name, step, lines[0][curbrandIdx:], baseLines[0][brandIdx:])
 				}
 
 				// Lines 1..height-1 must remain byte-for-byte identical across ticks,
