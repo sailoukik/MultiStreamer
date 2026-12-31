@@ -1,5 +1,8 @@
 version: 2
 
+# Names the archives, which the installer and the updater look for.
+project_name: multistreamer
+
 before:
   hooks:
     - go mod verify
@@ -7,9 +10,6 @@ before:
 builds:
   - id: multistreamer-linux
     binary: multistreamer
-    # Set to 1 by the darwin release job, which runs this same config on a
-    # macOS runner and cannot build the Linux GStreamer CGO target.
-    skip: '{{ eq (index .Env "MULTISTREAMER_SKIP_LINUX") "1" }}'
     flags:
       - -mod=readonly
     ldflags:
@@ -38,47 +38,12 @@ builds:
       # native arm64 runner. Until then arm64 users build from source with
       # `make build`.
 
-  - id: multistreamer-darwin
-    binary: multistreamer
-    # Set to 1 by the linux release job. Darwin is built on a macOS runner so
-    # that CGO_ENABLED=1 below has a working clang and the macOS SDK; the two
-    # jobs each skip the other's target.
-    skip: '{{ eq (index .Env "MULTISTREAMER_SKIP_DARWIN") "1" }}'
-    flags:
-      - -mod=readonly
-    ldflags:
-      - -s -w
-      - -X 'github.com/sailoukik/MultiStreamer/internal/version.Version={{ .Version }}'
-      - -X 'github.com/sailoukik/MultiStreamer/internal/auth.tokenURL={{ .Env.MULTISTREAMER_TOKEN_URL }}'
-      - -X 'github.com/sailoukik/MultiStreamer/internal/auth.clientKey={{ .Env.MULTISTREAMER_CLIENT_KEY }}'
-      - -X 'github.com/sailoukik/MultiStreamer/internal/lastfm.apiKey={{ .Env.LASTFM_API_KEY }}'
-      - -X 'github.com/sailoukik/MultiStreamer/internal/lastfm.apiSecret={{ .Env.LASTFM_API_SECRET }}'
-    env:
-      - CGO_ENABLED=1
-      - GOTOOLCHAIN=local
-    goos:
-      - darwin
-    goarch:
-      - amd64
-      - arm64
-    overrides:
-      # macos-latest is arm64, so darwin/amd64 is a cgo cross-compile and clang
-      # has to be told which architecture to emit. Only the compiler vars belong
-      # here: this env is merged into the build's rather than replacing it, so
-      # CGO_ENABLED=1 above still reaches the amd64 target.
-      - goos: darwin
-        goarch: amd64
-        env:
-          - CC=clang -arch x86_64
-          - CXX=clang++ -arch x86_64
-
   - id: multistreamer-windows
     binary: multistreamer
     # Cross-compiled by the Linux release job with MinGW: the native browserless
     # engine is a C++ CDM bridge plus a Media Foundation sink, so this is a cgo
     # build. The runtime is linked statically (see the #cgo directives), leaving
     # multistreamer.exe with imports only of DLLs every Windows install has.
-    skip: '{{ eq (index .Env "MULTISTREAMER_SKIP_WINDOWS") "1" }}'
     flags:
       - -mod=readonly
     ldflags:
@@ -102,16 +67,16 @@ archives:
   - id: multistreamer
     ids:
       - multistreamer-linux
-      - multistreamer-darwin
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
     formats:
       - tar.gz
     # Setting files replaces GoReleaser's default list, so the three it adds on
     # its own are restated. The desktop file and icon let a distro package
-    # (#53) install everything from this one archive; they are the same two
+    # install everything from this one archive; they are the same two
     # files the install script and the Flatpak manifest already ship.
     files:
       - LICENSE*
+      - NOTICE
       - README*
       - CHANGELOG*
       - flatpak/io.github.sailoukik.MultiStreamer.desktop
@@ -125,34 +90,14 @@ archives:
       - zip
     files:
       - LICENSE*
+      - NOTICE
       - README*
       - CHANGELOG*
 
 checksum:
   name_template: "checksums.txt"
   algorithm: sha256
-  # Darwin archives are built on the macOS job and handed to this one as
-  # ./dist-darwin, outside the dist/ that --clean wipes.
-  extra_files:
-    - glob: ./dist-darwin/*.tar.gz
 
+# The release workflow tests these files before it publishes them, with notes from CHANGELOG.md.
 changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^ci:"
-      - "^chore:"
-      - Merge pull request
-      - Merge branch
-
-release:
-  github:
-    owner: sailoukik
-    name: MultiStreamer
-  draft: false
-  prerelease: auto
-  replace_existing_artifacts: true
-  extra_files:
-    - glob: ./dist-darwin/*.tar.gz
+  disable: true

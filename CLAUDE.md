@@ -91,7 +91,9 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 - The program was renamed on 2026-12-31 (module `github.com/sailoukik/MultiStreamer`, binary `multistreamer`), so
   changes from the original project no longer merge cleanly. Port them by hand.
 - The updater, `scripts/install.sh` and `.goreleaser.yml` must point at `sailoukik/MultiStreamer`.
-- Releases must be numbered above `internal/version/version.go`, or the updater ignores them.
+- To release: set `internal/version/version.go`, add a dated `CHANGELOG.md` section, merge, then push the tag `vX.Y.Z`.
+  `release.yml` tries the archives on four Linux systems and Windows before publishing; there is no macOS download.
+- Releases must be numbered above the previous one, or the updater ignores them.
 - `gh` commands: pass `--repo sailoukik/MultiStreamer` when opening pull requests, because `gh`
   can target the parent repository of a fork.
 - Never commit tokens, keys or music files.

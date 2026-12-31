@@ -98,6 +98,13 @@ func runTUI(_ *cobra.Command, _ []string) error {
 	}
 	styles.Apply(theme)
 
+	// Without Apple Music set up, a plain start plays the user's own files rather
+	// than ending in an error about developer tokens.
+	if !local && !useSubsonic && !useYouTube && !demo && !hybrid &&
+		cfg.DeveloperToken() == "" && !auth.CanFetchDeveloperToken() {
+		local = true
+	}
+
 	if !local && musicDir != "" {
 		cfg.MusicDir = musicDir
 		if saveErr := cfg.Save(cfgFile); saveErr != nil && debug {

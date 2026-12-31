@@ -91,7 +91,7 @@ case "${ARCH_RAW}" in
     *)               die "Unsupported architecture: ${ARCH_RAW}" ;;
 esac
 
-# Releases publish linux/amd64, darwin/amd64 and darwin/arm64 (.goreleaser.yml).
+# Releases publish linux/amd64 and windows/amd64 (.goreleaser.yml).
 case "${OS}" in
     linux)
         PLATFORM="Linux ${ARCH_RAW}"
@@ -99,10 +99,10 @@ case "${OS}" in
             die "no prebuilt Linux/${ARCH} binary is published yet — build from source: git clone https://github.com/sailoukik/MultiStreamer && cd MultiStreamer && make build"
         ;;
     darwin)
-        PLATFORM="macOS ${ARCH_RAW}"
+        die "no macOS download is published yet — build from source: git clone https://github.com/sailoukik/MultiStreamer && cd MultiStreamer && make build"
         ;;
     *)
-        die "multistreamer supports Linux and macOS (got: ${OS})"
+        die "this installer is for Linux; for Windows see https://github.com/sailoukik/MultiStreamer/blob/main/docs/INSTALL.md (got: ${OS})"
         ;;
 esac
 
@@ -131,8 +131,8 @@ success "Latest: ${VERSION}"
 
 CURRENT_VERSION=""
 if [ -x "${INSTALL_DIR}/${BIN}" ]; then
-    # "multistreamer version" prints "multistreamer <tag>", e.g. "multistreamer v0.1.0"
-    CURRENT_VERSION="$("${INSTALL_DIR}/${BIN}" version 2>/dev/null | awk '{print $2}' || printf '')"
+    # "multistreamer version" prints "MultiStreamer 2.7.0" first; tags start with "v".
+    CURRENT_VERSION="$("${INSTALL_DIR}/${BIN}" version 2>/dev/null | awk 'NR == 1 {print "v" $2}' || printf '')"
 fi
 
 if [ -n "${CURRENT_VERSION}" ]; then
@@ -292,6 +292,7 @@ esac
 printf '\n'
 printf '%s    ♪  multistreamer %s installed successfully!%s\n' "${BOLD}${GREEN}" "${VERSION}" "${RESET}"
 printf '\n'
-printf '    Run %smultistreamer auth login%s to connect your Apple Music account.\n' "${BOLD}" "${RESET}"
-printf '    Then %smultistreamer%s to start.\n' "${BOLD}" "${RESET}"
+printf '    Start with your own music:  %smultistreamer --local --music-dir ~/Music%s\n' "${BOLD}" "${RESET}"
+printf '    Or with YouTube Music:      %smultistreamer --youtube%s (needs yt-dlp)\n' "${BOLD}" "${RESET}"
+printf '    Tutorial: https://github.com/%s/blob/main/docs/TUTORIAL.md\n' "${REPO}"
 printf '\n'

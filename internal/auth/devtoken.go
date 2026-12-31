@@ -41,6 +41,12 @@ var (
 	clientKey string //nolint:gochecknoglobals // intentionally set via ldflags
 )
 
+// CanFetchDeveloperToken reports whether this build carries a developer token
+// or knows a broker that hands one out.
+func CanFetchDeveloperToken() bool {
+	return devToken != "" || tokenURL != ""
+}
+
 const (
 	// refreshBefore is how close to expiry a cached token stops being reused
 	// without trying the broker first. With a 7-day Worker TTL, refreshing at
