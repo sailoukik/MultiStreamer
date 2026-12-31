@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>vibez — Connect Apple Music</title>
+  <title>multistreamer — Connect Apple Music</title>
   <style nonce="{{.Nonce}}">
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -141,7 +141,7 @@
 <body>
   <div class="card">
     <div class="bear">ʕ•ᴥ•ʔ</div>
-    <div class="logo">♪ vibez</div>
+    <div class="logo">♪ multistreamer</div>
     <div class="subtitle">vibe-driven music player for your terminal</div>
 
     <button class="btn" id="connectBtn" type="button">
@@ -156,7 +156,7 @@
 
     <div class="success-box" id="successBox">
       <h3>✓ Connected!</h3>
-      <p>vibez is now linked to your Apple Music account.<br/>
+      <p>multistreamer is now linked to your Apple Music account.<br/>
          Return to your terminal — the app will continue automatically.</p>
     </div>
 
@@ -181,7 +181,7 @@
 
     function requestAppleMusicUserToken() {
       const thirdPartyInfo = JSON.stringify({
-        thirdPartyName: window.location.host || "vibez",
+        thirdPartyName: window.location.host || "multistreamer",
         thirdPartyToken: developerToken,
       });
       const params = new URLSearchParams({
@@ -276,10 +276,10 @@
       const btnLabel = document.getElementById("btnLabel");
       const status = document.getElementById("status");
       status.className = "status";
-      status.textContent = "Sending token to vibez…";
+      status.textContent = "Sending token to multistreamer…";
       const resp = await fetch("/callback", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Vibez-State": callbackState },
+        headers: { "Content-Type": "application/json", "X-MultiStreamer-State": callbackState },
         body: JSON.stringify({ user_token: userToken }),
       });
       if (!resp.ok) {

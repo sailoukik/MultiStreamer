@@ -1,9 +1,9 @@
 [Desktop Entry]
-Name=vibez
+Name=MultiStreamer
 GenericName=Music Player
 Comment=Apple Music in your terminal
-Exec=vibez
-Icon=io.github.simonepelosi.vibez
+Exec=multistreamer
+Icon=io.github.sailoukik.MultiStreamer
 Terminal=true
 Type=Application
 Categories=Audio;Music;

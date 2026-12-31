@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/netguard"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/netguard"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // playbackStatus is the status SMTC shows. The values equal
@@ -69,7 +69,7 @@ const (
 
 	// seekThreshold is how far the position may stray from where steady
 	// playback would put it before the change counts as a seek. Position
-	// ticks arrive every 250 ms and vibez seeks in 10 s steps, so this sits
+	// ticks arrive every 250 ms and MultiStreamer seeks in 10 s steps, so this sits
 	// between the two, as it does for MPRIS.
 	seekThreshold = 2 * time.Second
 )

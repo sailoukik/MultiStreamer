@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/local"
 )
 
 // writeSyntheticFLAC writes a minimal valid FLAC file with a STREAMINFO block
@@ -39,7 +39,7 @@ func writeSyntheticFLAC(t *testing.T, path string, d time.Duration, comments map
 
 	// VORBIS_COMMENT block (type 4, last=true -> 0x84).
 	var vc bytes.Buffer
-	vendor := "vibez-test"
+	vendor := "multistreamer-test"
 	_ = binary.Write(&vc, binary.LittleEndian, uint32(len(vendor))) //nolint:gosec
 	vc.WriteString(vendor)
 	_ = binary.Write(&vc, binary.LittleEndian, uint32(len(comments))) //nolint:gosec

@@ -43,8 +43,8 @@ func candidatePaths() []string {
 	)
 	if hasHome {
 		res = append(res,
-			filepath.Join(home, ".cache", "vibez", "chrome", "opt", "google", "chrome", "WidevineCdm", "_platform_specific", "linux_x64", "libwidevinecdm.so"),
-			filepath.Join(home, ".cache", "vibez", "cdm", "libwidevinecdm.so"),
+			filepath.Join(home, ".cache", "multistreamer", "chrome", "opt", "google", "chrome", "WidevineCdm", "_platform_specific", "linux_x64", "libwidevinecdm.so"),
+			filepath.Join(home, ".cache", "multistreamer", "cdm", "libwidevinecdm.so"),
 		)
 	}
 	return res
@@ -57,5 +57,5 @@ func DefaultCDMPath() string {
 	if err != nil || home == "" || !filepath.IsAbs(home) {
 		return ""
 	}
-	return filepath.Join(home, ".cache", "vibez", "cdm", "libwidevinecdm.so")
+	return filepath.Join(home, ".cache", "multistreamer", "cdm", "libwidevinecdm.so")
 }

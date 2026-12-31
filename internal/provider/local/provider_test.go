@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/local"
 )
 
 // newTestProvider creates a Provider pointed at a temp directory

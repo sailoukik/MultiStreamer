@@ -1,45 +1,28 @@
-> This is the original vibez README, kept for reference to inherited features.
-> Its install links and badges refer to upstream vibez, not to this fork.
-> For MultiStreamer, see the [main README](../README.md).
+# MultiStreamer guide
+
+Every feature, key and setting. For a short introduction, see the [main README](../README.md).
 
 <p align="center">
-  <img src="../assets/logo.png" width="160" alt="vibez logo">
+  <img src="../assets/logo.png" width="160" alt="MultiStreamer logo">
 </p>
 
 <p align="center">
-  <img src="../assets/title.svg" alt="♪ vibez" width="460">
+  <img src="../assets/title.svg" alt="♪ MultiStreamer" width="460">
 </p>
 
 <p align="center">
   <strong>Apple Music in your terminal. Vibe-driven. Keyboard-first.</strong>
 </p>
 
-<p align="center">
-  <a href="https://github.com/simonepelosi/vibez/actions"><img src="https://img.shields.io/github/actions/workflow/status/simonepelosi/vibez/ci.yml?style=flat-square&label=CI" alt="CI"></a>
-  <a href="https://github.com/simonepelosi/vibez/releases"><img src="https://img.shields.io/github/v/release/simonepelosi/vibez?style=flat-square" alt="Release"></a>
-  <a href="https://github.com/simonepelosi/vibez/blob/main/go.mod"><img src="https://img.shields.io/github/go-mod/go-version/simonepelosi/vibez?style=flat-square" alt="Go version"></a>
-  <a href="https://github.com/simonepelosi/vibez/blob/main/LICENSE"><img src="https://img.shields.io/github/license/simonepelosi/vibez?style=flat-square" alt="License"></a>
-  <a href="https://github.com/simonepelosi/vibez/releases"><img src="https://img.shields.io/github/downloads/simonepelosi/vibez/total?style=flat-square&label=downloads" alt="Downloads"></a>
-  <a href="https://github.com/simonepelosi/vibez/stargazers"><img src="https://img.shields.io/github/stars/simonepelosi/vibez?style=flat-square" alt="Stars"></a>
-  <a href="https://matrix.to/#/#vibez-player:matrix.org"><img src="https://img.shields.io/badge/matrix-%23vibez--player%3Amatrix.org-0DBD8B?style=flat-square&logo=matrix" alt="Matrix Chat"></a>
-</p>
-
-<p align="center">
-  If you enjoy vibez, consider supporting its development — it helps keep the project alive! ☕<br><br>
-  <img src="https://progress-bar.xyz/22/?title=Apple%20Dev%20Key%20Goal%20%28%2422%2F%24100%29&color=ff5e5b&width=400" alt="Apple Developer Key Progress"><br><br>
-  <a href="https://ko-fi.com/pelpsi"><img src="https://img.shields.io/badge/☕_buy_me_a_coffee-donate-ff5e5b?style=for-the-badge" alt="Donate on Ko-fi"></a><br><br>
-  <a href="https://matrix.to/#/#vibez-player:matrix.org"><img src="https://img.shields.io/badge/💬_matrix_chat-%23vibez--player%3Amatrix.org-0DBD8B?style=for-the-badge&logo=matrix&logoColor=white" alt="Join Matrix Chat"></a>
-</p>
-
-[Installation](#installation) · [Usage](#usage) · [Features](#features) · [Key Bindings](#key-bindings) · [Configuration](#configuration) · [Audio Engine](#audio-engine) · [Roadmap](#roadmap) · [Matrix Chat](https://matrix.to/#/#vibez-player:matrix.org)
+[Installation](#installation) · [Usage](#usage) · [Features](#features) · [Key Bindings](#key-bindings) · [Configuration](#configuration) · [Audio Engine](#audio-engine)
 
 ---
 
-**vibez** is an open-source terminal music player for **Linux**, **macOS**, and **Windows**. Search Apple Music, play local lossless libraries, explore by mood, view synced lyrics, and control everything without leaving your keyboard.
+**MultiStreamer** is an open-source terminal music player for **Linux**, **macOS**, and **Windows**. Search Apple Music, play local lossless libraries, explore by mood, view synced lyrics, and control everything without leaving your keyboard.
 
-Full Apple Music tracks stream natively with an **in-process Widevine CDM** and platform-native audio output (GStreamer on Linux, Core Audio on macOS, and Media Foundation + `waveOut` on Windows) — no Chrome, Chromium, Playwright, WebKit, or Node.js required. If no existing Widevine CDM library is found on your system, vibez automatically downloads the official standalone component into its cache on first launch.
+Full Apple Music tracks stream natively with an **in-process Widevine CDM** and platform-native audio output (GStreamer on Linux, Core Audio on macOS, and Media Foundation + `waveOut` on Windows) — no Chrome, Chromium, Playwright, WebKit, or Node.js required. If no existing Widevine CDM library is found on your system, MultiStreamer automatically downloads the official standalone component into its cache on first launch.
 
-Prefer playing offline? Launch `vibez --local` to play local audio files directly, `--hybrid` to substitute local lossless files seamlessly inside Apple Music queues, or `--demo` to explore the UI with no account at all.
+Prefer playing offline? Launch `multistreamer --local` to play local audio files directly, `--hybrid` to substitute local lossless files seamlessly inside Apple Music queues, or `--demo` to explore the UI with no account at all.
 
 ---
 
@@ -58,7 +41,7 @@ Prefer playing offline? Launch `vibez --local` to play local audio files directl
 
 ### 🔍 Search, Library, Feed & Queue
 
-- **Real-time catalog search (`/`)** — search songs, albums, artists, and playlists as you type; vibez preserves your query, scroll offset, and selection across reopening Search
+- **Real-time catalog search (`/`)** — search songs, albums, artists, and playlists as you type; MultiStreamer preserves your query, scroll offset, and selection across reopening Search
 - **Library browser (`l` / `L`)** — browse saved playlists, albums, artists, and songs; press `L` anytime to jump straight back to the top level
 - **Recommendation feed (`F`)** — explore Apple Music editorial and personalised shelves directly from the TUI
 - **Queue drawer (`q`)** — append (`tab` / `a`), insert next (`shift+tab`), reorder, remove, clear, start track-seeded radio (`R`), add to playlists (`p`), or `:save <name>` as an Apple Music playlist
@@ -71,11 +54,11 @@ Prefer playing offline? Launch `vibez --local` to play local audio files directl
 
 ### 🌀 Vibe Mode (`v`), Discovery (`d`), and Radio (`R`)
 
-- **Describe music in plain English** — press `v`, type your mood or activity ("late night coding", "Sunday morning chill"), and vibez builds and plays a queue of matching tracks
+- **Describe music in plain English** — press `v`, type your mood or activity ("late night coding", "Sunday morning chill"), and MultiStreamer builds and plays a queue of matching tracks
 - **Local AI planners (auto) & opt-in CLI/ACP agents** — `"auto"` uses only local on-device runtimes (**◉ Ollama** on `:11434`, **◈ LM Studio** on `:1234`, a custom `"vibe_endpoint"`, or **⌘ macOS 26+ Apple FoundationModels** on Apple Silicon) and falls back instantly to the built-in keyword mood engine (**⌕ Keyword**). Installed CLI agents (**π `omp`**, **✳ `claude`**, **✦ `gemini`**, **⎔ `codex`**, **❖ `copilot`**, **⟡ `opencode`**, **◇ `llm`**) and warm idle-reaped ACP sessions (`gemini-acp`, `opencode-acp`, `codex-acp`, or `"vibe_acp": true`) can be opted into explicitly via `:vibe <backend> [model]` or `"vibe_backend"`, running in a hermetic tool-disabled sandbox
 - **Switch backends anytime** — run `:vibe` to inspect the active planner or `:vibe <auto|apple-fm|ollama|lmstudio|llamacpp|omp|gemini|gemini-acp|copilot|opencode|opencode-acp|claude|codex|codex-acp|llm|keyword> [model]` (e.g. `:vibe apple-fm`, `:vibe gemini-acp`, or `:vibe ollama qwen2.5:7b`) to switch on the fly
 - **Catalog-grounded results** — resolves `(Artist, Title)` seed tracks and search queries in parallel against your active provider (filtering out karaoke/tribute covers)
-- **Discovery Mode (`d` / `:discover <n>|auto|drift|refresh`)** — open a 5-step similarity picker (`same artist` to `pure discovery`), dial similarity live with `+`/`-`, toggle adaptive seed drift with `D`, and auto-queue 4 tracks ahead from Apple Music Similar Artists & Track Stations, Last.fm's public similarity/tag graph (release builds query Last.fm with the embedded API key without requiring `vibez auth lastfm login`; disable anytime with `"discovery_lastfm": false`, and never used in `--local` or `--demo`), optional fast local AI rescue, and offline metadata scoring in `--local` mode — with live `f` (Love) / `x` (Suggest Less) feedback, artist diversity, cover/karaoke filtering, and source attribution in the panel
+- **Discovery Mode (`d` / `:discover <n>|auto|drift|refresh`)** — open a 5-step similarity picker (`same artist` to `pure discovery`), dial similarity live with `+`/`-`, toggle adaptive seed drift with `D`, and auto-queue 4 tracks ahead from Apple Music Similar Artists & Track Stations, Last.fm's public similarity/tag graph (release builds query Last.fm with the embedded API key without requiring `multistreamer auth lastfm login`; disable anytime with `"discovery_lastfm": false`, and never used in `--local` or `--demo`), optional fast local AI rescue, and offline metadata scoring in `--local` mode — with live `f` (Love) / `x` (Suggest Less) feedback, artist diversity, cover/karaoke filtering, and source attribution in the panel
 - **Radio Mode (`R` / `ctrl+r`)** — seed an endless Apple Music station from the playing track, a queued track, or a search result
 
 ### 📂 Local & Hybrid Playback (`--local` / `--hybrid`)
@@ -96,8 +79,8 @@ Prefer playing offline? Launch `vibez --local` to play local audio files directl
 - **Discord Rich Presence** — displays the playing track, artist, album, cover art, and timestamps (disable with `--no-discord` or `"discord_rpc": false`)
 - **Standalone desktop notifications** — opt-in OS toast notifications on track transitions via `--notifications` or `"desktop_notifications": true` (`org.freedesktop.Notifications` on Linux, native macOS notifications, Windows Toast)
 - **Apple Music listening history** — plays are reported to Apple Music so they appear in Recently Played, Replay and your recommendations (turn off with `"listening_history": false`)
-- **Last.fm scrobbling** — connect once with `vibez auth lastfm login`
-- **MCP Server (`vibez mcp`)** — opt-in authenticated local control socket (`--mcp-ipc` / `"mcp_ipc": true`) + stdio Model Context Protocol server so external AI agents (Claude Code, Gemini CLI, Codex, OpenCode, Zed) can inspect Now Playing, search, browse playlists, queue tracks, and control playback
+- **Last.fm scrobbling** — connect once with `multistreamer auth lastfm login`
+- **MCP Server (`multistreamer mcp`)** — opt-in authenticated local control socket (`--mcp-ipc` / `"mcp_ipc": true`) + stdio Model Context Protocol server so external AI agents (Claude Code, Gemini CLI, Codex, OpenCode, Zed) can inspect Now Playing, search, browse playlists, queue tracks, and control playback
 - **Built-in updater** — checks GitHub Releases on startup with checksum verification and seamless restart (skip with `--no-update`)
 
 ---
@@ -108,14 +91,14 @@ Prefer playing offline? Launch `vibez --local` to play local audio files directl
 
 ```sh
 curl --proto '=https' --tlsv1.2 -sSf \
-  https://raw.githubusercontent.com/simonepelosi/vibez/main/scripts/install.sh | sh
+  https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.sh | sh
 ```
 
 Installs the latest release binary (`linux/amd64`, `darwin/arm64`, `darwin/amd64`) to `~/.local/bin/` and updates your shell profile if needed. Linux/arm64 binaries are not published yet — build [from source](#from-source) instead.
 
-> **Update:** re-running the installer (or launching vibez with auto-update enabled) updates to the latest release.
+> **Update:** re-running the installer (or launching MultiStreamer with auto-update enabled) updates to the latest release.
 >
-> **Custom directory:** `VIBEZ_INSTALL_DIR=/usr/local/bin curl ... | sh`
+> **Custom directory:** `MULTISTREAMER_INSTALL_DIR=/usr/local/bin curl ... | sh`
 
 > **Linux runtime dependencies:** GStreamer needs `playbin`, `equalizer-10bands`, and an AAC decoder (`avdec_aac`, `faad`, or `fdkaacdec`):
 >
@@ -127,16 +110,16 @@ Installs the latest release binary (`linux/amd64`, `darwin/arm64`, `darwin/amd64
 
 ### Windows (x64)
 
-Download `vibez_windows_amd64.zip` from the [latest release](https://github.com/simonepelosi/vibez/releases) and extract `vibez.exe` into a writable folder, or build from source with Go 1.26+ and MinGW-w64 (`CGO_ENABLED=1`):
+Download `multistreamer_windows_amd64.zip` from the [latest release](https://github.com/sailoukik/MultiStreamer/releases) and extract `multistreamer.exe` into a writable folder, or build from source with Go 1.26+ and MinGW-w64 (`CGO_ENABLED=1`):
 
 ```powershell
 $env:CGO_ENABLED = "1"
-go build -o vibez.exe .
-.\vibez.exe --demo
-.\vibez.exe --local --music-dir "$env:USERPROFILE\Music"
+go build -o multistreamer.exe .
+.\multistreamer.exe --demo
+.\multistreamer.exe --local --music-dir "$env:USERPROFILE\Music"
 ```
 
-Apple Music streaming and `--local` file playback (MP3, FLAC, M4A, WAV) run natively via Windows Media Foundation and `waveOut` with a 10-band biquad equalizer — no browser installation required. Configuration lives at `%APPDATA%\vibez\config.json` and the Widevine cache at `%LOCALAPPDATA%\vibez\cdm`.
+Apple Music streaming and `--local` file playback (MP3, FLAC, M4A, WAV) run natively via Windows Media Foundation and `waveOut` with a 10-band biquad equalizer — no browser installation required. Configuration lives at `%APPDATA%\multistreamer\config.json` and the Widevine cache at `%LOCALAPPDATA%\multistreamer\cdm`.
 
 ### Verifying a download
 
@@ -149,33 +132,33 @@ shasum -a 256 -c --ignore-missing checksums.txt      # macOS
 
 ```powershell
 # Windows: prints True when the hash matches
-$h = (Get-FileHash vibez_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
-(Select-String -Path checksums.txt -SimpleMatch vibez_windows_amd64.zip).Line.StartsWith($h)
+$h = (Get-FileHash multistreamer_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
+(Select-String -Path checksums.txt -SimpleMatch multistreamer_windows_amd64.zip).Line.StartsWith($h)
 ```
 
 A matching checksum shows the file arrived intact. To check that it was built by this repository's release workflow from the tagged source, verify its [build provenance attestation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations) with the [GitHub CLI](https://cli.github.com/):
 
 ```sh
-gh attestation verify vibez_linux_amd64.tar.gz --repo simonepelosi/vibez
+gh attestation verify multistreamer_linux_amd64.tar.gz --repo sailoukik/MultiStreamer
 ```
 
-Every release archive and `checksums.txt` itself are attested, starting with v2.2.2. The command exits non-zero if the file was modified or did not come from a vibez release build.
+Every release archive and `checksums.txt` itself are attested, starting with v2.2.2. The command exits non-zero if the file was modified or did not come from a MultiStreamer release build.
 
 ### From source
 
 Prebuilt release binaries fetch short-lived Apple developer tokens automatically from the [token broker](../worker/README.md), so end users do **not** need an Apple Developer account. When building from source yourself:
 
 ```bash
-git clone https://github.com/simonepelosi/vibez
-cd vibez
+git clone https://github.com/sailoukik/MultiStreamer
+cd multistreamer
 make build
 ```
 
 You can test immediately without Apple credentials using `--demo` or `--local`:
 
 ```bash
-./vibez --demo
-./vibez --local --music-dir ~/Music
+./multistreamer --demo
+./multistreamer --local --music-dir ~/Music
 ```
 
 To stream Apple Music from a source build, supply your own MusicKit developer token:
@@ -196,17 +179,17 @@ make refresh-token
 ## Usage
 
 ```bash
-vibez                                      # launch Apple Music TUI (authenticates if needed)
-vibez --demo                               # run with built-in demo tracks — no account needed
-vibez --local --music-dir ~/Music          # play local audio files offline — no account needed
-vibez --hybrid --music-dir ~/Music         # stream Apple Music, preferring matching local lossless files
-vibez auth login                           # authorise Apple ID in your browser
-vibez auth status                          # show Apple Music authentication & storefront state
-vibez auth logout                          # clear saved Apple Music user token
-vibez auth lastfm login                    # connect Last.fm scrobbling (optional)
-vibez auth lastfm status                   # check Last.fm scrobbling status
-vibez auth lastfm logout                   # disconnect Last.fm
-vibez version                              # print version info
+multistreamer                                      # launch Apple Music TUI (authenticates if needed)
+multistreamer --demo                               # run with built-in demo tracks — no account needed
+multistreamer --local --music-dir ~/Music          # play local audio files offline — no account needed
+multistreamer --hybrid --music-dir ~/Music         # stream Apple Music, preferring matching local lossless files
+multistreamer auth login                           # authorise Apple ID in your browser
+multistreamer auth status                          # show Apple Music authentication & storefront state
+multistreamer auth logout                          # clear saved Apple Music user token
+multistreamer auth lastfm login                    # connect Last.fm scrobbling (optional)
+multistreamer auth lastfm status                   # check Last.fm scrobbling status
+multistreamer auth lastfm logout                   # disconnect Last.fm
+multistreamer version                              # print version info
 ```
 
 ### CLI Flags
@@ -217,7 +200,7 @@ vibez version                              # print version info
 | `--local` | Run offline against local audio files from `music_dir` / `--music-dir` |
 | `--hybrid` | Substitute matching local lossless files from `music_dir` inside Apple Music queues |
 | `--music-dir <path>` | Path to local music directory (persisted to `config.json`) |
-| `--config <path>` | Custom config file path (defaults to `~/.config/vibez/config.json` or `%APPDATA%\vibez\config.json`) |
+| `--config <path>` | Custom config file path (defaults to `~/.config/multistreamer/config.json` or `%APPDATA%\multistreamer\config.json`) |
 | `--no-discord` | Disable Discord Rich Presence for this session |
 | `--no-update` | Skip automatic startup update check |
 | `--mem-profiling` | Display live process RSS memory usage in the TUI header |
@@ -227,30 +210,9 @@ vibez version                              # print version info
 
 ## Theming
 
-<table>
-  <tr>
-    <td align="center">
-      <img src="../assets/default-vibez.png" alt="default theme"/><br>
-      <sub><b>default</b> (Tokyo Night / Catppuccin)</sub>
-    </td>
-    <td align="center">
-      <img src="../assets/dracula-vibez.png" alt="dracula theme"/><br>
-      <sub><b>dracula</b></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center">
-      <img src="../assets/gruvbox-vibez.png" alt="gruvbox theme"/><br>
-      <sub><b>gruvbox</b></sub>
-    </td>
-    <td align="center">
-      <img src="../assets/nord-vibez.png" alt="nord theme"/><br>
-      <sub><b>nord</b></sub>
-    </td>
-  </tr>
-</table>
+Built-in themes: `default` (Tokyo Night / Catppuccin), `dracula`, `gruvbox` and `nord`.
 
-Set `"theme"` in `~/.config/vibez/config.json` (`%APPDATA%\vibez\config.json` on Windows):
+Set `"theme"` in `~/.config/multistreamer/config.json` (`%APPDATA%\multistreamer\config.json` on Windows):
 
 ```json
 {
@@ -262,7 +224,7 @@ Set `"theme"` in `~/.config/vibez/config.json` (`%APPDATA%\vibez\config.json` on
 
 ### Custom themes
 
-Create `~/.config/vibez/themes/<name>.json` (`%APPDATA%\vibez\themes\<name>.json` on Windows) with any subset of hex `#rrggbb` / `#rgb` fields — omitted or invalid values fall back to `default`:
+Create `~/.config/multistreamer/themes/<name>.json` (`%APPDATA%\multistreamer\themes\<name>.json` on Windows) with any subset of hex `#rrggbb` / `#rgb` fields — omitted or invalid values fall back to `default`:
 
 ```json
 {
@@ -288,7 +250,7 @@ Create `~/.config/vibez/themes/<name>.json` (`%APPDATA%\vibez\themes\<name>.json
 }
 ```
 
-Set `"theme": "<name>"` in `config.json` and restart vibez.
+Set `"theme": "<name>"` in `config.json` and restart MultiStreamer.
 
 ---
 
@@ -389,7 +351,7 @@ Search retains your last query, result list, scroll offset, and open artist view
 ### Discovery (`d`) & About (`?`)
 
 - **Discovery picker:** `↑`/`↓` or `j`/`k` choose similarity preset (`0.95` same artist → `0.10` pure discovery), `enter` confirms (clearing leftover tracks ahead in auto mode and buffering 4 tracks), `+`/`-` adjust on the fly, `D` toggles adaptive seed drift, `f`/`x` feed live Love/Suggest-Less preferences into the session, `d` stops discovery.
-- **About (`?`):** `enter` or `d` opens the Ko-fi support page in your browser.
+- **About (`?`):** `enter` opens the project page in your browser.
 
 ### Command mode (`:`)
 
@@ -409,14 +371,13 @@ Press `:` anywhere to open the command bar. Use `↑`/`↓` (`ctrl+p`/`ctrl+n`) 
 | `:debug-logs` | Toggle the debug log panel |
 | `:rescan` | Rescan local music directory in the background (hybrid mode) |
 | `:about` | Open the About & support panel |
-| `:donate` | Open Ko-fi donation page in browser |
-| `:q` / `:quit` | Quit vibez |
+| `:q` / `:quit` | Quit MultiStreamer |
 
 ---
 
 ## Configuration
 
-Configuration is stored as JSON at `~/.config/vibez/config.json` on Linux/macOS and `%APPDATA%\vibez\config.json` on Windows (created automatically on first run, or overridden with `--config <path>`):
+Configuration is stored as JSON at `~/.config/multistreamer/config.json` on Linux/macOS and `%APPDATA%\multistreamer\config.json` on Windows (created automatically on first run, or overridden with `--config <path>`):
 
 ```json
 {
@@ -455,37 +416,37 @@ Configuration is stored as JSON at `~/.config/vibez/config.json` on Linux/macOS 
 | `vibe_model` | Optional model name override for the Vibe LLM planner | auto-detected |
 | `vibe_endpoint` | Custom URL for Ollama / LM Studio / `llama-server` / OpenAI-compatible runtime | local defaults |
 | `vibe_timeout` | Timeout for LLM Vibe planning (e.g. `"30s"`, `"1m"`) | `"30s"` |
-| `mcp_ipc` | Enable the opt-in local authenticated control socket/named pipe for `vibez mcp` (`--mcp-ipc` enables for the current launch only) | `false` |
-| `auth_port` | Localhost callback port during `vibez auth login` | `7777` |
+| `mcp_ipc` | Enable the opt-in local authenticated control socket/named pipe for `multistreamer mcp` (`--mcp-ipc` enables for the current launch only) | `false` |
+| `auth_port` | Localhost callback port during `multistreamer auth login` | `7777` |
 | `storefront` | Override Apple Music storefront code (auto-detected on login) | `""` |
 | `wsl` | Audio buffer tuning hint for WSL2 environments | `false` |
 | `lastfm_api_key` / `_secret` / `_session_key` | Last.fm credentials (release builds embed API key/secret automatically) | `""` |
 
-**Environment variables:** set `VIBEZ_CDM_PATH` to point directly to a regular non-symlink Widevine CDM library (`libwidevinecdm.so`, `libwidevinecdm.dylib`, or `widevinecdm.dll`) in a non-world-writable directory instead of auto-discovering or downloading; symlinks (such as Nix profile links) and unsafe permissions are skipped with a startup notice, so pass the resolved file path (for example under `/nix/store`).
+**Environment variables:** set `MULTISTREAMER_CDM_PATH` to point directly to a regular non-symlink Widevine CDM library (`libwidevinecdm.so`, `libwidevinecdm.dylib`, or `widevinecdm.dll`) in a non-world-writable directory instead of auto-discovering or downloading; symlinks (such as Nix profile links) and unsafe permissions are skipped with a startup notice, so pass the resolved file path (for example under `/nix/store`).
 
-### Controlling vibez from external AI agents (`vibez mcp`)
+### Controlling MultiStreamer from external AI agents (`multistreamer mcp`)
 
-`vibez` includes an opt-in local control IPC endpoint and a stdio Model Context Protocol (`vibez mcp`) server:
+`multistreamer` includes an opt-in local control IPC endpoint and a stdio Model Context Protocol (`multistreamer mcp`) server:
 
-1. Start vibez with local control IPC enabled (or set `"mcp_ipc": true` in `config.json`):
+1. Start MultiStreamer with local control IPC enabled (or set `"mcp_ipc": true` in `config.json`):
    ```sh
-   vibez --mcp-ipc
+   multistreamer --mcp-ipc
    # Also works in --local or --demo mode:
-   vibez --demo --mcp-ipc
+   multistreamer --demo --mcp-ipc
    ```
    The IPC listener is strictly user-private (owner-only Unix domain socket with `SO_PEERCRED`/`LOCAL_PEERCRED` verification on Linux/macOS, per-user DACL named pipe on Windows) and requires a per-session random 256-bit bearer token stored in a `0600` file.
-2. Register `vibez mcp` in your MCP client (Claude Code, Gemini CLI, Codex, OpenCode, Zed, etc.):
+2. Register `multistreamer mcp` in your MCP client (Claude Code, Gemini CLI, Codex, OpenCode, Zed, etc.):
    ```json
    {
      "mcpServers": {
-       "vibez": {
-         "command": "vibez",
+       "multistreamer": {
+         "command": "multistreamer",
          "args": ["mcp"]
        }
      }
    }
    ```
-   Exposed tools: `vibez_get_state`, `vibez_search`, `vibez_list_playlists`, `vibez_get_playlist_tracks`, `vibez_play_tracks`, `vibez_queue_tracks`, and `vibez_control` (`play`, `pause`, `stop`, `next`, `previous`, `seek`, `volume`, `repeat`, `shuffle`, `clear_queue`).
+   Exposed tools: `multistreamer_get_state`, `multistreamer_search`, `multistreamer_list_playlists`, `multistreamer_get_playlist_tracks`, `multistreamer_play_tracks`, `multistreamer_queue_tracks`, and `multistreamer_control` (`play`, `pause`, `stop`, `next`, `previous`, `seek`, `volume`, `repeat`, `shuffle`, `clear_queue`).
 
 ---
 
@@ -497,14 +458,14 @@ Configuration is stored as JSON at `~/.config/vibez/config.json` on Linux/macOS 
 | **macOS** | In-process Widevine CDM + Core Audio (`AudioFileStream` + `AudioQueue`, 32-bit float PCM) | `.mp3`, `.flac`, `.m4a`, `.wav`, `.aiff`, `.aif` (`ExtAudioFile` + biquad EQ) |
 | **Windows** | In-process Widevine CDM + Media Foundation + `waveOut` (10-band biquad EQ) | `.mp3`, `.flac`, `.m4a` (Media Foundation + `waveOut` + biquad EQ) |
 
-Widevine CDM resolution order: `VIBEZ_CDM_PATH` → standard browser install paths (Chrome, Chromium, Brave, Edge, Firefox) → standalone official CDM auto-downloaded to `~/.cache/vibez/cdm` (Linux), `~/Library/Caches/vibez/cdm` (macOS), or `%LOCALAPPDATA%\vibez\cdm` (Windows).
+Widevine CDM resolution order: `MULTISTREAMER_CDM_PATH` → standard browser install paths (Chrome, Chromium, Brave, Edge, Firefox) → standalone official CDM auto-downloaded to `~/.cache/multistreamer/cdm` (Linux), `~/Library/Caches/multistreamer/cdm` (macOS), or `%LOCALAPPDATA%\multistreamer\cdm` (Windows).
 
 ### Hybrid local lossless playback (`--hybrid`)
 
-When `hybrid_playback` is enabled, vibez indexes local lossless files under `music_dir` and plays them natively whenever an Apple Music queue track matches by **ISRC** or unambiguously by `(artist, album, title, track_number, duration ±2s)` (plus `disc_number` when tagged). Unmatched tracks continue streaming from Apple Music without interruption.
+When `hybrid_playback` is enabled, MultiStreamer indexes local lossless files under `music_dir` and plays them natively whenever an Apple Music queue track matches by **ISRC** or unambiguously by `(artist, album, title, track_number, duration ±2s)` (plus `disc_number` when tagged). Unmatched tracks continue streaming from Apple Music without interruption.
 
 - **Enable by default vs. per-run:** set `"hybrid_playback": true` together with `"music_dir"` in `config.json` to enable hybrid playback on every launch. Passing `--hybrid` on the command line enables it for the current session only (unlike `--music-dir <path>`, which persists `music_dir` to `config.json`).
-- **Supported files (no Apple Music cache):** vibez indexes standalone, DRM-free **`.flac`**, **ALAC `.m4a`**, **`.wav`**, and (on Linux/macOS) **`.aiff`/`.aif`** files (lossy `.mp3`/`.m4a`/`.ogg` files are skipped in hybrid mode). Apple Music's native offline download bundles (`.movpkg` directories containing FairPlay-encrypted `.frag` / `.m3u8` segments) cannot be read or decrypted locally.
+- **Supported files (no Apple Music cache):** MultiStreamer indexes standalone, DRM-free **`.flac`**, **ALAC `.m4a`**, **`.wav`**, and (on Linux/macOS) **`.aiff`/`.aif`** files (lossy `.mp3`/`.m4a`/`.ogg` files are skipped in hybrid mode). Apple Music's native offline download bundles (`.movpkg` directories containing FairPlay-encrypted `.frag` / `.m3u8` segments) cannot be read or decrypted locally.
 - **Directory layout:** any folder structure works — scanning walks `music_dir` recursively and matches purely on embedded audio tags (`ISRC` first, then metadata) rather than folder or file names. Symlinked directories/files pointing outside `music_dir` and non-regular paths are skipped.
 - **Scanning, progress & `:rescan`:** `music_dir` is scanned asynchronously on startup using an incremental metadata cache on disk, and can be re-indexed live without interrupting playback or your active queue/radio via `:rescan`. The **Now Playing** header shows live hybrid status (`hybrid: scanning…`, `hybrid: <N> tracks`, `hybrid: rescanning (<N>)`, `hybrid: no dir`, or `hybrid: scan failed`), and `:debug-logs` records `[hybrid] scanning <dir>…`, 30s walk/tag progress heartbeats, `[hybrid] indexed N lossless local track(s) in <dir>`, and `[hybrid] playing local <FORMAT>: <file>` (alongside the format badge switching to `FLAC`, `ALAC`, `WAV`, or `AIFF` on substitution).
 
@@ -515,7 +476,7 @@ When `hybrid_playback` is enabled, vibez indexes local lossless files under `mus
 ## Architecture
 
 ```
-vibez/
+multistreamer/
 ├── cmd/                        # Cobra CLI commands, flags, native platform hooks
 ├── internal/
 │   ├── assets/                 # Embedded icon & desktop entry installation
@@ -551,22 +512,16 @@ vibez/
 
 ## Roadmap
 
-See [ROADMAP.md](../ROADMAP.md) for full details:
-
-- [ ] **Spotify** provider (OAuth PKCE + search/library/playback)
-- [ ] **YouTube Music** provider
-- [ ] **Deezer** & **Tidal** providers
-- [ ] **Standalone desktop notifications** on track change
-- [ ] **`mpd` protocol bridge** (`ncmpcpp` / external client control)
+See [ROADMAP.md](../ROADMAP.md).
 
 ---
 
 ## Contributing
 
-Contributions are welcome! Open an issue or join the Matrix room [`#vibez-player:matrix.org`](https://matrix.to/#/#vibez-player:matrix.org) before starting large changes, and see [CONTRIBUTING.md](../CONTRIBUTING.md) for environment setup, testing (`--demo`), and PR guidelines.
+Contributions are welcome! Open an issue before starting large changes, and see [CONTRIBUTING.md](../CONTRIBUTING.md) for environment setup, testing (`--demo`), and PR guidelines.
 
 ---
 
 ## License
 
-MIT © Simone Pelosi
+MIT © Sai Loukik. See [LICENSE](../LICENSE) and [NOTICE](../NOTICE) for all copyright holders.

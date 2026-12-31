@@ -1,9 +1,9 @@
 package cmd
 
 import (
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/notify"
-	playerpkg "github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/notify"
+	playerpkg "github.com/sailoukik/MultiStreamer/internal/player"
 )
 
 var desktopNotifications bool

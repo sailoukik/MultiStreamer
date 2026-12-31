@@ -8,12 +8,12 @@ package browserless
 #include "sink_darwin.h"
 #include <stdlib.h>
 
-extern void vibezDarwinOnEOS(uintptr_t userData);
-extern void vibezDarwinOnError(uintptr_t userData, char* errMsg);
-extern void vibezDarwinOnStreamStart(uintptr_t userData, char* uri);
+extern void multistreamerDarwinOnEOS(uintptr_t userData);
+extern void multistreamerDarwinOnError(uintptr_t userData, char* errMsg);
+extern void multistreamerDarwinOnStreamStart(uintptr_t userData, char* uri);
 
-static inline vibez_darwinsink_t vibez_create_darwin_sink(uintptr_t userData) {
-    return vibez_darwinsink_create(userData, vibezDarwinOnEOS, vibezDarwinOnError, vibezDarwinOnStreamStart);
+static inline multistreamer_darwinsink_t multistreamer_create_darwin_sink(uintptr_t userData) {
+    return multistreamer_darwinsink_create(userData, multistreamerDarwinOnEOS, multistreamerDarwinOnError, multistreamerDarwinOnStreamStart);
 }
 */
 import "C"
@@ -28,7 +28,7 @@ import (
 
 type darwinAudioSink struct {
 	mu            sync.Mutex
-	handle        C.vibez_darwinsink_t
+	handle        C.multistreamer_darwinsink_t
 	cgoH          cgo.Handle
 	onEOS         func()
 	onError       func(error)
@@ -40,7 +40,7 @@ func newAudioSink() (audioSink, error) {
 	h := cgo.NewHandle(s)
 	s.cgoH = h
 
-	playerHandle := C.vibez_create_darwin_sink(C.uintptr_t(h))
+	playerHandle := C.multistreamer_create_darwin_sink(C.uintptr_t(h))
 	if playerHandle == nil {
 		h.Delete()
 		return nil, errors.New("failed to create Darwin audio sink")
@@ -55,8 +55,8 @@ func sinkFromHandle(userData C.uintptr_t) (s *darwinAudioSink) {
 	return s
 }
 
-//export vibezDarwinOnEOS
-func vibezDarwinOnEOS(userData C.uintptr_t) {
+//export multistreamerDarwinOnEOS
+func multistreamerDarwinOnEOS(userData C.uintptr_t) {
 	s := sinkFromHandle(userData)
 	if s == nil {
 		return
@@ -69,8 +69,8 @@ func vibezDarwinOnEOS(userData C.uintptr_t) {
 	}
 }
 
-//export vibezDarwinOnError
-func vibezDarwinOnError(userData C.uintptr_t, cErrMsg *C.char) {
+//export multistreamerDarwinOnError
+func multistreamerDarwinOnError(userData C.uintptr_t, cErrMsg *C.char) {
 	msg := C.GoString(cErrMsg)
 	s := sinkFromHandle(userData)
 	if s == nil {
@@ -84,8 +84,8 @@ func vibezDarwinOnError(userData C.uintptr_t, cErrMsg *C.char) {
 	}
 }
 
-//export vibezDarwinOnStreamStart
-func vibezDarwinOnStreamStart(userData C.uintptr_t, cURI *C.char) {
+//export multistreamerDarwinOnStreamStart
+func multistreamerDarwinOnStreamStart(userData C.uintptr_t, cURI *C.char) {
 	uri := C.GoString(cURI)
 	s := sinkFromHandle(userData)
 	if s == nil {
@@ -105,7 +105,7 @@ func (s *darwinAudioSink) PlayURI(uri string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_play_uri(s.handle, cs)
+		C.multistreamer_darwinsink_play_uri(s.handle, cs)
 	}
 }
 
@@ -118,7 +118,7 @@ func (s *darwinAudioSink) SetNextURI(uri string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_set_next_uri(s.handle, cs)
+		C.multistreamer_darwinsink_set_next_uri(s.handle, cs)
 	}
 }
 
@@ -131,7 +131,7 @@ func (s *darwinAudioSink) Play() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_play(s.handle)
+		C.multistreamer_darwinsink_play(s.handle)
 	}
 }
 
@@ -139,7 +139,7 @@ func (s *darwinAudioSink) Pause() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_pause(s.handle)
+		C.multistreamer_darwinsink_pause(s.handle)
 	}
 }
 
@@ -147,7 +147,7 @@ func (s *darwinAudioSink) Stop() {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_stop(s.handle)
+		C.multistreamer_darwinsink_stop(s.handle)
 	}
 }
 
@@ -155,7 +155,7 @@ func (s *darwinAudioSink) Seek(d time.Duration) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_seek(s.handle, C.double(d.Seconds()))
+		C.multistreamer_darwinsink_seek(s.handle, C.double(d.Seconds()))
 	}
 }
 
@@ -163,7 +163,7 @@ func (s *darwinAudioSink) SetVolume(v float64) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		C.vibez_darwinsink_set_volume(s.handle, C.float(v))
+		C.multistreamer_darwinsink_set_volume(s.handle, C.float(v))
 	}
 }
 
@@ -174,21 +174,21 @@ func (s *darwinAudioSink) SetEqualizer(gains []float64) {
 		return
 	}
 	if len(gains) == 0 {
-		C.vibez_darwinsink_set_eq(s.handle, nil, 0)
+		C.multistreamer_darwinsink_set_eq(s.handle, nil, 0)
 		return
 	}
 	cg := make([]C.double, len(gains))
 	for i, g := range gains {
 		cg[i] = C.double(g)
 	}
-	C.vibez_darwinsink_set_eq(s.handle, &cg[0], C.int(len(cg)))
+	C.multistreamer_darwinsink_set_eq(s.handle, &cg[0], C.int(len(cg)))
 }
 
 func (s *darwinAudioSink) Position() time.Duration {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.handle != nil {
-		sec := C.vibez_darwinsink_position(s.handle)
+		sec := C.multistreamer_darwinsink_position(s.handle)
 		return time.Duration(float64(sec) * float64(time.Second))
 	}
 	return 0
@@ -212,7 +212,7 @@ func (s *darwinAudioSink) Destroy() {
 	s.handle = nil
 	s.mu.Unlock()
 	if handle != nil {
-		C.vibez_darwinsink_destroy(handle)
+		C.multistreamer_darwinsink_destroy(handle)
 		s.cgoH.Delete()
 	}
 }

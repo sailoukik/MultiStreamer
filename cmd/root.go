@@ -12,21 +12,21 @@ import (
 	"sync/atomic"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/assets"
-	"github.com/simone-vibes/vibez/internal/auth"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/lastfm"
-	demoPlayer "github.com/simone-vibes/vibez/internal/player/demo"
-	localPlayer "github.com/simone-vibes/vibez/internal/player/local"
-	"github.com/simone-vibes/vibez/internal/provider"
-	demoProvider "github.com/simone-vibes/vibez/internal/provider/demo"
-	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
-	"github.com/simone-vibes/vibez/internal/provider/multi"
-	"github.com/simone-vibes/vibez/internal/provider/subsonic"
-	"github.com/simone-vibes/vibez/internal/provider/ytmusic"
-	"github.com/simone-vibes/vibez/internal/tui"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
-	"github.com/simone-vibes/vibez/internal/vibe"
+	"github.com/sailoukik/MultiStreamer/internal/assets"
+	"github.com/sailoukik/MultiStreamer/internal/auth"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/lastfm"
+	demoPlayer "github.com/sailoukik/MultiStreamer/internal/player/demo"
+	localPlayer "github.com/sailoukik/MultiStreamer/internal/player/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	demoProvider "github.com/sailoukik/MultiStreamer/internal/provider/demo"
+	localProvider "github.com/sailoukik/MultiStreamer/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider/multi"
+	"github.com/sailoukik/MultiStreamer/internal/provider/subsonic"
+	"github.com/sailoukik/MultiStreamer/internal/provider/ytmusic"
+	"github.com/sailoukik/MultiStreamer/internal/tui"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/vibe"
 	"github.com/spf13/cobra"
 )
 
@@ -43,9 +43,9 @@ var musicDir string
 var noDiscord bool
 
 var rootCmd = &cobra.Command{
-	Use:   "vibez",
-	Short: "vibez — a vibe-driven music player for your terminal",
-	Long:  "vibez — a vibe-driven music player for your terminal.\n\nRun without arguments to open the TUI.",
+	Use:   "multistreamer",
+	Short: "MultiStreamer — a vibe-driven music player for your terminal",
+	Long:  "MultiStreamer — a vibe-driven music player for your terminal.\n\nRun without arguments to open the TUI.",
 	RunE:  runTUI,
 }
 
@@ -57,7 +57,7 @@ func Execute() {
 }
 
 func init() {
-	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default: ~/.config/vibez/config.json; Windows: %APPDATA%\\vibez\\config.json)")
+	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default: ~/.config/multistreamer/config.json; Windows: %APPDATA%\\multistreamer\\config.json)")
 	rootCmd.PersistentFlags().BoolVar(&debug, "debug", false, "enable debug logging")
 	rootCmd.PersistentFlags().BoolVar(&memProfiling, "mem-profiling", false, "show live RSS in the header")
 	rootCmd.PersistentFlags().BoolVar(&demo, "demo", false, "run with built-in fake data — no Apple account or internet required")
@@ -69,7 +69,7 @@ func init() {
 	rootCmd.PersistentFlags().BoolVar(&hybrid, "hybrid", false, "play matching local lossless files from music_dir in Apple Music queues")
 	rootCmd.PersistentFlags().StringVar(&musicDir, "music-dir", "", "path to your music directory (saved to config)")
 	rootCmd.PersistentFlags().BoolVar(&noDiscord, "no-discord", false, "disable Discord Rich Presence")
-	rootCmd.PersistentFlags().BoolVar(&mcpIPC, "mcp-ipc", false, "enable local authenticated control IPC for 'vibez mcp'")
+	rootCmd.PersistentFlags().BoolVar(&mcpIPC, "mcp-ipc", false, "enable local authenticated control IPC for 'multistreamer mcp'")
 }
 
 func runTUI(_ *cobra.Command, _ []string) error {
@@ -152,7 +152,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 				URL: cfg.SubsonicURL, User: cfg.SubsonicUser, Token: cfg.SubsonicToken, Salt: cfg.SubsonicSalt,
 			})
 			if err != nil {
-				return fmt.Errorf("%w; run: vibez auth subsonic login", err)
+				return fmt.Errorf("%w; run: multistreamer auth subsonic login", err)
 			}
 			if relay, err = subsonic.NewRelay(subProv); err != nil {
 				return fmt.Errorf("starting the stream relay: %w", err)

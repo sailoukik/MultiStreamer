@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/config"
 )
 
 type roundTripFunc func(*http.Request) (*http.Response, error)

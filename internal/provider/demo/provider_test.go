@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/demo"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/demo"
 )
 
 func newProvider() demo.Provider {

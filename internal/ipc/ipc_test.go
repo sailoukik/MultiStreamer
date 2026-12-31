@@ -13,15 +13,15 @@ import (
 	"testing"
 	"time"
 
-	demoPlayer "github.com/simone-vibes/vibez/internal/player/demo"
-	"github.com/simone-vibes/vibez/internal/provider"
-	demoProvider "github.com/simone-vibes/vibez/internal/provider/demo"
+	demoPlayer "github.com/sailoukik/MultiStreamer/internal/player/demo"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	demoProvider "github.com/sailoukik/MultiStreamer/internal/provider/demo"
 )
 
 func testEndpoint(t *testing.T) string {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		return `\\.\pipe\vibez-ipc-test-` + strings.ReplaceAll(t.Name(), "/", "-")
+		return `\\.\pipe\multistreamer-ipc-test-` + strings.ReplaceAll(t.Name(), "/", "-")
 	}
 	// Keep Unix socket paths short (<104 bytes on macOS).
 	dir, err := os.MkdirTemp("", "vbz-ipc-*")

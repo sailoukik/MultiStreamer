@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // ID prefixes. TrackPrefix is also what the player uses to find the stream.

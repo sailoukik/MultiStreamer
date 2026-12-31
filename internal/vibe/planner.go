@@ -350,7 +350,7 @@ var vibePlanJSONSchema = json.RawMessage(`{
   "required": ["action", "explanation", "ordered", "seed_tracks", "search_queries"]
 }`)
 
-const systemPrompt = `You are vibez's music curator. Given a user vibe prompt and playback context, output ONLY a JSON object matching the schema:
+const systemPrompt = `You are multistreamer's music curator. Given a user vibe prompt and playback context, output ONLY a JSON object matching the schema:
 - "action": "play_now" if player_idle is true or user asks to start/play now; "play_next" if user asks to play next; "start_radio" if user asks for a radio station; otherwise "queue_append".
 - "explanation": concise 3-6 word description of the curated vibe.
 - "mood": single lowercase mood word.

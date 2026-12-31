@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func TestBuildActivity_PlayingTrack(t *testing.T) {
@@ -72,8 +72,8 @@ func TestBuildActivity_PausedTrack(t *testing.T) {
 	if act.Assets.SmallImage != "pause" || act.Assets.SmallText != "Paused" {
 		t.Errorf("SmallImage/Text = %q/%q, want pause/Paused", act.Assets.SmallImage, act.Assets.SmallText)
 	}
-	if act.Assets.LargeImage != "vibez_logo" {
-		t.Errorf("LargeImage = %q, want fallback vibez_logo", act.Assets.LargeImage)
+	if act.Assets.LargeImage != "multistreamer_logo" {
+		t.Errorf("LargeImage = %q, want fallback multistreamer_logo", act.Assets.LargeImage)
 	}
 }
 

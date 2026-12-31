@@ -200,7 +200,7 @@ const (
 )
 
 // Result reports what an update attempt did, so a caller that knows the build
-// is broken can explain the situation rather than repeating "update vibez".
+// is broken can explain the situation rather than repeating "update MultiStreamer".
 type Result struct {
 	Outcome Outcome
 	// Tag is the newer release, when the check got far enough to learn it.
@@ -350,7 +350,7 @@ func update(api, current string, install bool, log func(string)) Result {
 
 	log(fmt.Sprintf("Downloading update %s…", rel.TagName))
 
-	tmpDir, err := os.MkdirTemp("", "vibez-update-*")
+	tmpDir, err := os.MkdirTemp("", "multistreamer-update-*")
 	if err != nil {
 		return res
 	}
@@ -541,13 +541,13 @@ func verifyChecksums(archivePath, assetName, checksumURL, sigURL string) error {
 }
 
 // releaseAsset names the archive a release publishes for goos/goarch and the
-// executable inside it: a zip holding vibez.exe for Windows, and a tar.gz
-// holding vibez everywhere else.
+// executable inside it: a zip holding multistreamer.exe for Windows, and a tar.gz
+// holding MultiStreamer everywhere else.
 func releaseAsset(goos, goarch string) (archive, binary string) {
 	if goos == "windows" {
-		return fmt.Sprintf("vibez_%s_%s.zip", goos, goarch), "vibez.exe"
+		return fmt.Sprintf("multistreamer_%s_%s.zip", goos, goarch), "multistreamer.exe"
 	}
-	return fmt.Sprintf("vibez_%s_%s.tar.gz", goos, goarch), "vibez"
+	return fmt.Sprintf("multistreamer_%s_%s.tar.gz", goos, goarch), "multistreamer"
 }
 
 // extractBinary copies binaryName out of the release archive at archivePath
@@ -845,10 +845,10 @@ func parseVersion(tag string) ([3]int, bool) {
 
 func cacheDir() string {
 	if d, err := os.UserCacheDir(); err == nil && d != "" {
-		return filepath.Join(d, "vibez")
+		return filepath.Join(d, "multistreamer")
 	}
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".cache", "vibez")
+	return filepath.Join(home, ".cache", "multistreamer")
 }
 
 func shouldCheck() bool {

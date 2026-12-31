@@ -5,7 +5,7 @@ package local
 import (
 	"math/rand"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // shuffler picks a random order without reordering the queue: every track plays

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // Source is one provider and the IDs that belong to it. IDs are never

@@ -44,7 +44,7 @@ type Track struct {
 	ArtworkPalette       ArtworkPalette // per-artwork color palette from Apple Music
 	// AudioVariants lists the formats Apple Music holds for the song, such as
 	// "lossless", "hi-res-lossless" or "dolby-atmos". It describes the
-	// catalog, not what vibez outputs: streaming is always AAC.
+	// catalog, not what MultiStreamer outputs: streaming is always AAC.
 	AudioVariants []string
 	// ISRC is the International Standard Recording Code (12 uppercase ASCII
 	// alphanumeric characters, hyphens stripped), when available from the

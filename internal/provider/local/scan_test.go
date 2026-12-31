@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func TestScanDirectoryWithParser_EmitsWalkParseStartAndParseHeartbeats(t *testing.T) {

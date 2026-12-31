@@ -18,20 +18,19 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/simone-vibes/vibez/internal/audioquality"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/discovery"
-	"github.com/simone-vibes/vibez/internal/lastfm"
-	"github.com/simone-vibes/vibez/internal/lyrics"
-	"github.com/simone-vibes/vibez/internal/openurl"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/local"
-	"github.com/simone-vibes/vibez/internal/tui/art"
-	"github.com/simone-vibes/vibez/internal/tui/bigtext"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
-	"github.com/simone-vibes/vibez/internal/tui/views"
-	"github.com/simone-vibes/vibez/internal/vibe"
+	"github.com/sailoukik/MultiStreamer/internal/audioquality"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/discovery"
+	"github.com/sailoukik/MultiStreamer/internal/lastfm"
+	"github.com/sailoukik/MultiStreamer/internal/lyrics"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/tui/art"
+	"github.com/sailoukik/MultiStreamer/internal/tui/bigtext"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/tui/views"
+	"github.com/sailoukik/MultiStreamer/internal/vibe"
 )
 
 // ── Modal modes (vim-inspired) ────────────────────────────────────────────
@@ -305,7 +304,7 @@ type searchCollectionTracksMsg struct {
 
 // introFrames: logo types out letter-by-letter, then holds for 8 frames.
 var introFrames = func() []string {
-	logo := "♪ vibez"
+	logo := "♪ MultiStreamer"
 	runes := []rune(logo)
 	frames := make([]string, 0, len(runes)+16)
 	for i := range runes {
@@ -2199,12 +2198,11 @@ var allCommands = []cmdEntry{
 	{"mute", "mute", "Toggle mute"},
 	{"login", "login", "Connect or re-authenticate your Apple Music account"},
 	{"logout", "logout", "Log out and clear saved Apple Music user token"},
-	{"about", "about", "Show information about vibez"},
-	{"donate", "donate", "Support vibez development by donating"},
+	{"about", "about", "Show information about MultiStreamer"},
 	{"debug-logs", "debug-logs", "Toggle debug log panel"},
 	{"rescan", "rescan", "Rescan local music directory in hybrid playback mode"},
-	{"q", "q", "Quit vibez"},
-	{"quit", "quit", "Quit vibez"},
+	{"q", "q", "Quit MultiStreamer"},
+	{"quit", "quit", "Quit MultiStreamer"},
 }
 
 // commandSuggestions returns commands whose trigger starts with the current
@@ -2306,13 +2304,6 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 			}
 		}
 		return nil
-	case cmd == "donate":
-		m.errMsg = "✓ Opening donation link..."
-		m.errExpiry = time.Now().Add(5 * time.Second)
-		return func() tea.Msg {
-			_ = openurl.Open("https://ko-fi.com/pelpsi")
-			return nil
-		}
 	case cmd == "debug-logs":
 		m.debugView = !m.debugView
 		m.debugScroll = 0
@@ -4732,7 +4723,7 @@ func (m *Model) renderIntro() string {
 	}
 
 	var subtitle string
-	if m.introStep >= len("♪ vibez") {
+	if m.introStep >= len("♪ MultiStreamer") {
 		statusText := m.initStatus
 		if statusText == "" {
 			statusText = "connecting…"
@@ -4849,7 +4840,7 @@ func (m *Model) applyTrackPalette(t *provider.Track) {
 }
 
 // formatBadge describes the playing track's audio for the Now Playing panel.
-// output is what vibez is playing: the AAC bitrate for streaming, the file's
+// output is what MultiStreamer is playing: the AAC bitrate for streaming, the file's
 // format for a local file. catalog names what Apple Music holds beyond lossy
 // stereo ("Hi-Res", "Lossless", "Atmos"). The two are kept apart because
 // streaming is AAC whatever the catalog holds, and "Lossless" on its own would
@@ -5131,7 +5122,7 @@ func (m *Model) statusLinesCached(w int) (raw, padded []string) {
 			}
 		case m.activePanel >= 0 && m.panels[m.activePanel] == m.aboutP:
 			parts = []string{
-				accent.Render("Enter/d") + muted.Render(" donate"),
+				accent.Render("Enter") + muted.Render(" open the project page"),
 				accent.Render("esc/?") + muted.Render(" close"),
 			}
 		default:

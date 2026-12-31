@@ -24,10 +24,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player/browserless/cdm"
-	"github.com/simone-vibes/vibez/internal/player/browserless/license"
-	"github.com/simone-vibes/vibez/internal/player/browserless/mp4"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/cdm"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/license"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/mp4"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 type segmentRef struct {

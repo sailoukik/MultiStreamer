@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/simone-vibes/vibez/internal/vibe"
+	"github.com/sailoukik/MultiStreamer/internal/vibe"
 )
 
 func newAgent() vibe.Agent {

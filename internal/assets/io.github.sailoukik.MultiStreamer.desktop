@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=vibez
+Name=MultiStreamer
 GenericName=Music Player
 Comment=A vibe-driven Apple Music player for your terminal
-Exec=vibez
-Icon=io.github.simonepelosi.vibez
+Exec=multistreamer
+Icon=io.github.sailoukik.MultiStreamer
 Terminal=true
 Categories=AudioVideo;Audio;Player;
 Keywords=music;apple;terminal;tui;

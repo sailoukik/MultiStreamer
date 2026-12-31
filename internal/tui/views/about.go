@@ -6,12 +6,14 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/simone-vibes/vibez/internal/openurl"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
-	"github.com/simone-vibes/vibez/internal/version"
+	"github.com/sailoukik/MultiStreamer/internal/openurl"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/version"
 )
 
-// AboutModel renders the About & support information.
+const projectURL = "https://github.com/sailoukik/MultiStreamer"
+
+// AboutModel renders the About information.
 type AboutModel struct {
 	width  int
 	height int
@@ -34,10 +36,10 @@ func (a *AboutModel) SetSize(w, h int) {
 
 func (a *AboutModel) Update(msg tea.KeyPressMsg) tea.Cmd {
 	k := msg.String()
-	if k == "enter" || k == "d" {
-		a.status = "✓ Opening donation link..."
+	if k == "enter" {
+		a.status = "✓ Opening the project page..."
 		return func() tea.Msg {
-			_ = openurl.Open("https://ko-fi.com/pelpsi")
+			_ = openurl.Open(projectURL)
 			return nil
 		}
 	}
@@ -54,18 +56,16 @@ func (a *AboutModel) View() string {
 	var sb strings.Builder
 
 	contentLines := []string{
-		primary.Render("vibez ♪"),
+		primary.Render("MultiStreamer ♪"),
 		muted.Render(fmt.Sprintf("version %s", version.Version)),
 		"",
-		normal.Render("Apple Music in your terminal."),
-		normal.Render("Vibe-driven. Keyboard-first."),
+		normal.Render("Your music files and streaming services in one terminal player."),
 		"",
-		secondary.Render("made with ❤️ by simonepelosi"),
+		secondary.Render("made with ❤️ by Sai Loukik"),
 		"",
-		muted.Render("If you enjoy vibez, consider supporting its development:"),
-		primary.Render("☕ Donate on Ko-fi: ") + lipgloss.NewStyle().Foreground(styles.ColorSubtle).Underline(true).Render("https://ko-fi.com/pelpsi"),
+		lipgloss.NewStyle().Foreground(styles.ColorSubtle).Underline(true).Render(projectURL),
 		"",
-		muted.Render("Press ") + accent.Render("Enter") + muted.Render(" or ") + accent.Render("d") + muted.Render(" to open the donation link in your browser."),
+		muted.Render("Press ") + accent.Render("Enter") + muted.Render(" to open the project page in your browser."),
 	}
 
 	if a.status != "" {

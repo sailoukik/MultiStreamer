@@ -13,9 +13,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/apple"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/apple"
 )
 
 // newTestProvider creates an AppleProvider pointed at a test server.
@@ -474,7 +474,7 @@ func TestSearch_HTTPError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for HTTP 401, got nil")
 	}
-	if !strings.Contains(err.Error(), "Re-run `vibez login`") {
+	if !strings.Contains(err.Error(), "Re-run `multistreamer login`") {
 		t.Fatalf("expected actionable auth guidance, got %q", err)
 	}
 }
@@ -928,7 +928,7 @@ func songJSONNoPlay(id, name, artist, album string, durationMs int) map[string]a
 // empty extendedAssetUrls, the shape of a purchase-only or region-locked
 // track. Search no longer reads that field (the standard catalog endpoint does
 // not send it), so this is kept only to prove such a song now survives the
-// filter rather than being dropped for a field vibez cannot see.
+// filter rather than being dropped for a field MultiStreamer cannot see.
 func songJSONNoStream(id, name, artist, album string, durationMs int) map[string]any {
 	s := songJSON(id, name, artist, album, durationMs, "")
 	s["attributes"].(map[string]any)["extendedAssetUrls"] = map[string]any{}
@@ -1020,7 +1020,7 @@ func TestGetLibraryPlaylists_EmptyLibrary404(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected nil error on 404 Not Found, got: %v", err)
 	}
-	if len(playlists) != 1 || playlists[0].ID != "vibez:favorites" {
+	if len(playlists) != 1 || playlists[0].ID != "multistreamer:favorites" {
 		t.Errorf("expected exactly 1 playlist (Favorites), got: %+v", playlists)
 	}
 }
@@ -1693,7 +1693,7 @@ func TestGetPlaylistTracks_FavoritesUsesRatings(t *testing.T) {
 	defer srv.Close()
 
 	p := newTestProvider(t, srv)
-	tracks, err := p.GetPlaylistTracks(context.Background(), "vibez:favorites")
+	tracks, err := p.GetPlaylistTracks(context.Background(), "multistreamer:favorites")
 	if err != nil {
 		t.Fatalf("GetPlaylistTracks(favorites): %v", err)
 	}
@@ -1735,7 +1735,7 @@ func TestGetPlaylistTracks_FavoritesRatingsBatchesAreBoundedParallel(t *testing.
 	defer srv.Close()
 
 	p := newTestProvider(t, srv)
-	_, err := p.GetPlaylistTracks(context.Background(), "vibez:favorites")
+	_, err := p.GetPlaylistTracks(context.Background(), "multistreamer:favorites")
 	if err != nil {
 		t.Fatalf("GetPlaylistTracks(favorites): %v", err)
 	}
@@ -1890,7 +1890,7 @@ func TestGetRecommendations_IncludesStationsAndSkipsLiveStreams(t *testing.T) {
 										"id":   "ra.u-personal-1",
 										"type": "stations",
 										"attributes": map[string]any{
-											"name":   "Simone's Station",
+											"name":   "My Station",
 											"isLive": false,
 										},
 									},

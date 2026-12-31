@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func wavHeader(tag, bits, valid uint16, rate uint32) []byte {

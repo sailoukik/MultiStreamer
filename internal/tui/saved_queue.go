@@ -6,9 +6,9 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/session"
-	"github.com/simone-vibes/vibez/internal/tui/views"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/session"
+	"github.com/sailoukik/MultiStreamer/internal/tui/views"
 )
 
 // savedQueueMsg carries the queue read from disk for :restore.

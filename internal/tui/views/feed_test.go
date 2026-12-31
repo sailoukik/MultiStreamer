@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func TestFeedModel_RendersStationsWithoutExtraGapOnEmptySubtitle(t *testing.T) {
@@ -14,7 +14,7 @@ func TestFeedModel_RendersStationsWithoutExtraGapOnEmptySubtitle(t *testing.T) {
 		{
 			Title: "Stations for You",
 			Items: []provider.RecommendationItem{
-				{ID: "ra.u-1", Kind: "station", Title: "Simone's Station", Subtitle: "Apple Music"},
+				{ID: "ra.u-1", Kind: "station", Title: "My Station", Subtitle: "Apple Music"},
 				{ID: "ra.disc", Kind: "station", Title: "Discovery Station"},
 			},
 		},

@@ -50,7 +50,7 @@ bool isWholeTrackURI(const std::string& u) {
 }
 // Media Foundation is resolved at run time instead of linked in. On Windows N
 // editions without the Media Feature Pack mfplat.dll and mfreadwrite.dll do not
-// exist, and importing them would stop vibez.exe from starting at all, even when
+// exist, and importing them would stop multistreamer.exe from starting at all, even when
 // the browserless engine is not used.
 struct MfApi {
     HRESULT(WINAPI* startup)(ULONG, DWORD) = nullptr;
@@ -246,9 +246,9 @@ double devicePosition(Session& ses) {
 
 struct Sink {
     uintptr_t user = 0;
-    vibez_winsink_eos_cb_t onEos = nullptr;
-    vibez_winsink_err_cb_t onErr = nullptr;
-    vibez_winsink_stream_start_cb_t onStreamStart = nullptr;
+    multistreamer_winsink_eos_cb_t onEos = nullptr;
+    multistreamer_winsink_err_cb_t onErr = nullptr;
+    multistreamer_winsink_stream_start_cb_t onStreamStart = nullptr;
 
     std::mutex mu;  // guards cur, nextURI, and eq
     std::shared_ptr<Session> cur;
@@ -451,7 +451,7 @@ void playLoop(const MfApi& mf, const std::shared_ptr<Sink>& sink, const std::sha
     MMRESULT mm = waveOutOpen(&hwo, WAVE_MAPPER, wfx, reinterpret_cast<DWORD_PTR>(ev), 0, CALLBACK_EVENT);
     CoTaskMemFree(wfx);
     wchar_t nullEnv[8] = {};
-    bool nullOut = GetEnvironmentVariableW(L"VIBEZ_NULL_AUDIO", nullEnv, 8) == 1 && nullEnv[0] == L'1';
+    bool nullOut = GetEnvironmentVariableW(L"MULTISTREAMER_NULL_AUDIO", nullEnv, 8) == 1 && nullEnv[0] == L'1';
     if (mm != MMSYSERR_NOERROR && sampleFmt == SampleFmt::Float32) {
         uint32_t bps = ses->bytesPerSec.load();
         fallbackWaveOutPCM16(mf, reader.p, ev, hwo, mm, sampleFmt, rate, channels, bps);
@@ -803,17 +803,17 @@ void runSession(std::shared_ptr<Sink> sink, std::shared_ptr<Session> ses, std::s
     }
     if (SUCCEEDED(hrCo)) CoUninitialize();
 }
-Sink* sinkOf(vibez_winsink_t h) { return h ? static_cast<Handle*>(h)->sink.get() : nullptr; }
+Sink* sinkOf(multistreamer_winsink_t h) { return h ? static_cast<Handle*>(h)->sink.get() : nullptr; }
 
 }  // namespace
 
 extern "C" {
 
-vibez_winsink_t vibez_winsink_create(
+multistreamer_winsink_t multistreamer_winsink_create(
     uintptr_t user_data,
-    vibez_winsink_eos_cb_t on_eos,
-    vibez_winsink_err_cb_t on_err,
-    vibez_winsink_stream_start_cb_t on_stream_start) {
+    multistreamer_winsink_eos_cb_t on_eos,
+    multistreamer_winsink_err_cb_t on_err,
+    multistreamer_winsink_stream_start_cb_t on_stream_start) {
     try {
         auto* h = new Handle();
         h->sink = std::make_shared<Sink>();
@@ -827,7 +827,7 @@ vibez_winsink_t vibez_winsink_create(
     }
 }
 
-void vibez_winsink_play_uri(vibez_winsink_t handle, const char* uri_utf8) {
+void multistreamer_winsink_play_uri(multistreamer_winsink_t handle, const char* uri_utf8) {
     if (!handle || !uri_utf8) return;
     try {
         auto sink = static_cast<Handle*>(handle)->sink;
@@ -859,7 +859,7 @@ void vibez_winsink_play_uri(vibez_winsink_t handle, const char* uri_utf8) {
     }
 }
 
-void vibez_winsink_set_next_uri(vibez_winsink_t handle, const char* uri_utf8) {
+void multistreamer_winsink_set_next_uri(multistreamer_winsink_t handle, const char* uri_utf8) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -869,7 +869,7 @@ void vibez_winsink_set_next_uri(vibez_winsink_t handle, const char* uri_utf8) {
     }
 }
 
-void vibez_winsink_play(vibez_winsink_t handle) {
+void multistreamer_winsink_play(multistreamer_winsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -886,7 +886,7 @@ void vibez_winsink_play(vibez_winsink_t handle) {
     }
 }
 
-void vibez_winsink_pause(vibez_winsink_t handle) {
+void multistreamer_winsink_pause(multistreamer_winsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -903,7 +903,7 @@ void vibez_winsink_pause(vibez_winsink_t handle) {
     }
 }
 
-void vibez_winsink_stop(vibez_winsink_t handle) {
+void multistreamer_winsink_stop(multistreamer_winsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink) return;
@@ -919,7 +919,7 @@ void vibez_winsink_stop(vibez_winsink_t handle) {
     }
 }
 
-void vibez_winsink_seek(vibez_winsink_t handle, double seconds) {
+void multistreamer_winsink_seek(multistreamer_winsink_t handle, double seconds) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -936,7 +936,7 @@ void vibez_winsink_seek(vibez_winsink_t handle, double seconds) {
     }
 }
 
-void vibez_winsink_set_volume(vibez_winsink_t handle, double volume) {
+void multistreamer_winsink_set_volume(multistreamer_winsink_t handle, double volume) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -947,7 +947,7 @@ void vibez_winsink_set_volume(vibez_winsink_t handle, double volume) {
     }
 }
 
-void vibez_winsink_set_eq(vibez_winsink_t handle, const double* gains_db, int count) {
+void multistreamer_winsink_set_eq(multistreamer_winsink_t handle, const double* gains_db, int count) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load() || !gains_db) return;
@@ -966,7 +966,7 @@ void vibez_winsink_set_eq(vibez_winsink_t handle, const double* gains_db, int co
     }
 }
 
-double vibez_winsink_position(vibez_winsink_t handle) {
+double multistreamer_winsink_position(multistreamer_winsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return 0.0;
@@ -992,7 +992,7 @@ double vibez_winsink_position(vibez_winsink_t handle) {
     }
 }
 
-void vibez_winsink_destroy(vibez_winsink_t handle) {
+void multistreamer_winsink_destroy(multistreamer_winsink_t handle) {
     if (!handle) return;
     auto* h = static_cast<Handle*>(handle);
     try {

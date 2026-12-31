@@ -12,7 +12,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/audioquality"
+	"github.com/sailoukik/MultiStreamer/internal/audioquality"
 )
 
 var saveMu sync.Mutex
@@ -55,7 +55,7 @@ type Config struct {
 	LastfmSessionKey string `json:"lastfm_session_key,omitempty"`
 	// EQBands stores the last saved 10-band equalizer settings. nil means flat.
 	EQBands []EQBand `json:"eq_bands,omitempty"`
-	// Login for a Navidrome or Subsonic server, set by "vibez auth subsonic
+	// Login for a Navidrome or Subsonic server, set by "multistreamer auth subsonic
 	// login". The token is derived from the password, which is not stored.
 	SubsonicURL   string `json:"subsonic_url,omitempty"`
 	SubsonicUser  string `json:"subsonic_user,omitempty"`
@@ -102,7 +102,7 @@ type Config struct {
 	// (defaults to true; never used in --local or --demo modes).
 	DiscoveryLastfm *bool `json:"discovery_lastfm,omitempty"`
 	// MCPIPC enables the opt-in local authenticated control socket/named pipe
-	// used by `vibez mcp` so external AI agents can control a running instance.
+	// used by `multistreamer mcp` so external AI agents can control a running instance.
 	MCPIPC bool `json:"mcp_ipc,omitempty"`
 	// VibeBackend selects the Vibe Mode planner backend ("auto", "ollama",
 	// "lmstudio", "llamacpp", "apple-fm", "openai", CLI/ACP agents, or "keyword").
@@ -686,13 +686,13 @@ func ConfigPath(override string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("could not determine config directory: %w", err)
 		}
-		return filepath.Join(dir, "vibez", "config.json"), nil
+		return filepath.Join(dir, "multistreamer", "config.json"), nil
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("could not determine home directory: %w", err)
 	}
-	return filepath.Join(home, ".config", "vibez", "config.json"), nil
+	return filepath.Join(home, ".config", "multistreamer", "config.json"), nil
 }
 
 // SessionsDir returns the directory saved sessions are kept in: next to the

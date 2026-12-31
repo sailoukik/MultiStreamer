@@ -7,7 +7,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/lyrics"
+	"github.com/sailoukik/MultiStreamer/internal/lyrics"
 )
 
 func TestLyricsModel_WordHighlightingAndSeek(t *testing.T) {

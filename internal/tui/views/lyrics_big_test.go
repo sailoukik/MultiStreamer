@@ -6,8 +6,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/lyrics"
-	"github.com/simone-vibes/vibez/internal/tui/bigtext"
+	"github.com/sailoukik/MultiStreamer/internal/lyrics"
+	"github.com/sailoukik/MultiStreamer/internal/tui/bigtext"
 )
 
 func timedLines(n int) *lyrics.Result {

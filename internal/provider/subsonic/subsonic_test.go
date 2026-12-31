@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 var audio = bytes.Repeat([]byte("0123456789abcdef"), 40_000) // larger than one relay chunk

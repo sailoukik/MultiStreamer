@@ -18,12 +18,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (
 	apiVersion   = "1.16.1"
-	clientName   = "vibez"
+	clientName   = "multistreamer"
 	maxBodyBytes = 64 << 20
 )
 
@@ -175,7 +175,7 @@ func decode(body []byte, out any) error {
 		return nil
 	}
 	if err := json.Unmarshal(env.Response, out); err != nil {
-		return errors.New("the server sent a response vibez cannot read")
+		return errors.New("the server sent a response MultiStreamer cannot read")
 	}
 	return nil
 }

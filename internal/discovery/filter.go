@@ -6,8 +6,8 @@ import (
 	"sync"
 	"unicode"
 
-	"github.com/simone-vibes/vibez/internal/lastfm"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/lastfm"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // PlaybackID mirrors views.PlaybackID so discovery deduplication matches the

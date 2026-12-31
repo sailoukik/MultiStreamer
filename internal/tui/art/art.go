@@ -29,7 +29,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/colorprofile"
-	"github.com/simone-vibes/vibez/internal/netguard"
+	"github.com/sailoukik/MultiStreamer/internal/netguard"
 )
 
 const (

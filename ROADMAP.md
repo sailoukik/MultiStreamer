@@ -23,7 +23,7 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
 - [ ] **M7: Apple Music in the shared source layer.** Built: `--hybrid` puts your own files and Apple
   Music in one search, library and queue. Still to do: a trial with a real account.
 - [ ] **M8: Semantic Vibe Mode.** Search the local library by mood with local embeddings. Also fix
-  Vibe Mode's local index, which vibez never builds because it checks for the wrong provider name.
+  Vibe Mode's local index, which MultiStreamer never builds because it checks for the wrong provider name.
 
 - [x] **M9: YouTube Music without an account.** `--youtube` puts YouTube Music and local files in one
   search and queue. yt-dlp fetches the audio. Linux only so far.
@@ -37,8 +37,8 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
 - Not every song has word timings on LRCLIB. Without them, whole lines light up.
 - YouTube Music is lossy: about 130 kbps Opus without an account. It depends on yt-dlp, which stops
   working from time to time when YouTube changes, until yt-dlp is updated.
-- Apple Music streams through vibez are AAC, up to 256 kbps. Lossless is not available.
-- Apple Music needs a developer token. vibez release builds embed one; builds of this fork
+- Apple Music streams through MultiStreamer are AAC, up to 256 kbps. Lossless is not available.
+- Apple Music needs a developer token. MultiStreamer release builds embed one; your own builds
   need their own.
 
 ## Later

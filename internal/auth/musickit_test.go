@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/config"
 )
 
 // minimalTemplate is a no-op login page template used in handler tests.

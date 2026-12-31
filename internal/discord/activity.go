@@ -4,8 +4,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/netguard"
-	"github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/netguard"
+	"github.com/sailoukik/MultiStreamer/internal/player"
 )
 
 const maxDiscordArtworkURLLen = 2048
@@ -62,13 +62,13 @@ func BuildActivity(st player.State) *Activity {
 	if artURL != "" {
 		act.Assets.LargeImage = artURL
 	} else {
-		act.Assets.LargeImage = "vibez_logo"
+		act.Assets.LargeImage = "multistreamer_logo"
 	}
 
 	if album != "" {
 		act.Assets.LargeText = album
 	} else {
-		act.Assets.LargeText = "vibez"
+		act.Assets.LargeText = "MultiStreamer"
 	}
 
 	if st.Playing {

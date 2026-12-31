@@ -135,7 +135,7 @@ func NormalizeCLIAgent(name string) string {
 // LookPathCLI locates a CLI agent binary on PATH or in standard user-local
 // bin directories (~/.bun/bin, ~/.local/bin, ~/.npm-global/bin, ~/go/bin,
 // ~/.cargo/bin) so agents installed via bun/npm/pipx are found even when
-// vibez is launched from a desktop shortcut with a minimal PATH.
+// MultiStreamer is launched from a desktop shortcut with a minimal PATH.
 func LookPathCLI(agent string) (string, error) {
 	canon := NormalizeCLIAgent(agent)
 	if canon == "" {
@@ -231,7 +231,7 @@ func (p *CLIPlanner) Plan(ctx context.Context, req PlanRequest) (*VibePlan, erro
 		bin = resolved
 	}
 
-	tmpDir, err := os.MkdirTemp("", "vibez-vibe-*")
+	tmpDir, err := os.MkdirTemp("", "multistreamer-vibe-*")
 	if err != nil {
 		return nil, fmt.Errorf("create hermetic temp dir: %w", err)
 	}
@@ -460,7 +460,7 @@ func prepareCLIInvocation(agent, tmpDir, model, sysPrompt, userMsg string) (args
 			"--disallow-temp-dir",
 			"--no-ask-user",
 			"--no-auto-update",
-			"--available-tools=__vibez_none__",
+			"--available-tools=__multistreamer_none__",
 			"--deny-tool=shell",
 			"--deny-tool=write",
 			"--deny-tool=edit",
@@ -510,7 +510,7 @@ func prepareCLIInvocation(agent, tmpDir, model, sysPrompt, userMsg string) (args
 	}
 }
 
-// scrubbedCLIEnv returns a copy of os.Environ() with vibez/Apple Music/Last.fm
+// scrubbedCLIEnv returns a copy of os.Environ() with multistreamer/Apple Music/Last.fm
 // secrets removed, user-local bin directories appended to PATH so bun/node
 // wrappers locate their runtime, and any explicit overrides applied cleanly.
 func scrubbedCLIEnv(overrides ...string) []string {
@@ -567,7 +567,7 @@ func scrubbedCLIEnv(overrides ...string) []string {
 
 func isScrubbedCLIEnvVar(upper string) bool {
 	if strings.HasPrefix(upper, "APPLE_") ||
-		strings.HasPrefix(upper, "VIBEZ_") ||
+		strings.HasPrefix(upper, "MULTISTREAMER_") ||
 		strings.HasPrefix(upper, "LASTFM_") ||
 		strings.HasPrefix(upper, "DISCORD_") {
 		return true

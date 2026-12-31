@@ -5,8 +5,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/simone-vibes/vibez/internal/player/browserless"
-	"github.com/simone-vibes/vibez/internal/player/smtc"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless"
+	"github.com/sailoukik/MultiStreamer/internal/player/smtc"
 )
 
 func browserlessBackendLabel(audioBitrateKbps int) string {
@@ -15,7 +15,7 @@ func browserlessBackendLabel(audioBitrateKbps int) string {
 
 // setupBrowserlessPlatform publishes playback to the System Media Transport
 // Controls, which the media keys, the volume flyout and widgets such as YASB
-// use. SMTC is optional: when it cannot start, vibez logs why and plays on.
+// use. SMTC is optional: when it cannot start, MultiStreamer logs why and plays on.
 func setupBrowserlessPlatform(p *browserless.Player, log func(string)) {
 	srv, err := smtc.NewServer(p, log)
 	if err != nil {

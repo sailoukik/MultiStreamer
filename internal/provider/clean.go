@@ -8,7 +8,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 )
 
-// Clean makes text from outside vibez - Apple Music metadata, file tags and
+// Clean makes text from outside MultiStreamer - Apple Music metadata, file tags and
 // names, lyrics - safe to print in a terminal. Terminal escape sequences,
 // invalid UTF-8 bytes, control characters (tabs and newlines become a space),
 // and Unicode bidirectional overrides/isolates are stripped.

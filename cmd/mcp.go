@@ -7,11 +7,11 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/ipc"
-	"github.com/simone-vibes/vibez/internal/mcp"
-	playerpkg "github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/ipc"
+	"github.com/sailoukik/MultiStreamer/internal/mcp"
+	playerpkg "github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 	"github.com/spf13/cobra"
 )
 
@@ -22,14 +22,14 @@ var (
 
 var mcpCmd = &cobra.Command{
 	Use:   "mcp",
-	Short: "Run a stdio Model Context Protocol (MCP) server for controlling vibez",
+	Short: "Run a stdio Model Context Protocol (MCP) server for controlling MultiStreamer",
 	Long: `Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdin/stdout.
 
 External AI agents (Claude Code, Gemini CLI, Codex, OpenCode, Zed, etc.) can
-connect to 'vibez mcp' to inspect playback state, search your library/catalog,
-browse playlists, queue tracks, and control a running vibez instance.
+connect to 'multistreamer mcp' to inspect playback state, search your library/catalog,
+browse playlists, queue tracks, and control a running multistreamer instance.
 
-The running vibez instance must opt in to local control IPC via --mcp-ipc or
+The running multistreamer instance must opt in to local control IPC via --mcp-ipc or
 "mcp_ipc": true in config.json.`,
 	RunE: func(_ *cobra.Command, _ []string) error {
 		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

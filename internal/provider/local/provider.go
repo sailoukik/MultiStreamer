@@ -22,7 +22,7 @@ import (
 	"sync"
 
 	"github.com/dhowden/tag"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // Provider scans a local directory and exposes tracks via the provider interface.

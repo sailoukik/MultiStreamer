@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player"
 )
 
 type exclusivePlayer struct {

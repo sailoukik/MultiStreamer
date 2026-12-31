@@ -23,17 +23,17 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/lyrics"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/tui/art"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
-	"github.com/simone-vibes/vibez/internal/tui/views"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/lyrics"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/tui/art"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/tui/views"
 )
 
 func TestMain(m *testing.M) {
-	tmpHome, err := os.MkdirTemp("", "vibez-tui-test-home-*")
+	tmpHome, err := os.MkdirTemp("", "multistreamer-tui-test-home-*")
 	if err == nil {
 		_ = os.Setenv("HOME", tmpHome)
 		_ = os.Setenv("XDG_CONFIG_HOME", filepath.Join(tmpHome, ".config"))
@@ -747,13 +747,13 @@ func TestModel_ContentHeight_Small(t *testing.T) {
 
 // --- buildTopBar ---
 
-func TestModel_RenderHeader_ContainsVibez(t *testing.T) {
+func TestModel_RenderHeader_ContainsMultiStreamer(t *testing.T) {
 	m := newModel(nil)
 	m.width = 80
 	got, _ := m.buildTopBar(m.width)
 	plain := regexp.MustCompile(`\x1b\[[0-9;]*m`).ReplaceAllString(got, "")
-	if !strings.Contains(plain, "vibez") {
-		t.Errorf("buildTopBar() should contain 'vibez', got %q", got)
+	if !strings.Contains(plain, "MultiStreamer") {
+		t.Errorf("buildTopBar() should contain 'MultiStreamer', got %q", got)
 	}
 }
 
@@ -5607,7 +5607,7 @@ func TestExecuteCommand_LoginLogoutAndIntroURL(t *testing.T) {
 	if m.cfg.AppleUserToken != "" {
 		t.Fatalf(":logout did not clear AppleUserToken: %q", m.cfg.AppleUserToken)
 	}
-	m.introStep = len("♪ vibez")
+	m.introStep = len("♪ multistreamer")
 	m.initStatus = "If your browser did not open, visit: http://localhost:7777/login?state=abc123xyz"
 	introOut := ansi.Strip(m.renderIntro())
 	if !strings.Contains(introOut, "http://localhost:7777/login?state=abc123xyz") {
@@ -5927,7 +5927,7 @@ func TestFeedStation_PlayStartsContinuousRadioAndRefills(t *testing.T) {
 	stationItem := provider.RecommendationItem{
 		ID:       "ra.u-personal-station",
 		Kind:     "station",
-		Title:    "Simone's Station",
+		Title:    "My Station",
 		Subtitle: "Apple Music",
 	}
 	m.feedP.m.SetRecommendations([]provider.RecommendationGroup{{

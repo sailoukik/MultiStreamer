@@ -284,7 +284,7 @@ func TestFetchUsesV2SearchAndGetByID(t *testing.T) {
 	if v1SearchHits.Load() != 0 {
 		t.Errorf("legacy /api/search called %d times when /api/v2/search succeeded", v1SearchHits.Load())
 	}
-	if !strings.HasPrefix(gotUA, "vibez v") || !strings.Contains(gotUA, "https://github.com/simonepelosi/vibez") {
+	if !strings.HasPrefix(gotUA, "multistreamer v") || !strings.Contains(gotUA, "https://github.com/sailoukik/MultiStreamer") {
 		t.Errorf("User-Agent = %q, want identified LRCLIB format", gotUA)
 	}
 	if !res.Synced || len(res.Lines) != 1 || res.Lines[0].Text != "Astro, yeah" {

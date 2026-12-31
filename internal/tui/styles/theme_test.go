@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
 )
 
 func TestLoadTheme_BuiltIn(t *testing.T) {

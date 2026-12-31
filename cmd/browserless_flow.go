@@ -13,15 +13,15 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/auth"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/player/browserless"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/apple"
-	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
-	"github.com/simone-vibes/vibez/internal/tui"
-	"github.com/simone-vibes/vibez/internal/updater"
-	"github.com/simone-vibes/vibez/internal/version"
+	"github.com/sailoukik/MultiStreamer/internal/auth"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/apple"
+	localProvider "github.com/sailoukik/MultiStreamer/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/tui"
+	"github.com/sailoukik/MultiStreamer/internal/updater"
+	"github.com/sailoukik/MultiStreamer/internal/version"
 )
 
 type reauthCoordinator struct {
@@ -541,7 +541,7 @@ func runBrowserlessFlow(cfg *config.Config, opts tui.Options, onUserToken, onSto
 				}
 			case <-scanCtx.Done():
 			case <-time.After(libraryWait):
-				prog.Send(tui.DebugLogMsg("[hybrid] still reading the music folder; restart vibez to see it all in the Library"))
+				prog.Send(tui.DebugLogMsg("[hybrid] still reading the music folder; restart MultiStreamer to see it all in the Library"))
 			}
 		}
 		blPlayer.OnSessionExpired = triggerReauth

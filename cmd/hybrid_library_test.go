@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/discovery"
-	"github.com/simone-vibes/vibez/internal/provider"
-	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/discovery"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	localProvider "github.com/sailoukik/MultiStreamer/internal/provider/local"
 )
 
 type fakeApple struct {

@@ -4,7 +4,7 @@
 #
 # GitHub's ubuntu-26.04 runners enable Ubuntu's amd64v3 APT variant, whose
 # system CRT/libgcc objects inject GNU_PROPERTY_X86_ISA_1_NEEDED=x86-64-v3 into
-# CGO binaries and prevent vibez from launching on pre-Haswell x86_64 CPUs
+# CGO binaries and prevent MultiStreamer from launching on pre-Haswell x86_64 CPUs
 # ("CPU ISA level is lower than required").
 set -eu
 

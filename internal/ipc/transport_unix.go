@@ -25,13 +25,13 @@ func DefaultEndpoint() (string, error) {
 func defaultRuntimeDir() (string, error) {
 	if xdg := filepath.Clean(os.Getenv("XDG_RUNTIME_DIR")); xdg != "" && filepath.IsAbs(xdg) {
 		if info, err := os.Stat(xdg); err == nil && info.IsDir() { //nolint:gosec // G703: XDG_RUNTIME_DIR validated as clean absolute path
-			return filepath.Join(xdg, "vibez"), nil
+			return filepath.Join(xdg, "multistreamer"), nil
 		}
 	}
 	if cache, err := os.UserCacheDir(); err == nil && cache != "" && filepath.IsAbs(cache) {
-		return filepath.Join(cache, "vibez"), nil
+		return filepath.Join(cache, "multistreamer"), nil
 	}
-	return filepath.Join(os.TempDir(), fmt.Sprintf("vibez-%d", os.Getuid())), nil
+	return filepath.Join(os.TempDir(), fmt.Sprintf("multistreamer-%d", os.Getuid())), nil
 }
 
 func tokenPathForEndpoint(endpoint string) (string, error) {
@@ -81,7 +81,7 @@ func listenLocal(endpoint string) (net.Listener, error) {
 		}
 		if probe, dialErr := (&net.Dialer{Timeout: 200 * time.Millisecond}).Dial("unix", endpoint); dialErr == nil {
 			_ = probe.Close()
-			return nil, errors.New("another vibez IPC server is already listening")
+			return nil, errors.New("another multistreamer IPC server is already listening")
 		}
 		if err := os.Remove(endpoint); err != nil {
 			return nil, fmt.Errorf("remove stale ipc socket: %w", err)

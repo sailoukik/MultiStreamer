@@ -1,5 +1,5 @@
-#ifndef VIBEZ_SINK_WINDOWS_H
-#define VIBEZ_SINK_WINDOWS_H
+#ifndef MULTISTREAMER_SINK_WINDOWS_H
+#define MULTISTREAMER_SINK_WINDOWS_H
 
 #include <stdint.h>
 
@@ -7,34 +7,34 @@
 extern "C" {
 #endif
 
-typedef void* vibez_winsink_t;
+typedef void* multistreamer_winsink_t;
 
-typedef void (*vibez_winsink_eos_cb_t)(uintptr_t user_data);
-typedef void (*vibez_winsink_err_cb_t)(uintptr_t user_data, char* err_msg);
-typedef void (*vibez_winsink_stream_start_cb_t)(uintptr_t user_data, char* uri_utf8);
+typedef void (*multistreamer_winsink_eos_cb_t)(uintptr_t user_data);
+typedef void (*multistreamer_winsink_err_cb_t)(uintptr_t user_data, char* err_msg);
+typedef void (*multistreamer_winsink_stream_start_cb_t)(uintptr_t user_data, char* uri_utf8);
 
-// vibez_winsink_create returns a sink that decodes the ADTS AAC stream at a
+// multistreamer_winsink_create returns a sink that decodes the ADTS AAC stream at a
 // loopback URL with Media Foundation and plays the PCM through waveOut.
-vibez_winsink_t vibez_winsink_create(
+multistreamer_winsink_t multistreamer_winsink_create(
     uintptr_t user_data,
-    vibez_winsink_eos_cb_t on_eos,
-    vibez_winsink_err_cb_t on_err,
-    vibez_winsink_stream_start_cb_t on_stream_start);
-void vibez_winsink_play_uri(vibez_winsink_t handle, const char* uri_utf8);
-void vibez_winsink_set_next_uri(vibez_winsink_t handle, const char* uri_utf8);
-void vibez_winsink_play(vibez_winsink_t handle);
-void vibez_winsink_pause(vibez_winsink_t handle);
-void vibez_winsink_stop(vibez_winsink_t handle);
-void vibez_winsink_seek(vibez_winsink_t handle, double seconds);
-void vibez_winsink_set_volume(vibez_winsink_t handle, double volume);
-// vibez_winsink_set_eq sets gains in dB for the 10 bands, lowest first.
-void vibez_winsink_set_eq(vibez_winsink_t handle, const double* gains_db, int count);
-// vibez_winsink_position returns seconds of audio played since the last play_uri.
-double vibez_winsink_position(vibez_winsink_t handle);
-void vibez_winsink_destroy(vibez_winsink_t handle);
+    multistreamer_winsink_eos_cb_t on_eos,
+    multistreamer_winsink_err_cb_t on_err,
+    multistreamer_winsink_stream_start_cb_t on_stream_start);
+void multistreamer_winsink_play_uri(multistreamer_winsink_t handle, const char* uri_utf8);
+void multistreamer_winsink_set_next_uri(multistreamer_winsink_t handle, const char* uri_utf8);
+void multistreamer_winsink_play(multistreamer_winsink_t handle);
+void multistreamer_winsink_pause(multistreamer_winsink_t handle);
+void multistreamer_winsink_stop(multistreamer_winsink_t handle);
+void multistreamer_winsink_seek(multistreamer_winsink_t handle, double seconds);
+void multistreamer_winsink_set_volume(multistreamer_winsink_t handle, double volume);
+// multistreamer_winsink_set_eq sets gains in dB for the 10 bands, lowest first.
+void multistreamer_winsink_set_eq(multistreamer_winsink_t handle, const double* gains_db, int count);
+// multistreamer_winsink_position returns seconds of audio played since the last play_uri.
+double multistreamer_winsink_position(multistreamer_winsink_t handle);
+void multistreamer_winsink_destroy(multistreamer_winsink_t handle);
 
 #ifdef __cplusplus
 }
 #endif
 
-#endif // VIBEZ_SINK_WINDOWS_H
+#endif // MULTISTREAMER_SINK_WINDOWS_H

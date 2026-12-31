@@ -38,7 +38,7 @@ private func buildVibePlanSchema() throws -> GenerationSchema {
 }
 
 @main
-struct VibezAppleFMHelper {
+struct MultiStreamerAppleFMHelper {
     static func main() async {
         guard #available(macOS 26.0, *) else {
             fputs("unavailable: requires macOS 26 or later\n", stderr)

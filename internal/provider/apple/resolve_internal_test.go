@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func TestResolveURL(t *testing.T) {
@@ -462,7 +462,7 @@ func TestSetSongRating_RetriesPutOn429And503WithRewoundBody(t *testing.T) {
 }
 
 func TestValidateResourceID(t *testing.T) {
-	for _, good := range []string{"12345", "i.AbCdEf123", "pl.u-XYZ_9", "vibez:favorites"} {
+	for _, good := range []string{"12345", "i.AbCdEf123", "pl.u-XYZ_9", "multistreamer:favorites"} {
 		if err := validateResourceID(good); err != nil {
 			t.Errorf("validateResourceID(%q) = %v, want nil", good, err)
 		}

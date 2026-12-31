@@ -58,13 +58,13 @@ func TestWindowsSinkControlsAreSafeWithoutAStream(t *testing.T) {
 }
 
 // TestWindowsSinkKeepsPositionAtEOS plays through a real waveOut device, not
-// the VIBEZ_NULL_AUDIO frame counter, because only the device path closed the
+// the MULTISTREAMER_NULL_AUDIO frame counter, because only the device path closed the
 // output before announcing the end of the stream. Position() then read 0 inside
 // the OnEOS callback, the player took every natural track end for a premature
 // one, and the queue never advanced. It skips when there is no output device,
 // as on CI runners.
 func TestWindowsSinkKeepsPositionAtEOS(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "")
 
 	adts := buildTestADTSStream()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

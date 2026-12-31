@@ -2,7 +2,7 @@
 
 package browserless
 
-import "github.com/simone-vibes/vibez/internal/player"
+import "github.com/sailoukik/MultiStreamer/internal/player"
 
 var _ player.Visualizer = (*Player)(nil)
 

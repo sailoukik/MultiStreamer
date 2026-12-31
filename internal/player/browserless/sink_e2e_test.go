@@ -28,7 +28,7 @@ func buildTestADTSStream() []byte {
 // against a real loopback HTTP ADTS AAC stream, including the 10-band equalizer,
 // volume control, position reporting, and end-of-stream (OnEOS) delivery.
 func TestNativeSinkPlaysADTSStreamEndToEnd(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 
 	adts := buildTestADTSStream()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -97,7 +97,7 @@ func TestNativeSinkPlaysADTSStreamEndToEnd(t *testing.T) {
 // audio device, fires OnStreamStart with the exact committed URI, and then
 // reaches OnEOS at the end of the second stream.
 func TestNativeSinkGaplessTransitionEndToEnd(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 
 	adts := buildTestADTSStream()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
@@ -164,7 +164,7 @@ func TestNativeSinkGaplessTransitionEndToEnd(t *testing.T) {
 }
 
 func TestNativeSinkNonFiniteControlsAndRapidDestroy(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 
 	adts := buildTestADTSStream()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

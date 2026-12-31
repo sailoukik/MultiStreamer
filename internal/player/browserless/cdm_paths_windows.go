@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/simone-vibes/vibez/internal/player/browserless/cdm"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/cdm"
 )
 
 const cdmLibName = "widevinecdm.dll"
@@ -89,12 +89,12 @@ func candidatePaths() []string {
 func DefaultCDMPath() string {
 	if dir, err := os.UserCacheDir(); err == nil && cdm.IsSafeAbsPath(dir) {
 		if cleaned := filepath.Clean(dir); cdm.IsSafeAbsPath(cleaned) {
-			return filepath.Join(cleaned, "vibez", "cdm", cdmLibName)
+			return filepath.Join(cleaned, "multistreamer", "cdm", cdmLibName)
 		}
 	}
 	if home, err := os.UserHomeDir(); err == nil && cdm.IsSafeAbsPath(home) {
 		if cleaned := filepath.Clean(home); cdm.IsSafeAbsPath(cleaned) {
-			return filepath.Join(cleaned, "AppData", "Local", "vibez", "cdm", cdmLibName)
+			return filepath.Join(cleaned, "AppData", "Local", "multistreamer", "cdm", cdmLibName)
 		}
 	}
 	return ""

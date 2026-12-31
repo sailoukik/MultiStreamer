@@ -3,7 +3,7 @@ package playactivity
 import (
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func TestOwnFilesAreNotReported(t *testing.T) {

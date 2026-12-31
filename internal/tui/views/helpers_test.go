@@ -3,7 +3,7 @@ package views
 import (
 	"context"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // mockProvider is a no-op provider for unit tests.

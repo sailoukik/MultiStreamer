@@ -16,14 +16,14 @@ func TestAboutModel(t *testing.T) {
 	view := m.View()
 	t.Logf("view: %q", view)
 	plain := stripANSI(view)
-	if !strings.Contains(plain, "vibez") {
-		t.Error("expected view to contain 'vibez'")
+	if !strings.Contains(plain, "MultiStreamer") {
+		t.Error("expected view to contain 'MultiStreamer'")
 	}
-	if !strings.Contains(plain, "made with ❤️ by simonepelosi") {
-		t.Error("expected view to contain 'made with ❤️ by simonepelosi'")
+	if !strings.Contains(plain, "made with ❤️ by Sai Loukik") {
+		t.Error("expected view to contain 'made with ❤️ by Sai Loukik'")
 	}
-	if !strings.Contains(plain, "https://ko-fi.com/pelpsi") {
-		t.Error("expected view to contain 'https://ko-fi.com/pelpsi'")
+	if !strings.Contains(plain, "https://github.com/sailoukik/MultiStreamer") {
+		t.Error("expected view to contain 'https://github.com/sailoukik/MultiStreamer'")
 	}
 
 	// Test Update with random key
@@ -42,17 +42,9 @@ func TestAboutModel(t *testing.T) {
 	// Test View after open link status change
 	viewAfter := m.View()
 	plainAfter := stripANSI(viewAfter)
-	if !strings.Contains(plainAfter, "Opening donation link") {
-		t.Error("expected view to indicate that the donation link is opening")
+	if !strings.Contains(plainAfter, "Opening the project page") {
+		t.Error("expected view to indicate that the project page is opening")
 	}
-
-	// Test Update with d
-	m = NewAbout()
-	cmd = m.Update(tea.KeyPressMsg{Text: "d"})
-	if cmd == nil {
-		t.Fatal("expected non-nil command for d key")
-	}
-	_ = cmd()
 }
 
 var ansiRegex = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)

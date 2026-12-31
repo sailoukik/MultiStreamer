@@ -104,7 +104,7 @@ func TestSafeReadTags_RejectsFLACAndOGGOOMBombs(t *testing.T) {
 	})
 
 	t.Run("FLAC vorbis comment picture bomb", func(t *testing.T) {
-		vc := buildVorbisCommentPayload("vibez", []string{badComment})
+		vc := buildVorbisCommentPayload("multistreamer", []string{badComment})
 		var raw bytes.Buffer
 		raw.WriteString("fLaC")
 		raw.Write(buildFLACBlock(4, true, vc))
@@ -126,7 +126,7 @@ func TestSafeReadTags_RejectsFLACAndOGGOOMBombs(t *testing.T) {
 	})
 
 	t.Run("OGG Vorbis comment picture bomb", func(t *testing.T) {
-		vc := buildVorbisCommentPayload("vibez", []string{"TITLE=Safe", badComment})
+		vc := buildVorbisCommentPayload("multistreamer", []string{"TITLE=Safe", badComment})
 		pkt := append([]byte("\x03vorbis"), vc...)
 		raw := buildSinglePacketOGG(1, 0, pkt)
 		if _, err := safeReadTags(bytes.NewReader(raw)); err == nil {
@@ -150,7 +150,7 @@ func TestSafeReadTags_ValidFLACAndOGG(t *testing.T) {
 	goodPic := buildPictureBlockPayload(3, "image/png", "cover", 4, []byte{1, 2, 3, 4})
 	goodPicComment := "METADATA_BLOCK_PICTURE=" + base64.StdEncoding.EncodeToString(goodPic)
 
-	vc := buildVorbisCommentPayload("vibez", []string{"TITLE=Song", "ARTIST=Artist", goodPicComment})
+	vc := buildVorbisCommentPayload("multistreamer", []string{"TITLE=Song", "ARTIST=Artist", goodPicComment})
 	var flac bytes.Buffer
 	flac.WriteString("fLaC")
 	flac.Write(buildFLACBlock(4, true, vc))

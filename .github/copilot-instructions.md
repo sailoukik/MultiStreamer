@@ -1,6 +1,6 @@
-# vibez — Copilot instructions
+# MultiStreamer — Copilot instructions
 
-vibez is a terminal Apple Music and local audio player written in Go. It streams Apple Music directly via an in-process Widevine CDM and native audio sinks (GStreamer on Linux, Core Audio on macOS, Media Foundation + `waveOut` on Windows), supports offline `--local` / `--hybrid` lossless playback, and renders a TUI with Bubble Tea v2.
+MultiStreamer is a terminal Apple Music and local audio player written in Go. It streams Apple Music directly via an in-process Widevine CDM and native audio sinks (GStreamer on Linux, Core Audio on macOS, Media Foundation + `waveOut` on Windows), supports offline `--local` / `--hybrid` lossless playback, and renders a TUI with Bubble Tea v2.
 
 ## Build & test
 
@@ -40,7 +40,7 @@ internal/player/
   │   ├── rawformat.go                # Raw upload (.mp3/.m4a) sniffing & duration estimation
   │   ├── sink_darwin.cpp             # Core Audio native sink
   │   └── sink_windows.cpp            # Media Foundation + waveOut native sink
-  ├── gst/                            # Linux GStreamer pipeline + vibezaacparse ADTS parser
+  ├── gst/                            # Linux GStreamer pipeline + multistreameraacparse ADTS parser
   ├── local/                          # Offline player (GStreamer / Core Audio / Media Foundation)
   ├── mpris/ & smtc/                  # Linux MPRIS D-Bus & Windows SMTC media controls
   └── demo/                           # In-memory fake player

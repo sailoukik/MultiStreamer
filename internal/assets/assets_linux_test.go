@@ -77,16 +77,6 @@ func TestInstallDesktopEntry_LeavesUserEntryAlone(t *testing.T) {
 	}
 }
 
-func TestInstallDesktopEntry_RemovesLegacyEntry(t *testing.T) {
-	isolateXDG(t)
-	legacy := filepath.Join(os.Getenv("HOME"), ".local", "share", "applications", "vibez.desktop")
-	writeFile(t, legacy, "[Desktop Entry]\n")
-	InstallDesktopEntry()
-	if _, err := os.Stat(legacy); !os.IsNotExist(err) { //nolint:gosec // test fixture path
-		t.Errorf("legacy vibez.desktop still present (stat err = %v)", err)
-	}
-}
-
 func TestInstallIcon_WritesFallbackAndReturnsPath(t *testing.T) {
 	dataHome, _ := isolateXDG(t)
 	want := filepath.Join(dataHome, "icons", "hicolor", "scalable", "apps", AppID+".svg")
@@ -111,16 +101,6 @@ func TestInstallIcon_PrefersInstalledIcon(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dataHome, "icons")); !os.IsNotExist(err) {
 		t.Errorf("wrote into %s although a system icon exists (stat err = %v)", dataHome, err)
-	}
-}
-
-func TestInstallIcon_RemovesLegacyIcon(t *testing.T) {
-	isolateXDG(t)
-	legacy := filepath.Join(os.Getenv("HOME"), ".local", "share", "icons", "hicolor", "scalable", "apps", "vibez.svg")
-	writeFile(t, legacy, "<svg/>")
-	InstallIcon()
-	if _, err := os.Stat(legacy); !os.IsNotExist(err) { //nolint:gosec // test fixture path
-		t.Errorf("legacy vibez.svg still present (stat err = %v)", err)
 	}
 }
 

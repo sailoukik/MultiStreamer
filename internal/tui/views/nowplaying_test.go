@@ -80,8 +80,8 @@ func TestRenderGlowTitle_NonEmpty(t *testing.T) {
 
 func TestRenderGlowTitle_DifferentSteps(t *testing.T) {
 	// Different glowStep values should produce different output (sweep animation).
-	a := RenderGlowTitle("Vibez", 0)
-	b := RenderGlowTitle("Vibez", 3)
+	a := RenderGlowTitle("MultiStreamer", 0)
+	b := RenderGlowTitle("MultiStreamer", 3)
 	// Both must be non-empty; they may differ due to colour assignment.
 	if a == "" || b == "" {
 		t.Error("RenderGlowTitle returned empty for non-empty title")
@@ -158,7 +158,7 @@ func TestRenderProgressBar_StaticPattern(t *testing.T) {
 }
 
 func TestRenderGlowTitle_VisualWidthAndANSI(t *testing.T) {
-	title := "vibez ♪"
+	title := "multistreamer ♪"
 	for step := range 16 {
 		got := RenderGlowTitle(title, step)
 		if ansi.Strip(got) != title {

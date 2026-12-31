@@ -199,7 +199,7 @@ func (s *Server) writeResponse(conn net.Conn, resp Response) {
 	_, _ = conn.Write(raw)
 }
 
-// Client sends authenticated control requests to a running vibez IPC Server.
+// Client sends authenticated control requests to a running MultiStreamer IPC Server.
 type Client struct {
 	Endpoint string
 }
@@ -209,7 +209,7 @@ func NewClient(endpoint string) *Client {
 	return &Client{Endpoint: strings.TrimSpace(endpoint)}
 }
 
-// Call executes method with params against the running vibez instance and
+// Call executes method with params against the running MultiStreamer instance and
 // unmarshals the JSON result into out (when non-nil).
 func (c *Client) Call(ctx context.Context, method string, params any, out any) error {
 	endpoint := c.Endpoint
@@ -287,7 +287,7 @@ func (c *Client) Call(ctx context.Context, method string, params any, out any) e
 	return nil
 }
 
-// GetState fetches current playback state from the running vibez instance.
+// GetState fetches current playback state from the running MultiStreamer instance.
 func (c *Client) GetState(ctx context.Context) (*StateSnapshot, error) {
 	var out StateSnapshot
 	if err := c.Call(ctx, MethodGetState, nil, &out); err != nil {
@@ -296,7 +296,7 @@ func (c *Client) GetState(ctx context.Context) (*StateSnapshot, error) {
 	return &out, nil
 }
 
-// Search searches tracks/albums/artists/playlists via the running vibez instance.
+// Search searches tracks/albums/artists/playlists via the running MultiStreamer instance.
 func (c *Client) Search(ctx context.Context, params SearchParams) (*SearchResponse, error) {
 	var out SearchResponse
 	if err := c.Call(ctx, MethodSearch, params, &out); err != nil {
@@ -305,7 +305,7 @@ func (c *Client) Search(ctx context.Context, params SearchParams) (*SearchRespon
 	return &out, nil
 }
 
-// ListPlaylists lists library playlists via the running vibez instance.
+// ListPlaylists lists library playlists via the running MultiStreamer instance.
 func (c *Client) ListPlaylists(ctx context.Context, params ListPlaylistsParams) (*ListPlaylistsResponse, error) {
 	var out ListPlaylistsResponse
 	if err := c.Call(ctx, MethodListPlaylists, params, &out); err != nil {
@@ -314,7 +314,7 @@ func (c *Client) ListPlaylists(ctx context.Context, params ListPlaylistsParams) 
 	return &out, nil
 }
 
-// GetPlaylistTracks lists tracks in a library or catalog playlist via the running vibez instance.
+// GetPlaylistTracks lists tracks in a library or catalog playlist via the running MultiStreamer instance.
 func (c *Client) GetPlaylistTracks(ctx context.Context, params PlaylistTracksParams) (*PlaylistTracksResponse, error) {
 	var out PlaylistTracksResponse
 	if err := c.Call(ctx, MethodGetPlaylistTracks, params, &out); err != nil {

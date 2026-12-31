@@ -12,9 +12,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/simone-vibes/vibez/internal/ipc"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/version"
+	"github.com/sailoukik/MultiStreamer/internal/ipc"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/version"
 )
 
 const (
@@ -28,7 +28,7 @@ var supportedProtocolVersions = []string{
 	"2024-11-05",
 }
 
-// Backend executes vibez control operations on behalf of the MCP server.
+// Backend executes MultiStreamer control operations on behalf of the MCP server.
 // Both *ipc.Client and *ipc.Handler satisfy this interface.
 type Backend interface {
 	GetState(ctx context.Context) (*ipc.StateSnapshot, error)
@@ -84,7 +84,7 @@ type callToolResult struct {
 }
 
 // Server implements a Model Context Protocol (MCP) stdio JSON-RPC 2.0 server
-// exposing vibez playback, search, library playlist, and queue controls.
+// exposing MultiStreamer playback, search, library playlist, and queue controls.
 type Server struct {
 	backend Backend
 	writeMu sync.Mutex
@@ -234,10 +234,10 @@ func (s *Server) handleInitialize(params json.RawMessage) map[string]any {
 			},
 		},
 		"serverInfo": map[string]string{
-			"name":    "vibez",
+			"name":    "multistreamer",
 			"version": version.Version,
 		},
-		"instructions": "Control a running vibez music player instance. Use vibez_search or vibez_list_playlists/vibez_get_playlist_tracks to find track playback_ids, then pass them to vibez_play_tracks or vibez_queue_tracks.",
+		"instructions": "Control a running multistreamer music player instance. Use multistreamer_search or multistreamer_list_playlists/multistreamer_get_playlist_tracks to find track playback_ids, then pass them to multistreamer_play_tracks or multistreamer_queue_tracks.",
 	}
 }
 
@@ -255,39 +255,39 @@ func (s *Server) handleToolsCall(ctx context.Context, rawParams json.RawMessage)
 		err error
 	)
 	switch call.Name {
-	case "vibez_get_state":
+	case "multistreamer_get_state":
 		res, err = s.backend.GetState(ctx)
-	case "vibez_search":
+	case "multistreamer_search":
 		var p ipc.SearchParams
 		if derr := decodeArgs(call.Arguments, &p); derr != nil {
 			return toolError(derr), nil
 		}
 		res, err = s.backend.Search(ctx, p)
-	case "vibez_list_playlists":
+	case "multistreamer_list_playlists":
 		var p ipc.ListPlaylistsParams
 		if derr := decodeArgs(call.Arguments, &p); derr != nil {
 			return toolError(derr), nil
 		}
 		res, err = s.backend.ListPlaylists(ctx, p)
-	case "vibez_get_playlist_tracks":
+	case "multistreamer_get_playlist_tracks":
 		var p ipc.PlaylistTracksParams
 		if derr := decodeArgs(call.Arguments, &p); derr != nil {
 			return toolError(derr), nil
 		}
 		res, err = s.backend.GetPlaylistTracks(ctx, p)
-	case "vibez_play_tracks":
+	case "multistreamer_play_tracks":
 		var p ipc.PlayTracksParams
 		if derr := decodeArgs(call.Arguments, &p); derr != nil {
 			return toolError(derr), nil
 		}
 		res, err = s.backend.PlayTracks(ctx, p)
-	case "vibez_queue_tracks":
+	case "multistreamer_queue_tracks":
 		var p ipc.QueueTracksParams
 		if derr := decodeArgs(call.Arguments, &p); derr != nil {
 			return toolError(derr), nil
 		}
 		res, err = s.backend.QueueTracks(ctx, p)
-	case "vibez_control":
+	case "multistreamer_control":
 		var p ipc.ControlParams
 		if derr := decodeArgs(call.Arguments, &p); derr != nil {
 			return toolError(derr), nil
@@ -336,44 +336,44 @@ func toolDefinitions() []toolDefinition {
 	mutating := &toolAnnotations{ReadOnlyHint: false, DestructiveHint: false, IdempotentHint: false, OpenWorldHint: false}
 	return []toolDefinition{
 		{
-			Name:        "vibez_get_state",
-			Description: "Get current playback state from the running vibez player, including now-playing track, position, volume, repeat/shuffle mode, and queue summary.",
+			Name:        "multistreamer_get_state",
+			Description: "Get current playback state from the running multistreamer player, including now-playing track, position, volume, repeat/shuffle mode, and queue summary.",
 			InputSchema: json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`),
 			Annotations: readOnly,
 		},
 		{
-			Name:        "vibez_search",
-			Description: "Search the active vibez music catalog (Apple Music, local library, or demo) for tracks, albums, artists, and playlists. Use each track's playback_id with vibez_play_tracks or vibez_queue_tracks.",
+			Name:        "multistreamer_search",
+			Description: "Search the active multistreamer music catalog (Apple Music, local library, or demo) for tracks, albums, artists, and playlists. Use each track's playback_id with multistreamer_play_tracks or multistreamer_queue_tracks.",
 			InputSchema: json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","description":"Search query (artist, song title, album, genre, or mood)."},"limit":{"type":"integer","minimum":1,"maximum":50,"description":"Maximum results per category (default 10, max 50)."}},"required":["query"],"additionalProperties":false}`),
 			Annotations: readOnly,
 		},
 		{
-			Name:        "vibez_list_playlists",
-			Description: "List playlists in the user's vibez library.",
+			Name:        "multistreamer_list_playlists",
+			Description: "List playlists in the user's multistreamer library.",
 			InputSchema: json.RawMessage(`{"type":"object","properties":{"limit":{"type":"integer","minimum":1,"maximum":200,"description":"Maximum playlists to return (default 50, max 200)."}},"additionalProperties":false}`),
 			Annotations: readOnly,
 		},
 		{
-			Name:        "vibez_get_playlist_tracks",
+			Name:        "multistreamer_get_playlist_tracks",
 			Description: "Fetch tracks inside a library or catalog playlist so you can inspect or cherry-pick tracks to play or queue.",
-			InputSchema: json.RawMessage(`{"type":"object","properties":{"playlist_id":{"type":"string","description":"Playlist ID from vibez_list_playlists or vibez_search."},"catalog":{"type":"boolean","description":"Set true for Apple Music catalog playlists (pl.* IDs are auto-detected)."},"limit":{"type":"integer","minimum":1,"maximum":200,"description":"Maximum tracks to return (default 50, max 200)."}},"required":["playlist_id"],"additionalProperties":false}`),
+			InputSchema: json.RawMessage(`{"type":"object","properties":{"playlist_id":{"type":"string","description":"Playlist ID from multistreamer_list_playlists or multistreamer_search."},"catalog":{"type":"boolean","description":"Set true for Apple Music catalog playlists (pl.* IDs are auto-detected)."},"limit":{"type":"integer","minimum":1,"maximum":200,"description":"Maximum tracks to return (default 50, max 200)."}},"required":["playlist_id"],"additionalProperties":false}`),
 			Annotations: readOnly,
 		},
 		{
-			Name:        "vibez_play_tracks",
-			Description: "Replace the current vibez queue and start playing immediately, either from explicit track playback_ids or from a library (p.*) or catalog (pl.*) playlist_id.",
+			Name:        "multistreamer_play_tracks",
+			Description: "Replace the current multistreamer queue and start playing immediately, either from explicit track playback_ids or from a library (p.*) or catalog (pl.*) playlist_id.",
 			InputSchema: json.RawMessage(`{"type":"object","properties":{"track_ids":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":200,"description":"Track playback_id values to play immediately."},"playlist_id":{"type":"string","description":"Library (p.*) or catalog (pl.*) playlist ID to start playing instead of track_ids."},"start_index":{"type":"integer","minimum":0,"description":"Zero-based track offset when starting a playlist_id."}},"additionalProperties":false}`),
 			Annotations: mutating,
 		},
 		{
-			Name:        "vibez_queue_tracks",
-			Description: "Add tracks to the vibez queue without interrupting the current song (append to end or insert next).",
+			Name:        "multistreamer_queue_tracks",
+			Description: "Add tracks to the multistreamer queue without interrupting the current song (append to end or insert next).",
 			InputSchema: json.RawMessage(`{"type":"object","properties":{"track_ids":{"type":"array","items":{"type":"string"},"minItems":1,"maxItems":200,"description":"Track playback_id values to add to the queue."},"play_next":{"type":"boolean","description":"When true, insert right after the currently playing track."}},"required":["track_ids"],"additionalProperties":false}`),
 			Annotations: mutating,
 		},
 		{
-			Name:        "vibez_control",
-			Description: "Control playback transport and player settings in the running vibez instance.",
+			Name:        "multistreamer_control",
+			Description: "Control playback transport and player settings in the running multistreamer instance.",
 			InputSchema: json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["play","pause","stop","next","previous","seek","volume","repeat","shuffle","clear_queue"],"description":"Control action to execute."},"position_seconds":{"type":"number","minimum":0,"maximum":86400,"description":"Target timestamp in seconds (required when action=seek)."},"volume":{"type":"number","minimum":0,"maximum":1,"description":"Volume level from 0.0 to 1.0 (required when action=volume)."},"repeat":{"type":"string","enum":["off","one","all"],"description":"Repeat mode (required when action=repeat)."},"shuffle":{"type":"boolean","description":"Enable or disable shuffle (required when action=shuffle)."}},"required":["action"],"additionalProperties":false}`),
 			Annotations: mutating,
 		},

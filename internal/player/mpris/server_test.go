@@ -11,8 +11,8 @@ import (
 
 	"github.com/godbus/dbus/v5"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // isSeek distinguishes a deliberate seek from normal playback progression.
@@ -78,9 +78,9 @@ func TestTrackObjectPath(t *testing.T) {
 		wantPrefix string
 	}{
 		{name: "nil track uses no-track path"},
-		{name: "primary ID", track: &provider.Track{ID: "12345"}, wantPrefix: "/org/vibez/track/id_"},
-		{name: "catalog ID", track: &provider.Track{CatalogID: "67890"}, wantPrefix: "/org/vibez/track/catalog_"},
-		{name: "ID with path separators", track: &provider.Track{ID: "i.track/1"}, wantPrefix: "/org/vibez/track/id_"},
+		{name: "primary ID", track: &provider.Track{ID: "12345"}, wantPrefix: "/org/multistreamer/track/id_"},
+		{name: "catalog ID", track: &provider.Track{CatalogID: "67890"}, wantPrefix: "/org/multistreamer/track/catalog_"},
+		{name: "ID with path separators", track: &provider.Track{ID: "i.track/1"}, wantPrefix: "/org/multistreamer/track/id_"},
 	}
 
 	for _, test := range tests {

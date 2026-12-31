@@ -7,9 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/lyrics"
-	"github.com/simone-vibes/vibez/internal/tui/bigtext"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/lyrics"
+	"github.com/sailoukik/MultiStreamer/internal/tui/bigtext"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
 )
 
 const (

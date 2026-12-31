@@ -48,7 +48,7 @@ func levelCachePath() string {
 	if err != nil || !filepath.IsAbs(dir) {
 		return ""
 	}
-	return filepath.Join(dir, "vibez", "loudness.json")
+	return filepath.Join(dir, "multistreamer", "loudness.json")
 }
 
 func newLeveler(path string, measure func(context.Context, string) (float64, float64, bool, error), apply func(string, float64, float64)) *leveler {
@@ -125,7 +125,7 @@ func (l *leveler) handle(ctx context.Context, uri string) {
 		if ctx.Err() != nil {
 			return
 		}
-		if err == nil { // a failure is tried again next time vibez runs
+		if err == nil { // a failure is tried again next time multistreamer runs
 			e.Measured, e.Gain, e.Peak = ok, gain, peak
 			if !ok {
 				e.Gain, e.Peak = 0, 0

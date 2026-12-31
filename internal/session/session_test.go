@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // only returns the single session file in dir.
@@ -56,7 +56,7 @@ func TestLoadPicksTheNewest(t *testing.T) {
 }
 
 func TestSaveLoadRemove(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "vibez", "sessions")
+	dir := filepath.Join(t.TempDir(), "multistreamer", "sessions")
 	want := player.QueueSnapshot{
 		Tracks: []provider.Track{
 			{ID: "1", Title: "One", Duration: 3 * time.Minute, Container: provider.Container{Kind: "album", ID: "a1"}},
