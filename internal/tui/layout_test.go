@@ -490,7 +490,7 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 					t.Fatalf("art=%v mode=%s step=%d line[0] width = %d, want 140", artOn, mode.name, step, w)
 				}
 				curBearStart := strings.Index(lines[0], "ʕ")
-				curbrandIdx := strings.Index(lines[0], "multistreamer")
+				curbrandIdx := strings.Index(lines[0], "MultiStreamer")
 				if curBearStart != bearStart || curbrandIdx < 0 {
 					t.Fatalf("art=%v mode=%s step=%d header bear/multistreamer shifted: bear %d->%d, multistreamer %d",
 						artOn, mode.name, step, bearStart, curBearStart, curbrandIdx)
