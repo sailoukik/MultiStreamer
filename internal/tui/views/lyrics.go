@@ -39,6 +39,8 @@ type LyricsModel struct {
 	width        int
 	height       int
 
+	big *bigLyrics // nil shows the lyrics in the terminal's own font
+
 	viewDirty          bool
 	cachedView         string
 	cachedFg           color.Color
@@ -52,6 +54,53 @@ func NewLyrics() *LyricsModel {
 
 func (l *LyricsModel) invalidateView() {
 	l.viewDirty = true
+}
+
+// Click seeks to what was clicked: the word when its time is known, otherwise the
+// line. x and y count cells from the panel's top left corner.
+func (l *LyricsModel) Click(x, y int) tea.Cmd {
+	if !l.synced || x < 0 || y < 0 || y >= l.height {
+		return nil
+	}
+	line, word := l.hit(x, y)
+	if line < 0 || line >= len(l.lines) {
+		return nil
+	}
+	target := l.lines[line].Start
+	if word >= 0 && word < len(l.lines[line].Words) {
+		target = l.lines[line].Words[word].Start
+	}
+	return l.seekTo(line, target)
+}
+
+func (l *LyricsModel) hit(x, y int) (line, word int) {
+	if l.big != nil {
+		return l.big.hit(x, y)
+	}
+	line = l.scroll + y
+	if line >= len(l.lines) || l.lines[line].Text == "" {
+		return -1, -1
+	}
+	for i, w := range l.lines[line].Words {
+		if x -= lipgloss.Width(w.Text); x < 0 {
+			return line, i
+		}
+	}
+	return line, -1
+}
+
+func (l *LyricsModel) seekTo(line int, target time.Duration) tea.Cmd {
+	l.follow = true
+	l.cursor = line
+	l.currentIdx = line
+	l.activeWords = countActiveWords(l.lines[line].Words, target)
+	l.pos = target
+	l.centerOn(line)
+	l.invalidateView()
+	if l.big != nil {
+		l.big.moving = true
+	}
+	return func() tea.Msg { return LyricsSeekMsg{Position: target} }
 }
 
 func linesAreSorted(lines []lyrics.Line) bool {
@@ -97,6 +146,7 @@ func (l *LyricsModel) resetState(loading bool) {
 	l.follow = true
 	l.scroll = 0
 	l.cachedView = ""
+	l.layoutBig()
 	l.invalidateView()
 }
 
@@ -108,6 +158,7 @@ func (l *LyricsModel) SetLyrics(res *lyrics.Result, err error) {
 		l.transientErr = !errors.Is(err, lyrics.ErrNotFound)
 		l.lines = nil
 		l.sorted = false
+		l.layoutBig()
 		l.invalidateView()
 		return
 	}
@@ -122,6 +173,7 @@ func (l *LyricsModel) SetLyrics(res *lyrics.Result, err error) {
 	l.cursor = -1
 	l.follow = true
 	l.scroll = 0
+	l.layoutBig()
 	l.invalidateView()
 }
 
@@ -201,10 +253,16 @@ func (l *LyricsModel) Back() bool {
 		l.scroll = 0
 	}
 	l.invalidateView()
+	if l.big != nil {
+		l.big.moving = true
+	}
 	return true
 }
 
 func (l *LyricsModel) visibleRows() int {
+	if l.big != nil {
+		return 1 // so that every line can be scrolled to the top
+	}
 	return max(l.height, 1)
 }
 
@@ -238,6 +296,7 @@ func (l *LyricsModel) SetSize(w, h int) {
 	}
 	l.width = w
 	l.height = h
+	l.layoutBig()
 	l.invalidateView()
 }
 
@@ -251,6 +310,9 @@ func (l *LyricsModel) Update(msg tea.KeyPressMsg) tea.Cmd {
 	defer func() {
 		if l.currentIdx != prevIdx || l.cursor != prevCursor || l.follow != prevFollow || l.scroll != prevScroll {
 			l.invalidateView()
+			if l.big != nil {
+				l.big.moving, l.big.idle = true, 0
+			}
 		}
 	}()
 	if l.synced {
@@ -280,14 +342,7 @@ func (l *LyricsModel) Update(msg tea.KeyPressMsg) tea.Cmd {
 			l.ensureCursorVisible()
 		case "enter":
 			if l.cursor >= 0 && l.cursor < len(l.lines) {
-				target := l.lines[l.cursor].Start
-				l.follow = true
-				l.currentIdx = l.cursor
-				l.pos = target
-				l.centerOn(l.cursor)
-				return func() tea.Msg {
-					return LyricsSeekMsg{Position: target}
-				}
+				return l.seekTo(l.cursor, l.lines[l.cursor].Start)
 			}
 		}
 		return nil
@@ -358,6 +413,8 @@ func (l *LyricsModel) View() string {
 		}
 	case len(l.lines) == 0:
 		rendered = "\n" + muted.Render("no lyrics found")
+	case l.big != nil:
+		rendered = l.big.view()
 	default:
 		end := min(l.scroll+l.visibleRows(), len(l.lines))
 		var sb strings.Builder

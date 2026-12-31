@@ -1061,7 +1061,7 @@ func (m *Model) canFitSideBySideArt(contentW, availH int) (ok bool, artRows, art
 func (m *Model) nowPlayingHeight() int { return m.trackInfoHeight() + m.spectrumRows() }
 
 func (m *Model) trackInfoHeight() int {
-	if !m.artModeActive() {
+	if !m.artModeActive() || m.lyricsOpen() { // large lyrics need the room
 		return 7
 	}
 	target := min(14, max(7, (m.height-14)/2))
@@ -2154,6 +2154,7 @@ func (m *Model) handleMouseClick(ev tea.Mouse) tea.Cmd {
 			frac := clamp(float64(ev.X-meta.progX0)/float64(span), 0, 1)
 			newPos := time.Duration(frac * float64(m.playerState.Track.Duration))
 			m.playerState.Position = newPos
+			m.lyr.clock.seek(newPos, time.Now())
 			m.appendLog(fmt.Sprintf("[player] seek → %s", views.FormatDuration(newPos)))
 			pos := newPos
 			return m.playerCmd(func(p player.Player) error { return p.Seek(pos) })
@@ -2182,6 +2183,9 @@ func (m *Model) handleMouseClick(ev tea.Mouse) tea.Cmd {
 		if m.panels[m.activePanel] == m.eqP {
 			relX := ev.X - 2 // left card border + 1 space
 			m.eqP.m.SelectBandAtX(relX)
+		}
+		if m.panels[m.activePanel] == m.lyricsP {
+			return m.lyricsP.m.Click(ev.X-2, ev.Y-panelBodyY0)
 		}
 		return nil
 	}

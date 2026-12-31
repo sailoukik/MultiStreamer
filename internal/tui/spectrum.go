@@ -59,7 +59,7 @@ func (m *Model) toggleSpectrum() tea.Cmd {
 
 // spectrumRows is how many rows the visualizer takes in Now Playing.
 func (m *Model) spectrumRows() int {
-	if m.height < spectrumMinScreen || !m.cfg.GetSpectrum() || m.visualizer() == nil {
+	if m.lyricsOpen() || m.height < spectrumMinScreen || !m.cfg.GetSpectrum() || m.visualizer() == nil {
 		return 0
 	}
 	return spectrumHeight

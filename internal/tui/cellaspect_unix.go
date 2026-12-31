@@ -39,3 +39,14 @@ func cellAspect() float64 {
 		return r
 	}
 }
+
+// cellSize returns the size of a character cell in pixels, or zeros if the
+// terminal does not say.
+func cellSize() (w, h float64) {
+	//nolint:gosec // a file descriptor fits an int; os.Stdout.Fd is 1.
+	ws, err := unix.IoctlGetWinsize(int(os.Stdout.Fd()), unix.TIOCGWINSZ)
+	if err != nil || ws.Col == 0 || ws.Row == 0 {
+		return 0, 0
+	}
+	return float64(ws.Xpixel) / float64(ws.Col), float64(ws.Ypixel) / float64(ws.Row)
+}
