@@ -7,7 +7,8 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 ## Status
 
 Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
-M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness), M9 (YouTube Music), M10 (exclusive output). In progress: **M7 (Apple Music with local files)**, which still needs a
+M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness), M9 (YouTube Music), M10 (exclusive output),
+M11 (large word-synced lyrics). In progress: **M7 (Apple Music with local files)**, which still needs a
 trial with a real account. M6 (Spotify) is postponed. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
@@ -76,6 +77,12 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
   `local/leveler.go` (background queue, cached in `vibez/loudness.json`). File tags win over measurements.
 - `internal/spectrum`: FFT and bar levels. The engine taps samples after the filter and picks those at
   the pipeline clock's current time, because decoding runs ahead of what is heard.
+- `internal/lyrics`: LRCLIB client. Word timings come only from its `lyricsfile` field (YAML). When the exact
+  match has none, another upload of the same length is used.
+- `internal/tui/bigtext`: large text as images (Kitty graphics protocol with Unicode placeholders, so the
+  images live in ordinary cells and Bubble Tea can repaint them). Fonts come from `fc-match`; do not scan
+  the font folders, that took 24 s here. `views/lyrics_big.go` sends an image only when its look changes,
+  and `tui/lyrics_panel.go` runs the frames and estimates the position between player updates.
 - `internal/tui/`: `model.go` is the root model; panels are in `views/`.
 
 ## Rules

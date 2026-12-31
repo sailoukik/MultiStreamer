@@ -66,7 +66,8 @@ Prefer playing offline? Launch `vibez --local` to play local audio files directl
 ### 📝 Synced Lyrics (`y`)
 
 - **LRCLIB integration** — automatically fetches synced (including enhanced word-timed LRC) or plain lyrics for the playing track
-- **Live highlighting & lyric seeking** — follows playback in real time, and lets you scroll with `j`/`k` and press `enter` to seek directly to any synced lyric line
+- **Live highlighting & lyric seeking** — follows playback in real time, word by word where LRCLIB has word timings. Click a word or line to seek there, or scroll with `j`/`k` and press `enter`
+- **Large type** — in Kitty and Ghostty the lyrics are drawn in a large bold font
 
 ### 🌀 Vibe Mode (`v`), Discovery (`d`), and Radio (`R`)
 
@@ -372,6 +373,7 @@ Search retains your last query, result list, scroll offset, and open artist view
 | `↑` / `k`, `↓` / `j` | Scroll lyrics / move lyric cursor |
 | `gg` / `G` | Jump to top / bottom |
 | `enter` | Seek directly to the highlighted lyric line (synced LRC tracks) |
+| click | Seek to the clicked word, or line if the words have no timings |
 | `esc` / `y` | Close lyrics panel |
 
 ### Equalizer (`e`)
