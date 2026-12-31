@@ -29,9 +29,12 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
   search and queue. yt-dlp fetches the audio. Linux only so far.
 - [x] **M10: Exclusive output.** `:exclusive on` bypasses PipeWire and plays to the DAC at each track's
   own rate. Linux only.
+- [x] **M11: Large lyrics.** Word-by-word highlighting in large type, and seeking by clicking a word or line.
+  Large type needs Kitty or Ghostty, and fontconfig; other terminals show the same lyrics in their own font.
 
 ## Known limits
 
+- Not every song has word timings on LRCLIB. Without them, whole lines light up.
 - YouTube Music is lossy: about 130 kbps Opus without an account. It depends on yt-dlp, which stops
   working from time to time when YouTube changes, until yt-dlp is updated.
 - Apple Music streams through vibez are AAC, up to 256 kbps. Lossless is not available.

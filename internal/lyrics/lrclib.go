@@ -53,8 +53,9 @@ type Word struct {
 // For plain (unsynced) lyrics, Start is always 0.
 type Line struct {
 	Start time.Duration
+	End   time.Duration // 0 when the source does not say
 	Text  string
-	Words []Word // populated when enhanced LRC (<mm:ss.xx>) word timestamps are present
+	Words []Word // populated when the source has word timestamps
 }
 
 // Result holds the parsed lyrics returned by the client.
@@ -336,6 +337,7 @@ type lrclibTrack struct {
 	PlainLyrics  string  `json:"plainLyrics"`
 	Instrumental bool    `json:"instrumental"`
 	HasWordSync  bool    `json:"hasWordSync"`
+	Lyricsfile   string  `json:"lyricsfile"`
 }
 
 // lrclibSearchSummary matches the lightweight metadata objects returned by
@@ -365,6 +367,12 @@ func (c *Client) Fetch(ctx context.Context, artist, title, album string, duratio
 
 	res, err := c.fetchExact(ctx, artist, title, album, duration)
 	if err == nil {
+		// Other uploads of the same song often have the word timings this one lacks.
+		if res.Synced && !res.WordSynced() {
+			if better := c.fetchWordSynced(ctx, artist, title, duration); better != nil {
+				res = better
+			}
+		}
 		c.cachePut(key, res, false, time.Now())
 		return res, nil
 	}
@@ -494,7 +502,51 @@ func (c *Client) fetchSearch(ctx context.Context, artist, title string, duration
 	return c.fetchSearchV1(ctx, cleanedArtist, cleanedTitle, duration)
 }
 
+// fetchWordSynced looks for word-timed lyrics of a recording of the same length.
+// It returns nil when there are none, or on any error: the caller has lyrics already.
+func (c *Client) fetchWordSynced(ctx context.Context, artist, title string, duration time.Duration) *Result {
+	if duration <= 0 {
+		return nil // no way to tell another recording apart
+	}
+	cleanedArtist, cleanedTitle := cleanSearchTerm(artist), cleanSearchTerm(title)
+	if cleanedArtist == "" || cleanedTitle == "" {
+		return nil
+	}
+	all, err := c.searchV2(ctx, cleanedArtist, cleanedTitle)
+	if err != nil {
+		return nil
+	}
+	sameLength := all[:0]
+	for _, s := range all {
+		if s.HasWordSync && s.HasSyncedLyrics && math.Abs(s.Duration-duration.Seconds()) <= 2 &&
+			strings.EqualFold(cleanSearchTerm(s.TrackName), cleanedTitle) {
+			sameLength = append(sameLength, s)
+		}
+	}
+	best := pickBestSummary(sameLength, duration)
+	if best == nil {
+		return nil
+	}
+	res, err := c.fetchByID(ctx, best.ID)
+	if err != nil || !res.WordSynced() {
+		return nil
+	}
+	return res
+}
+
 func (c *Client) fetchSearchV2(ctx context.Context, cleanedArtist, cleanedTitle string, duration time.Duration) (*Result, error) {
+	summaries, err := c.searchV2(ctx, cleanedArtist, cleanedTitle)
+	if err != nil {
+		return nil, err
+	}
+	best := pickBestSummary(summaries, duration)
+	if best == nil {
+		return nil, ErrNotFound
+	}
+	return c.fetchByID(ctx, best.ID)
+}
+
+func (c *Client) searchV2(ctx context.Context, cleanedArtist, cleanedTitle string) ([]lrclibSearchSummary, error) {
 	base, err := c.validatedBaseURL()
 	if err != nil {
 		return nil, err
@@ -526,15 +578,7 @@ func (c *Client) fetchSearchV2(ctx context.Context, cleanedArtist, cleanedTitle 
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxLyricsResponseBytes)).Decode(&summaries); err != nil {
 		return nil, err
 	}
-	if len(summaries) == 0 {
-		return nil, ErrNotFound
-	}
-
-	best := pickBestSummary(summaries, duration)
-	if best == nil {
-		return nil, ErrNotFound
-	}
-	return c.fetchByID(ctx, best.ID)
+	return summaries, nil
 }
 
 func (c *Client) fetchSearchV1(ctx context.Context, cleanedArtist, cleanedTitle string, duration time.Duration) (*Result, error) {
@@ -657,8 +701,18 @@ func buildResult(data lrclibTrack) (*Result, error) {
 		return &Result{Lines: []Line{{Text: "♪  Instrumental  ♪"}}, Plain: "♪ Instrumental ♪"}, nil
 	}
 
+	if data.HasWordSync {
+		if lines := parseLyricsfile(data.Lyricsfile); len(lines) > 0 {
+			res := &Result{Lines: withGaps(lines), Synced: true, Plain: provider.CleanLines(data.PlainLyrics)}
+			if res.WordSynced() {
+				return res, nil
+			}
+		}
+	}
+
 	if data.SyncedLyrics != "" {
 		lines, err := parseLRC(data.SyncedLyrics)
+		lines = withGaps(lines)
 		if err == nil && len(lines) > 0 {
 			return &Result{Lines: lines, Synced: true, Plain: provider.CleanLines(data.PlainLyrics)}, nil
 		}

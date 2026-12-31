@@ -26,6 +26,8 @@ Early development, based on vibez 2.6.1. Added so far, on Linux:
   Songs you own as lossless files play from disk. Not yet tried with a real account.
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
+- Large lyrics that light up word by word, like in Apple Music: press `y`, and click any word to jump there.
+  Large type needs Kitty or Ghostty. Songs without word timings light up line by line.
 - Exclusive output, like WASAPI Exclusive in MusicBee: `:exclusive on` plays straight to your DAC at each file's
   own sample rate, and Now Playing shows what the DAC really runs at. Linux only, not with Apple Music.
 

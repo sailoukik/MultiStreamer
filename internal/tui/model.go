@@ -28,6 +28,7 @@ import (
 	"github.com/simone-vibes/vibez/internal/provider"
 	"github.com/simone-vibes/vibez/internal/provider/local"
 	"github.com/simone-vibes/vibez/internal/tui/art"
+	"github.com/simone-vibes/vibez/internal/tui/bigtext"
 	"github.com/simone-vibes/vibez/internal/tui/styles"
 	"github.com/simone-vibes/vibez/internal/tui/views"
 	"github.com/simone-vibes/vibez/internal/vibe"
@@ -266,6 +267,7 @@ type QueueSyncMsg struct {
 type lyricsResultMsg struct {
 	trackID string
 	result  *lyrics.Result
+	font    *bigtext.Font // nil if the terminal cannot show large lyrics
 	err     error
 	authGen uint64
 }
@@ -436,6 +438,7 @@ type Model struct {
 
 	// Lyrics
 	lyricsClient      *lyrics.Client
+	lyr               lyricsAnim
 	lastLyricsTrackID string // ID of the track for which lyrics were last fetched
 
 	// Vibe panel (always visible, right split)
@@ -811,6 +814,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.measureCellAsp != nil {
 			m.artCellAsp = m.measureCellAsp()
 		}
+		if m.lyricsP.m.Big() {
+			w, h := cellSize()
+			m.lyricsP.m.ResizeCells(w, h)
+		}
 		contentW := m.activePanelInnerWidth()
 		panelH := m.panelHeight()
 		m.library.SetSize(contentW, panelH)
@@ -855,6 +862,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		} else {
 			m.glowRunning = false
 		}
+
+	case lyricsFrameMsg:
+		cmds = append(cmds, m.onLyricsFrame(time.Now()))
 
 	case spectrumMsg:
 		cmds = append(cmds, m.onSpectrum(msg))
@@ -1008,8 +1018,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// visible, otherwise mark stale so the fetch is deferred until
 			// the user opens the panel (lazy loading).
 			if id := views.PlaybackID(*s.Track); id != m.lastLyricsTrackID {
-				lyricsOpen := m.activePanel >= 0 && m.panels[m.activePanel] == m.lyricsP
-				if lyricsOpen {
+				m.lyr.clock = songClock{}
+				if m.lyricsOpen() {
 					m.lastLyricsTrackID = id
 					m.lyricsP.m.SetLoading()
 					cmds = append(cmds, m.fetchLyricsCmd(s.Track))
@@ -1048,7 +1058,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// Always sync playback position so the current lyrics line stays highlighted.
 		if s.Track != nil {
-			m.lyricsP.m.SetPosition(s.Position)
+			now := time.Now()
+			m.lyr.clock.sync(s.Position, s.Playing && !s.Loading, now)
+			m.lyricsP.m.SetPosition(m.lyr.clock.now(now))
 		}
 		// Compute how many queued tracks remain after the currently playing song.
 		remainingAhead := -1
@@ -1138,6 +1150,8 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		// Discard stale results if the user skipped to a different track.
 		if msg.trackID == m.lastLyricsTrackID {
+			w, h := cellSize()
+			m.lyricsP.m.EnableBig(msg.font, w, h)
 			m.lyricsP.m.SetLyrics(msg.result, msg.err)
 			if msg.err != nil {
 				if !errors.Is(msg.err, lyrics.ErrNotFound) {
@@ -1149,13 +1163,14 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 					m.appendLog(fmt.Sprintf("[lyrics] not found: %v", msg.err))
 				}
 			} else {
-				m.lyricsP.m.SetPosition(m.playerState.Position)
+				m.lyricsP.m.SetPosition(m.lyr.clock.now(time.Now()))
 				m.appendLog("[lyrics] loaded")
 			}
 		}
 
 	case views.LyricsSeekMsg:
 		m.playerState.Position = msg.Position
+		m.lyr.clock.seek(msg.Position, time.Now())
 		m.lyricsP.m.SetPosition(msg.Position)
 		m.appendLog(fmt.Sprintf("[lyrics] seek → %s", views.FormatDuration(msg.Position)))
 		pos := msg.Position
@@ -1901,6 +1916,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 
 	m.ensureErrTick(&cmds)
+	m.ensureLyricsFrames(&cmds)
 	return m, tea.Batch(cmds...)
 }
 
@@ -2820,7 +2836,7 @@ func (m *Model) fetchLyricsCmd(t *provider.Track) tea.Cmd {
 		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
 		res, err := client.Fetch(ctx, artist, title, album, dur)
-		return lyricsResultMsg{trackID: trackID, result: res, err: err, authGen: authGen}
+		return lyricsResultMsg{trackID: trackID, result: res, font: loadBigFont(), err: err, authGen: authGen}
 	}
 }
 
@@ -5091,7 +5107,7 @@ func (m *Model) statusLinesCached(w int) (raw, padded []string) {
 			)
 		case m.activePanel >= 0 && m.panels[m.activePanel] == m.lyricsP:
 			parts = []string{
-				accent.Render("Enter") + muted.Render(" seek"),
+				accent.Render("Enter/click") + muted.Render(" seek"),
 				accent.Render("j/k") + muted.Render(" scroll"),
 				accent.Render("g/G") + muted.Render(" top/bottom"),
 				accent.Render("esc") + muted.Render(" close"),
