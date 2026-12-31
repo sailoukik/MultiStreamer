@@ -13,7 +13,7 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player/browserless/cdm"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/cdm"
 )
 
 func isSafeAbsCDMPath(p string) bool {
@@ -141,11 +141,11 @@ func FindCDM() string {
 
 func findCDM(report func(string)) (string, string) {
 	var ignoredNotice string
-	if envPath := os.Getenv("VIBEZ_CDM_PATH"); envPath != "" {
+	if envPath := os.Getenv("MULTISTREAMER_CDM_PATH"); envPath != "" {
 		if _, err := validateCDMCandidate(envPath); err == nil {
 			return envPath, ""
 		} else {
-			ignoredNotice = fmt.Sprintf("ignoring VIBEZ_CDM_PATH (%v); falling back to CDM discovery", err)
+			ignoredNotice = fmt.Sprintf("ignoring MULTISTREAMER_CDM_PATH (%v); falling back to CDM discovery", err)
 			if report != nil {
 				report(ignoredNotice)
 			}
@@ -190,7 +190,7 @@ func EnsureCDM(progress ...func(string)) (string, error) {
 
 	libName := filepath.Base(dest)
 	if home, err := os.UserHomeDir(); err == nil && isSafeAbsCDMPath(home) {
-		cfgPath := filepath.Join(home, ".config", "vibez", libName)
+		cfgPath := filepath.Join(home, ".config", "multistreamer", libName)
 		if lfi, lerr := os.Lstat(cfgPath); lerr == nil && lfi.Mode()&os.ModeSymlink == 0 {
 			if _, ok := isValidCDMCandidate(cfgPath); ok {
 				if err := copyCDMFileAtomic(cfgPath, dest); err == nil {

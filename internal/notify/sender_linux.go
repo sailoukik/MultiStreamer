@@ -16,7 +16,7 @@ const (
 	freedesktopNotifyPath         = "/org/freedesktop/Notifications"
 	freedesktopNotifyMethod       = "org.freedesktop.Notifications.Notify"
 	freedesktopCapabilitiesMethod = "org.freedesktop.Notifications.GetCapabilities"
-	desktopEntryName              = "io.github.simonepelosi.vibez"
+	desktopEntryName              = "io.github.sailoukik.MultiStreamer"
 	defaultExpireTimeoutMs        = int32(4000)
 )
 
@@ -95,7 +95,7 @@ func (s *linuxSender) Send(ctx context.Context, n Notification) error {
 		ctx,
 		freedesktopNotifyMethod,
 		0,
-		"vibez",
+		"multistreamer",
 		s.replacesID,
 		icon,
 		n.Title,

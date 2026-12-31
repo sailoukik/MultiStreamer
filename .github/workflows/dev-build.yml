@@ -102,11 +102,11 @@ jobs:
 
       - name: Check token broker configuration
         env:
-          VIBEZ_TOKEN_URL: ${{ vars.VIBEZ_TOKEN_URL }}
-          VIBEZ_CLIENT_KEY: ${{ secrets.VIBEZ_CLIENT_KEY }}
+          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
+          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
         run: |
-          [ -n "$VIBEZ_TOKEN_URL" ] || { echo "VIBEZ_TOKEN_URL repository variable is not set"; exit 1; }
-          [ -n "$VIBEZ_CLIENT_KEY" ] || { echo "VIBEZ_CLIENT_KEY secret is not set"; exit 1; }
+          [ -n "$MULTISTREAMER_TOKEN_URL" ] || { echo "MULTISTREAMER_TOKEN_URL repository variable is not set"; exit 1; }
+          [ -n "$MULTISTREAMER_CLIENT_KEY" ] || { echo "MULTISTREAMER_CLIENT_KEY secret is not set"; exit 1; }
 
       - name: Verify Go modules
         run: go mod verify
@@ -117,24 +117,24 @@ jobs:
       - name: Build (linux/amd64)
         env:
           BUILD_VERSION: ${{ needs.setup.outputs.version }}
-          VIBEZ_TOKEN_URL: ${{ vars.VIBEZ_TOKEN_URL }}
-          VIBEZ_CLIENT_KEY: ${{ secrets.VIBEZ_CLIENT_KEY }}
+          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
+          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
           CGO_ENABLED: "1"
           GOAMD64: "v1"
           CGO_CFLAGS: "-g -O2 -march=x86-64"
           CGO_CXXFLAGS: "-g -O2 -march=x86-64"
           GOTOOLCHAIN: local
         run: |
-          go build -mod=readonly -o vibez-linux-amd64 \
-            -ldflags "-s -w -X 'github.com/simone-vibes/vibez/internal/version.Version=${BUILD_VERSION}' -X 'github.com/simone-vibes/vibez/internal/auth.tokenURL=${VIBEZ_TOKEN_URL}' -X 'github.com/simone-vibes/vibez/internal/auth.clientKey=${VIBEZ_CLIENT_KEY}'" \
+          go build -mod=readonly -o multistreamer-linux-amd64 \
+            -ldflags "-s -w -X 'github.com/sailoukik/MultiStreamer/internal/version.Version=${BUILD_VERSION}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.tokenURL=${MULTISTREAMER_TOKEN_URL}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.clientKey=${MULTISTREAMER_CLIENT_KEY}'" \
             .
-          sh scripts/check-linux-isa.sh vibez-linux-amd64
+          sh scripts/check-linux-isa.sh multistreamer-linux-amd64
 
       - name: Build (windows/amd64)
         env:
           BUILD_VERSION: ${{ needs.setup.outputs.version }}
-          VIBEZ_TOKEN_URL: ${{ vars.VIBEZ_TOKEN_URL }}
-          VIBEZ_CLIENT_KEY: ${{ secrets.VIBEZ_CLIENT_KEY }}
+          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
+          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
           # cgo: the native engine needs MinGW (a C++ CDM bridge and a Media Foundation sink).
           CGO_ENABLED: "1"
           CC: x86_64-w64-mingw32-gcc
@@ -143,22 +143,22 @@ jobs:
           GOOS: windows
           GOARCH: amd64
         run: |
-          go build -mod=readonly -o vibez-windows-amd64.exe \
-            -ldflags "-s -w -X 'github.com/simone-vibes/vibez/internal/version.Version=${BUILD_VERSION}' -X 'github.com/simone-vibes/vibez/internal/auth.tokenURL=${VIBEZ_TOKEN_URL}' -X 'github.com/simone-vibes/vibez/internal/auth.clientKey=${VIBEZ_CLIENT_KEY}'" \
+          go build -mod=readonly -o multistreamer-windows-amd64.exe \
+            -ldflags "-s -w -X 'github.com/sailoukik/MultiStreamer/internal/version.Version=${BUILD_VERSION}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.tokenURL=${MULTISTREAMER_TOKEN_URL}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.clientKey=${MULTISTREAMER_CLIENT_KEY}'" \
             .
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: vibez-${{ needs.setup.outputs.name_suffix }}-linux-amd64
-          path: vibez-linux-amd64
+          name: multistreamer-${{ needs.setup.outputs.name_suffix }}-linux-amd64
+          path: multistreamer-linux-amd64
           retention-days: 14
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: vibez-${{ needs.setup.outputs.name_suffix }}-windows-amd64
-          path: vibez-windows-amd64.exe
+          name: multistreamer-${{ needs.setup.outputs.name_suffix }}-windows-amd64
+          path: multistreamer-windows-amd64.exe
           retention-days: 14
 
   build-darwin:
@@ -179,11 +179,11 @@ jobs:
 
       - name: Check token broker configuration
         env:
-          VIBEZ_TOKEN_URL: ${{ vars.VIBEZ_TOKEN_URL }}
-          VIBEZ_CLIENT_KEY: ${{ secrets.VIBEZ_CLIENT_KEY }}
+          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
+          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
         run: |
-          [ -n "$VIBEZ_TOKEN_URL" ] || { echo "VIBEZ_TOKEN_URL repository variable is not set"; exit 1; }
-          [ -n "$VIBEZ_CLIENT_KEY" ] || { echo "VIBEZ_CLIENT_KEY secret is not set"; exit 1; }
+          [ -n "$MULTISTREAMER_TOKEN_URL" ] || { echo "MULTISTREAMER_TOKEN_URL repository variable is not set"; exit 1; }
+          [ -n "$MULTISTREAMER_CLIENT_KEY" ] || { echo "MULTISTREAMER_CLIENT_KEY secret is not set"; exit 1; }
 
       - name: Verify Go modules
         run: go mod verify
@@ -191,22 +191,22 @@ jobs:
       - name: Build (darwin/arm64)
         env:
           BUILD_VERSION: ${{ needs.setup.outputs.version }}
-          VIBEZ_TOKEN_URL: ${{ vars.VIBEZ_TOKEN_URL }}
-          VIBEZ_CLIENT_KEY: ${{ secrets.VIBEZ_CLIENT_KEY }}
+          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
+          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
           CGO_ENABLED: "1"
           GOOS: darwin
           GOARCH: arm64
           GOTOOLCHAIN: local
         run: |
-          go build -mod=readonly -o vibez-darwin-arm64 \
-            -ldflags "-s -w -X 'github.com/simone-vibes/vibez/internal/version.Version=${BUILD_VERSION}' -X 'github.com/simone-vibes/vibez/internal/auth.tokenURL=${VIBEZ_TOKEN_URL}' -X 'github.com/simone-vibes/vibez/internal/auth.clientKey=${VIBEZ_CLIENT_KEY}'" \
+          go build -mod=readonly -o multistreamer-darwin-arm64 \
+            -ldflags "-s -w -X 'github.com/sailoukik/MultiStreamer/internal/version.Version=${BUILD_VERSION}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.tokenURL=${MULTISTREAMER_TOKEN_URL}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.clientKey=${MULTISTREAMER_CLIENT_KEY}'" \
             .
 
       - name: Build (darwin/amd64)
         env:
           BUILD_VERSION: ${{ needs.setup.outputs.version }}
-          VIBEZ_TOKEN_URL: ${{ vars.VIBEZ_TOKEN_URL }}
-          VIBEZ_CLIENT_KEY: ${{ secrets.VIBEZ_CLIENT_KEY }}
+          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
+          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
           CGO_ENABLED: "1"
           GOOS: darwin
           GOARCH: amd64
@@ -217,22 +217,22 @@ jobs:
           CGO_LDFLAGS: "-arch x86_64"
           GOTOOLCHAIN: local
         run: |
-          go build -mod=readonly -o vibez-darwin-amd64 \
-            -ldflags "-s -w -X 'github.com/simone-vibes/vibez/internal/version.Version=${BUILD_VERSION}' -X 'github.com/simone-vibes/vibez/internal/auth.tokenURL=${VIBEZ_TOKEN_URL}' -X 'github.com/simone-vibes/vibez/internal/auth.clientKey=${VIBEZ_CLIENT_KEY}'" \
+          go build -mod=readonly -o multistreamer-darwin-amd64 \
+            -ldflags "-s -w -X 'github.com/sailoukik/MultiStreamer/internal/version.Version=${BUILD_VERSION}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.tokenURL=${MULTISTREAMER_TOKEN_URL}' -X 'github.com/sailoukik/MultiStreamer/internal/auth.clientKey=${MULTISTREAMER_CLIENT_KEY}'" \
             .
 
       - name: Upload Darwin AMD64 artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: vibez-${{ needs.setup.outputs.name_suffix }}-darwin-amd64
-          path: vibez-darwin-amd64
+          name: multistreamer-${{ needs.setup.outputs.name_suffix }}-darwin-amd64
+          path: multistreamer-darwin-amd64
           retention-days: 14
 
       - name: Upload Darwin ARM64 artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: vibez-${{ needs.setup.outputs.name_suffix }}-darwin-arm64
-          path: vibez-darwin-arm64
+          name: multistreamer-${{ needs.setup.outputs.name_suffix }}-darwin-arm64
+          path: multistreamer-darwin-arm64
           retention-days: 14
 
   notify:
@@ -257,10 +257,10 @@ jobs:
           BODY="🎵 **Dev builds ready** — [\`${BUILD_VERSION}\`](${RUN_URL})
 
           **Download:** Go to the [workflow run](${RUN_URL}) → Artifacts:
-          - \`vibez-${NAME_SUFFIX}-linux-amd64\`
-          - \`vibez-${NAME_SUFFIX}-darwin-amd64\`
-          - \`vibez-${NAME_SUFFIX}-darwin-arm64\` (for Apple Silicon Macs)
-          - \`vibez-${NAME_SUFFIX}-windows-amd64\` (native Windows)
+          - \`multistreamer-${NAME_SUFFIX}-linux-amd64\`
+          - \`multistreamer-${NAME_SUFFIX}-darwin-amd64\`
+          - \`multistreamer-${NAME_SUFFIX}-darwin-arm64\` (for Apple Silicon Macs)
+          - \`multistreamer-${NAME_SUFFIX}-windows-amd64\` (native Windows)
 
           <sub>Built from ${BUILD_SHA} • expires in 14 days</sub>"
           gh pr comment "$PR_NUM" --repo "$GH_REPO" --body "$BODY"

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // --- searchRow ---

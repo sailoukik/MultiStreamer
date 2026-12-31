@@ -7,11 +7,11 @@ package local
 #include "sink_windows.h"
 #include <stdlib.h>
 
-extern void vibezLocalWinOnEOS(uintptr_t userData, uint64_t gen);
-extern void vibezLocalWinOnError(uintptr_t userData, uint64_t gen, char* errMsg);
+extern void multistreamerLocalWinOnEOS(uintptr_t userData, uint64_t gen);
+extern void multistreamerLocalWinOnError(uintptr_t userData, uint64_t gen, char* errMsg);
 
-static inline vibez_localsink_t vibez_create_local_win_sink(uintptr_t userData) {
-    return vibez_localsink_create(userData, vibezLocalWinOnEOS, vibezLocalWinOnError);
+static inline multistreamer_localsink_t multistreamer_create_local_win_sink(uintptr_t userData) {
+    return multistreamer_localsink_create(userData, multistreamerLocalWinOnEOS, multistreamerLocalWinOnError);
 }
 */
 import "C"
@@ -24,12 +24,12 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 type nativeEngine struct {
 	mu         sync.Mutex
-	handle     C.vibez_localsink_t
+	handle     C.multistreamer_localsink_t
 	cgoH       cgo.Handle
 	player     *Player
 	gen        uint64
@@ -49,7 +49,7 @@ func openNativeEngine(p *Player) (engine, error) {
 	h := cgo.NewHandle(e)
 	e.cgoH = h
 
-	handle := C.vibez_create_local_win_sink(C.uintptr_t(h))
+	handle := C.multistreamer_create_local_win_sink(C.uintptr_t(h))
 	if handle == nil {
 		h.Delete()
 		return nil, errors.New("failed to create Windows local audio sink")
@@ -65,8 +65,8 @@ func engineFromHandle(userData C.uintptr_t) (e *nativeEngine) {
 	return e
 }
 
-//export vibezLocalWinOnEOS
-func vibezLocalWinOnEOS(userData C.uintptr_t, gen C.uint64_t) {
+//export multistreamerLocalWinOnEOS
+func multistreamerLocalWinOnEOS(userData C.uintptr_t, gen C.uint64_t) {
 	e := engineFromHandle(userData)
 	if e == nil {
 		return
@@ -91,8 +91,8 @@ func vibezLocalWinOnEOS(userData C.uintptr_t, gen C.uint64_t) {
 	go e.player.onEvent(snap)
 }
 
-//export vibezLocalWinOnError
-func vibezLocalWinOnError(userData C.uintptr_t, gen C.uint64_t, cErrMsg *C.char) {
+//export multistreamerLocalWinOnError
+func multistreamerLocalWinOnError(userData C.uintptr_t, gen C.uint64_t, cErrMsg *C.char) {
 	msg := provider.Clean(C.GoString(cErrMsg))
 	e := engineFromHandle(userData)
 	if e == nil {
@@ -168,7 +168,7 @@ func (e *nativeEngine) pollLoop() {
 				stopTicker()
 				continue
 			}
-			pos := float64(C.vibez_localsink_position(e.handle))
+			pos := float64(C.multistreamer_localsink_position(e.handle))
 			e.seq++
 			snap := snapshot{
 				Gen:      e.gen,
@@ -213,7 +213,7 @@ func (e *nativeEngine) call(method string, args ...any) (snapshot, error) {
 		defer C.free(unsafe.Pointer(cs))
 		var dur C.double
 		errBuf := make([]byte, 256)
-		rc := C.vibez_localsink_load(
+		rc := C.multistreamer_localsink_load(
 			e.handle,
 			cs,
 			C.uint64_t(gen),
@@ -235,60 +235,60 @@ func (e *nativeEngine) call(method string, args ...any) (snapshot, error) {
 		}
 		e.playing = autoplay
 		e.dur = float64(dur)
-		sampleFmt := C.GoString(C.vibez_localsink_sample_format(e.handle))
+		sampleFmt := C.GoString(C.multistreamer_localsink_sample_format(e.handle))
 		return snapshot{Gen: gen, Seq: e.seq, Playing: autoplay, Duration: e.dur, SampleFormat: sampleFmt}, nil
 
 	case "play":
-		C.vibez_localsink_play(e.handle)
+		C.multistreamer_localsink_play(e.handle)
 		e.playing = true
-		pos := float64(C.vibez_localsink_position(e.handle))
+		pos := float64(C.multistreamer_localsink_position(e.handle))
 		e.seq++
 		return snapshot{Gen: e.gen, Seq: e.seq, Playing: true, Position: pos, Duration: e.dur}, nil
 
 	case "pause":
-		C.vibez_localsink_pause(e.handle)
+		C.multistreamer_localsink_pause(e.handle)
 		e.playing = false
-		pos := float64(C.vibez_localsink_position(e.handle))
+		pos := float64(C.multistreamer_localsink_position(e.handle))
 		e.seq++
 		return snapshot{Gen: e.gen, Seq: e.seq, Playing: false, Position: pos, Duration: e.dur}, nil
 
 	case "stop":
-		C.vibez_localsink_stop(e.handle)
+		C.multistreamer_localsink_stop(e.handle)
 		e.playing = false
 		e.seq++
 		return snapshot{Gen: e.gen, Seq: e.seq, Playing: false, Position: 0, Duration: e.dur}, nil
 
 	case "seek":
 		sec := args[0].(float64)
-		C.vibez_localsink_seek(e.handle, C.double(sec))
+		C.multistreamer_localsink_seek(e.handle, C.double(sec))
 		e.seq++
 		return snapshot{Gen: e.gen, Seq: e.seq, Playing: e.playing, Position: sec, Duration: e.dur}, nil
 
 	case "setVolume":
 		vol := args[0].(float64)
-		C.vibez_localsink_set_volume(e.handle, C.double(vol))
-		pos := float64(C.vibez_localsink_position(e.handle))
+		C.multistreamer_localsink_set_volume(e.handle, C.double(vol))
+		pos := float64(C.multistreamer_localsink_position(e.handle))
 		e.seq++
 		return snapshot{Gen: e.gen, Seq: e.seq, Playing: e.playing, Position: pos, Duration: e.dur}, nil
 
 	case "setEqualizer":
 		rawBands := args[0].([]any)
 		if len(rawBands) == 0 {
-			C.vibez_localsink_set_eq(e.handle, nil, 0)
+			C.multistreamer_localsink_set_eq(e.handle, nil, 0)
 		} else {
 			cg := make([]C.double, len(rawBands))
 			for i, b := range rawBands {
 				m := b.(map[string]any)
 				cg[i] = C.double(m["gain"].(float64))
 			}
-			C.vibez_localsink_set_eq(e.handle, &cg[0], C.int(len(cg)))
+			C.multistreamer_localsink_set_eq(e.handle, &cg[0], C.int(len(cg)))
 		}
-		pos := float64(C.vibez_localsink_position(e.handle))
+		pos := float64(C.multistreamer_localsink_position(e.handle))
 		e.seq++
 		return snapshot{Gen: e.gen, Seq: e.seq, Playing: e.playing, Position: pos, Duration: e.dur}, nil
 
 	case "unload":
-		C.vibez_localsink_unload(e.handle)
+		C.multistreamer_localsink_unload(e.handle)
 		e.gen = 0
 		e.playing = false
 		e.dur = 0
@@ -309,7 +309,7 @@ func (e *nativeEngine) close() {
 	e.mu.Unlock()
 	if handle != nil {
 		close(e.done)
-		C.vibez_localsink_destroy(handle)
+		C.multistreamer_localsink_destroy(handle)
 		e.cgoH.Delete()
 	}
 }

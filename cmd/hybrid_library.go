@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/discovery"
-	"github.com/simone-vibes/vibez/internal/provider"
-	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
-	"github.com/simone-vibes/vibez/internal/provider/multi"
+	"github.com/sailoukik/MultiStreamer/internal/discovery"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	localProvider "github.com/sailoukik/MultiStreamer/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider/multi"
 )
 
 // libraryWait is how long startup waits for the first scan of the music folder.

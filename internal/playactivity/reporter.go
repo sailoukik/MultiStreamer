@@ -27,8 +27,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (
@@ -53,7 +53,7 @@ const (
 	eventPlayStart = 1
 )
 
-// End reasons, as MusicKit JS names them. Only the ones vibez can tell apart
+// End reasons, as MusicKit JS names them. Only the ones MultiStreamer can tell apart
 // are used: a skip cannot be told from picking another song, so a song cut
 // short by a new one is reported as a different item being selected rather
 // than as a skip, which Apple would read as a dislike.
@@ -398,8 +398,8 @@ func buildData(e event, dev, user, storefront string, now time.Time) map[string]
 		"private-enabled":                false,
 		"offline":                        false,
 		"internal-build":                 false,
-		"user-agent":                     "vibez",
-		"build-version":                  "vibez",
+		"user-agent":                     "multistreamer",
+		"build-version":                  "multistreamer",
 		"play-mode": map[string]any{
 			"repeat-play-mode":  repeatMode(e.repeat),
 			"shuffle-play-mode": shuffleMode(e.shuffle),
@@ -443,11 +443,11 @@ var libraryID = regexp.MustCompile(`^[ailp]\.[a-zA-Z0-9]+$`)
 // personalStation matches the IDs of personal stations, such as the user's own.
 var personalStation = regexp.MustCompile(`^st\.([0-9]+)$`)
 
-// containerType tells Apple what kind of container c is. IDs vibez makes up
-// itself, such as "vibez:favorites", mean nothing to Apple, so they are
+// containerType tells Apple what kind of container c is. IDs MultiStreamer makes up
+// itself, such as "multistreamer:favorites", mean nothing to Apple, so they are
 // reported as no container at all.
 func containerType(c provider.Container) int {
-	if c.ID == "" || strings.HasPrefix(c.ID, "vibez:") {
+	if c.ID == "" || strings.HasPrefix(c.ID, "multistreamer:") {
 		return containerUnknown
 	}
 	switch c.Kind {

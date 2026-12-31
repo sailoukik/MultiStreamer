@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/config"
 )
 
 const fakeJWT = "aaa.bbb.ccc" //nolint:gosec // G101: test value, not a real credential
@@ -21,7 +21,7 @@ func brokerServer(t *testing.T, key, token string, exp time.Time, hits *atomic.I
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
-		if r.Header.Get("X-Vibez-Client") != key {
+		if r.Header.Get("X-MultiStreamer-Client") != key {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}

@@ -29,9 +29,9 @@ typedef struct {
 	double b0, b1, b2, a1, a2;
 	double z1[2], z2[2];
 	int active;
-} vibez_biquad;
+} multistreamer_biquad;
 
-static void vibez_biquad_design(vibez_biquad *bq, double fs, double f0, double gainDb) {
+static void multistreamer_biquad_design(multistreamer_biquad *bq, double fs, double f0, double gainDb) {
 	if (!isfinite(fs) || !isfinite(f0) || !isfinite(gainDb) || fs <= 0.0 || f0 <= 0.0 || fabs(gainDb) < 0.01 || f0 >= fs * 0.45) {
 		bq->z1[0] = bq->z1[1] = 0.0;
 		bq->z2[0] = bq->z2[1] = 0.0;
@@ -51,7 +51,7 @@ static void vibez_biquad_design(vibez_biquad *bq, double fs, double f0, double g
 	bq->active = 1;
 }
 
-static double vibez_biquad_run(vibez_biquad *bq, double x, int ch) {
+static double multistreamer_biquad_run(multistreamer_biquad *bq, double x, int ch) {
 	if (!isfinite(x)) x = 0.0;
 	double y = bq->b0 * x + bq->z1[ch];
 	bq->z1[ch] = bq->b1 * x - bq->a1 * y + bq->z2[ch];
@@ -71,13 +71,13 @@ typedef struct {
 	AudioQueueBufferRef bufs[kNumBuffers];
 	UInt32 bufFrames;
 	pthread_mutex_t eqMu;
-	vibez_biquad eq[kEQBands];
+	multistreamer_biquad eq[kEQBands];
 	int done;
 	int playing;
 	uintptr_t goPlayer;
-} vibez_audio_state;
+} multistreamer_audio_state;
 
-static void vibez_set_eq_gains(vibez_audio_state *s, const double *gains, int count) {
+static void multistreamer_set_eq_gains(multistreamer_audio_state *s, const double *gains, int count) {
 	if (!s) return;
 	double fs = (isfinite(s->format.mSampleRate) && s->format.mSampleRate > 0) ? s->format.mSampleRate : 44100.0;
 	pthread_mutex_lock(&s->eqMu);
@@ -86,20 +86,20 @@ static void vibez_set_eq_gains(vibez_audio_state *s, const double *gains, int co
 		if (!isfinite(g)) g = 0.0;
 		if (g > 24.0) g = 24.0;
 		if (g < -24.0) g = -24.0;
-		vibez_biquad_design(&s->eq[i], fs, kEQBandHz[i], g);
+		multistreamer_biquad_design(&s->eq[i], fs, kEQBandHz[i], g);
 	}
 	pthread_mutex_unlock(&s->eqMu);
 }
 
 // This is called from C back into GO when the track ends
-extern void vibezOnEOS(uintptr_t handle);
+extern void multistreamerOnEOS(uintptr_t handle);
 
 // forward declaration
-static void vibez_audio_callback(void* ctx, AudioQueueRef queue, AudioQueueBufferRef buf);
+static void multistreamer_audio_callback(void* ctx, AudioQueueRef queue, AudioQueueBufferRef buf);
 
-// vibez_fill_buffer reads decoded PCM from ExtAudioFile into an AudioQueue buffer.
+// multistreamer_fill_buffer reads decoded PCM from ExtAudioFile into an AudioQueue buffer.
 // Returns 1 if EOS was reached, 0 otherwise.
-static int vibez_fill_buffer(vibez_audio_state *s, AudioQueueBufferRef buf) {
+static int multistreamer_fill_buffer(multistreamer_audio_state *s, AudioQueueBufferRef buf) {
 	if (!s || !buf || s->format.mBytesPerFrame == 0) return 1;
 	UInt32 numFrames = buf->mAudioDataBytesCapacity / s->format.mBytesPerFrame;
 	AudioBufferList abl;
@@ -125,7 +125,7 @@ static int vibez_fill_buffer(vibez_audio_state *s, AudioQueueBufferRef buf) {
 					double x = pcm[f * 2 + c];
 					if (!isfinite(x)) x = 0.0;
 					for (int b = 0; b < kEQBands; b++) {
-						if (s->eq[b].active) x = vibez_biquad_run(&s->eq[b], x, c);
+						if (s->eq[b].active) x = multistreamer_biquad_run(&s->eq[b], x, c);
 					}
 					if (!isfinite(x)) x = 0.0;
 					if (x > 1.0) x = 1.0;
@@ -139,24 +139,24 @@ static int vibez_fill_buffer(vibez_audio_state *s, AudioQueueBufferRef buf) {
 	return numFrames == 0;
 }
 
-static void vibez_audio_callback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef buf) {
-	vibez_audio_state *s = (vibez_audio_state*)ctx;
+static void multistreamer_audio_callback(void *ctx, AudioQueueRef queue, AudioQueueBufferRef buf) {
+	multistreamer_audio_state *s = (multistreamer_audio_state*)ctx;
 	if (__atomic_load_n(&s->done, __ATOMIC_ACQUIRE)) return;
-	if (vibez_fill_buffer(s, buf)) {
+	if (multistreamer_fill_buffer(s, buf)) {
 		__atomic_store_n(&s->done, 1, __ATOMIC_RELEASE);
 		__atomic_store_n(&s->playing, 0, __ATOMIC_RELEASE);
 		AudioQueueStop(queue, false);
-		vibezOnEOS((uintptr_t)s->goPlayer);
+		multistreamerOnEOS((uintptr_t)s->goPlayer);
 		return;
 	}
 	AudioQueueEnqueueBuffer(queue, buf, 0, NULL);
 }
 
-// vibez_open opens a local file path and sets up ExtAudioFile + AudioQueue
+// multistreamer_open opens a local file path and sets up ExtAudioFile + AudioQueue
 // Returning NULL on fail
-static vibez_audio_state* vibez_open(const char *uri){
+static multistreamer_audio_state* multistreamer_open(const char *uri){
 	if (!uri || uri[0] == '\0') return NULL;
-	vibez_audio_state *s = (vibez_audio_state*)calloc(1, sizeof(vibez_audio_state));
+	multistreamer_audio_state *s = (multistreamer_audio_state*)calloc(1, sizeof(multistreamer_audio_state));
 	if(!s) return NULL;
 	pthread_mutex_init(&s->eqMu, NULL);
 
@@ -217,7 +217,7 @@ static vibez_audio_state* vibez_open(const char *uri){
 		return NULL;
 	}
 
-	err = AudioQueueNewOutput(&s->format, vibez_audio_callback, s, NULL, NULL, 0, &s->queue);
+	err = AudioQueueNewOutput(&s->format, multistreamer_audio_callback, s, NULL, NULL, 0, &s->queue);
 	if(err != noErr){
 		ExtAudioFileDispose(s->file);
 		pthread_mutex_destroy(&s->eqMu);
@@ -238,11 +238,11 @@ static vibez_audio_state* vibez_open(const char *uri){
 	return s;
 }
 
-static void vibez_start(vibez_audio_state *s){
+static void multistreamer_start(multistreamer_audio_state *s){
 	if (!s || !s->queue) return;
 	// Pre filling preallocated buffers before starting.
 	for (int i = 0; i < kNumBuffers; i++) {
-		if (!s->bufs[i] || vibez_fill_buffer(s, s->bufs[i])) {
+		if (!s->bufs[i] || multistreamer_fill_buffer(s, s->bufs[i])) {
 			__atomic_store_n(&s->done, 1, __ATOMIC_RELEASE);
 			break;
 		}
@@ -252,37 +252,37 @@ static void vibez_start(vibez_audio_state *s){
 	AudioQueueStart(s->queue, NULL);
 }
 
-static void vibez_pause(vibez_audio_state *s){
+static void multistreamer_pause(multistreamer_audio_state *s){
 	if (!s || !s->queue) return;
 	__atomic_store_n(&s->playing, 0, __ATOMIC_RELEASE);
 	AudioQueuePause(s->queue);
 }
 
-static void vibez_resume(vibez_audio_state *s){
+static void multistreamer_resume(multistreamer_audio_state *s){
 	if (!s || !s->queue) return;
 	__atomic_store_n(&s->playing, 1, __ATOMIC_RELEASE);
 	AudioQueueStart(s->queue, NULL);
 }
 
-static void vibez_stop(vibez_audio_state *s){
+static void multistreamer_stop(multistreamer_audio_state *s){
 	if (!s || !s->queue) return;
 	__atomic_store_n(&s->playing, 0, __ATOMIC_RELEASE);
 	AudioQueueStop(s->queue, true);
 }
 
-static void vibez_set_volume(vibez_audio_state *s, float v){
+static void multistreamer_set_volume(multistreamer_audio_state *s, float v){
 	if (!s || !s->queue) return;
 	AudioQueueSetParameter(s->queue, kAudioQueueParam_Volume, v);
 }
 
-static SInt64 vibez_get_position(vibez_audio_state *s){
+static SInt64 multistreamer_get_position(multistreamer_audio_state *s){
 	if (!s || !s->file) return 0;
 	SInt64 frame = 0;
 	ExtAudioFileTell(s->file, &frame);
 	return frame;
 }
 
-static double vibez_get_playback_time(vibez_audio_state *s) {
+static double multistreamer_get_playback_time(multistreamer_audio_state *s) {
 	if (!s || !s->queue || s->format.mSampleRate <= 0) return -1.0;
 	AudioTimeStamp ts;
 	Boolean discontinuity;
@@ -293,13 +293,13 @@ static double vibez_get_playback_time(vibez_audio_state *s) {
 	return ts.mSampleTime / s->format.mSampleRate;
 }
 
-static void vibez_seek(vibez_audio_state *s, SInt64 frame){
+static void multistreamer_seek(multistreamer_audio_state *s, SInt64 frame){
 	if (!s || !s->queue) return;
 	AudioQueueStop(s->queue, true);
 	ExtAudioFileSeek(s->file, frame < 0 ? 0 : frame);
 	__atomic_store_n(&s->done, 0, __ATOMIC_RELEASE);
 	for (int i = 0; i < kNumBuffers; i++) {
-		if (!s->bufs[i] || vibez_fill_buffer(s, s->bufs[i])) {
+		if (!s->bufs[i] || multistreamer_fill_buffer(s, s->bufs[i])) {
 			__atomic_store_n(&s->done, 1, __ATOMIC_RELEASE);
 			break;
 		}
@@ -310,21 +310,21 @@ static void vibez_seek(vibez_audio_state *s, SInt64 frame){
 	}
 }
 
-static SInt64 vibez_get_duration(vibez_audio_state *s) {
+static SInt64 multistreamer_get_duration(multistreamer_audio_state *s) {
 	SInt64 frames = 0;
 	UInt32 size = sizeof(frames);
 	ExtAudioFileGetProperty(s->file, kExtAudioFileProperty_FileLengthFrames, &size, &frames);
 	return frames;
 }
 
-static double vibez_get_sample_rate(vibez_audio_state *s) {
+static double multistreamer_get_sample_rate(multistreamer_audio_state *s) {
 	AudioStreamBasicDescription fileFormat;
 	UInt32 size = sizeof(fileFormat);
 	ExtAudioFileGetProperty(s->file, kExtAudioFileProperty_FileDataFormat, &size, &fileFormat);
 		return fileFormat.mSampleRate;
 }
 
-static void vibez_destroy(vibez_audio_state *s){
+static void multistreamer_destroy(multistreamer_audio_state *s){
 	if(!s) return;
 	AudioQueueDispose(s->queue, true);
 	ExtAudioFileDispose(s->file);
@@ -344,22 +344,22 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/simone-vibes/vibez/internal/audioquality"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/audioquality"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // audioRef wraps a C audio state with an atomic reference count. It owns the
 // cgo handle stored in s->goPlayer, so the handle lives exactly as long as the
-// C state that can pass it back through vibezOnEOS.
+// C state that can pass it back through multistreamerOnEOS.
 type audioRef struct {
-	s      *C.vibez_audio_state
+	s      *C.multistreamer_audio_state
 	p      *Player
 	handle cgo.Handle
 	refs   int32
 }
 
-func newAudioRef(s *C.vibez_audio_state, p *Player) *audioRef {
+func newAudioRef(s *C.multistreamer_audio_state, p *Player) *audioRef {
 	r := &audioRef{s: s, p: p, refs: 1}
 	r.handle = cgo.NewHandle(r)
 	s.goPlayer = C.uintptr_t(r.handle)
@@ -380,11 +380,11 @@ func (r *audioRef) acquire() bool {
 }
 
 // release decrements the reference count and destroys the C object when it
-// reaches zero. The handle is deleted only after vibez_destroy has disposed of
+// reaches zero. The handle is deleted only after multistreamer_destroy has disposed of
 // the queue, so no callback can still be holding it.
 func (r *audioRef) release() {
 	if atomic.AddInt32(&r.refs, -1) == 0 {
-		C.vibez_destroy(r.s)
+		C.multistreamer_destroy(r.s)
 		r.handle.Delete()
 	}
 }
@@ -482,7 +482,7 @@ func (p *Player) pollState() {
 				p.cmdMu.Unlock()
 				continue
 			}
-			secs := float64(C.vibez_get_playback_time(ref.s))
+			secs := float64(C.multistreamer_get_playback_time(ref.s))
 			ref.release()
 			p.cmdMu.Unlock()
 			if secs < 0 || math.IsNaN(secs) || math.IsInf(secs, 0) || secs > float64(math.MaxInt64/int64(time.Second)) {
@@ -521,8 +521,8 @@ func (p *Player) eosLoop() {
 	}
 }
 
-//export vibezOnEOS
-func vibezOnEOS(h C.uintptr_t) {
+//export multistreamerOnEOS
+func multistreamerOnEOS(h C.uintptr_t) {
 	r := cgo.Handle(uintptr(h)).Value().(*audioRef)
 	p := r.p
 	// A state that has already been swapped out can still reach its end
@@ -577,7 +577,7 @@ func (p *Player) playTrackLocked(t provider.Track) {
 	cs := C.CString(cleanPath)
 	defer C.free(unsafe.Pointer(cs))
 
-	raw := C.vibez_open(cs)
+	raw := C.multistreamer_open(cs)
 	if raw == nil {
 		p.mu.Lock()
 		p.state.Error = fmt.Sprintf("failed to open: %s", provider.Clean(cleanPath))
@@ -587,12 +587,12 @@ func (p *Player) playTrackLocked(t provider.Track) {
 		return
 	}
 
-	sampleRate := float64(C.vibez_get_sample_rate(raw))
+	sampleRate := float64(C.multistreamer_get_sample_rate(raw))
 	if math.IsNaN(sampleRate) || math.IsInf(sampleRate, 0) || sampleRate <= 0 || sampleRate > 768000 {
 		sampleRate = 44100.0
 	}
 
-	frames := int64(C.vibez_get_duration(raw))
+	frames := int64(C.multistreamer_get_duration(raw))
 	var duration time.Duration
 	if frames > 0 {
 		sec := float64(frames) / sampleRate
@@ -635,9 +635,9 @@ func (p *Player) playTrackLocked(t provider.Track) {
 		for i, g := range eqGains {
 			cg[i] = C.double(g)
 		}
-		C.vibez_set_eq_gains(raw, &cg[0], C.int(len(cg)))
+		C.multistreamer_set_eq_gains(raw, &cg[0], C.int(len(cg)))
 	}
-	C.vibez_start(raw)
+	C.multistreamer_start(raw)
 	ref.release()
 	p.broadcast(s)
 }
@@ -661,7 +661,7 @@ func (p *Player) Play() error {
 	s := p.state
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
-		C.vibez_resume(ref.s)
+		C.multistreamer_resume(ref.s)
 		ref.release()
 	}
 	p.broadcast(s)
@@ -677,7 +677,7 @@ func (p *Player) Pause() error {
 	s := p.state
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
-		C.vibez_pause(ref.s)
+		C.multistreamer_pause(ref.s)
 		ref.release()
 	}
 	p.broadcast(s)
@@ -693,7 +693,7 @@ func (p *Player) Stop() error {
 	s := p.state
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
-		C.vibez_stop(ref.s)
+		C.multistreamer_stop(ref.s)
 		ref.release()
 	}
 	p.broadcast(s)
@@ -788,7 +788,7 @@ func (p *Player) seekLocked(pos time.Duration) {
 	s := p.state
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
-		C.vibez_seek(ref.s, frames)
+		C.multistreamer_seek(ref.s, frames)
 		ref.release()
 	}
 	p.broadcast(s)
@@ -807,7 +807,7 @@ func (p *Player) SetVolume(v float64) error {
 	s := p.state
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
-		C.vibez_set_volume(ref.s, C.float(v))
+		C.multistreamer_set_volume(ref.s, C.float(v))
 		ref.release()
 	}
 	p.broadcast(s)
@@ -924,13 +924,13 @@ func (p *Player) SetEqualizer(bands []player.EQBand) error {
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
 		if len(gains) == 0 {
-			C.vibez_set_eq_gains(ref.s, nil, 0)
+			C.multistreamer_set_eq_gains(ref.s, nil, 0)
 		} else {
 			cg := make([]C.double, len(gains))
 			for i, g := range gains {
 				cg[i] = C.double(g)
 			}
-			C.vibez_set_eq_gains(ref.s, &cg[0], C.int(len(cg)))
+			C.multistreamer_set_eq_gains(ref.s, &cg[0], C.int(len(cg)))
 		}
 		ref.release()
 	}
@@ -1014,7 +1014,7 @@ func (p *Player) GetState() (*player.State, error) {
 	ref := p.audio
 	p.mu.Unlock()
 	if ref != nil && ref.acquire() {
-		secs := float64(C.vibez_get_playback_time(ref.s))
+		secs := float64(C.multistreamer_get_playback_time(ref.s))
 		ref.release()
 		if secs >= 0 && !math.IsNaN(secs) && !math.IsInf(secs, 0) && secs <= float64(math.MaxInt64/int64(time.Second)) {
 			p.mu.Lock()

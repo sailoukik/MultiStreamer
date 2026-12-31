@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // fakeEngine stands in for the native Windows Media Foundation engine. It

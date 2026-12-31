@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 func track(title, artist string) *provider.Track {
@@ -301,7 +301,7 @@ func newFakeMPRIS(t *testing.T, opts ...fakeOption) (*fakeMPRIS, bool) {
 	}
 
 	// Request a unique bus name.
-	busName := "org.mpris.MediaPlayer2.vibeztest"
+	busName := "org.mpris.MediaPlayer2.multistreamertest"
 	if _, err := conn.RequestName(busName, dbus.NameFlagAllowReplacement|dbus.NameFlagReplaceExisting); err != nil {
 		_ = conn.Close()
 		return nil, false
@@ -730,7 +730,7 @@ func TestNewServer_Success(t *testing.T) {
 	ctrl := &mockController{}
 	srv, err := NewServer(ctrl)
 	if err != nil {
-		// The service name "org.mpris.MediaPlayer2.vibez" might already be taken in CI.
+		// The service name "org.mpris.MediaPlayer2.multistreamer" might already be taken in CI.
 		// Accept that as a non-fatal skip.
 		t.Skipf("NewServer failed (name may be taken): %v", err)
 	}
@@ -1200,7 +1200,7 @@ func TestMPRISPlayer_ReadState_PrefersSingleGetAllRPC(t *testing.T) {
 	}
 	defer conn.Close() //nolint:errcheck
 
-	busName := "com.vibez.test.getall"
+	busName := "com.multistreamer.test.getall"
 	if _, err := conn.RequestName(busName, dbus.NameFlagAllowReplacement|dbus.NameFlagReplaceExisting); err != nil {
 		t.Skip("cannot request test D-Bus name:", err)
 	}

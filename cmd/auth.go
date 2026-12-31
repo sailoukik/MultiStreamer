@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/auth"
-	"github.com/simone-vibes/vibez/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/auth"
+	"github.com/sailoukik/MultiStreamer/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -62,7 +62,7 @@ var authStatusCmd = &cobra.Command{
 		status, sf := auth.CheckTokens(devTok, usrTok)
 		switch status {
 		case auth.UserTokenRejected:
-			fmt.Println("Not authenticated (session expired or revoked — run 'vibez auth login').")
+			fmt.Println("Not authenticated (session expired or revoked — run 'multistreamer auth login').")
 			return nil
 		case auth.DeveloperTokenRejected:
 			fmt.Println(auth.DeveloperTokenHelp)

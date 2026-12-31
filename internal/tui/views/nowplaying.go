@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 
 	"charm.land/lipgloss/v2"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
 )
 
 // RenderGlowTitle renders each rune with a colour based on how far the

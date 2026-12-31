@@ -56,7 +56,7 @@ func TestVerifyChecksum_Valid(t *testing.T) {
 	data := []byte("fake tarball content")
 	sum := sha256.Sum256(data)
 	hashHex := hex.EncodeToString(sum[:])
-	assetName := "vibez_linux_amd64.tar.gz"
+	assetName := "multistreamer_linux_amd64.tar.gz"
 
 	checksumBody := hashHex + "  " + assetName + "\n"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +76,7 @@ func TestVerifyChecksum_Valid(t *testing.T) {
 
 func TestVerifyChecksum_Mismatch(t *testing.T) {
 	data := []byte("tampered content")
-	assetName := "vibez_linux_amd64.tar.gz"
+	assetName := "multistreamer_linux_amd64.tar.gz"
 
 	checksumBody := "0000000000000000000000000000000000000000000000000000000000000000  " + assetName + "\n"
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -97,8 +97,8 @@ func TestVerifyChecksum_Mismatch(t *testing.T) {
 // ── extractBinary ─────────────────────────────────────────────────────────────
 
 func TestExtractBinary_Found(t *testing.T) {
-	binaryContent := []byte("#!/bin/sh\necho vibez")
-	tarPath := filepath.Join(t.TempDir(), "vibez_linux_amd64.tar.gz")
+	binaryContent := []byte("#!/bin/sh\necho multistreamer")
+	tarPath := filepath.Join(t.TempDir(), "multistreamer_linux_amd64.tar.gz")
 
 	f, err := os.Create(tarPath) //nolint:gosec // tarPath is a path inside t.TempDir()
 	if err != nil {
@@ -107,7 +107,7 @@ func TestExtractBinary_Found(t *testing.T) {
 	gw := gzip.NewWriter(f)
 	tw := tar.NewWriter(gw)
 	if err := tw.WriteHeader(&tar.Header{
-		Name:     "vibez",
+		Name:     "multistreamer",
 		Typeflag: tar.TypeReg,
 		Size:     int64(len(binaryContent)),
 		Mode:     0o755,
@@ -127,8 +127,8 @@ func TestExtractBinary_Found(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	dst := filepath.Join(t.TempDir(), "vibez")
-	if err := extractBinary(tarPath, "vibez", dst); err != nil {
+	dst := filepath.Join(t.TempDir(), "multistreamer")
+	if err := extractBinary(tarPath, "multistreamer", dst); err != nil {
 		t.Fatalf("extractBinary failed: %v", err)
 	}
 	got, err := os.ReadFile(dst) //nolint:gosec // dst is a path inside t.TempDir()
@@ -159,35 +159,35 @@ func TestExtractBinary_NotFound(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	dst := filepath.Join(t.TempDir(), "vibez")
-	if err := extractBinary(tarPath, "vibez", dst); err == nil {
+	dst := filepath.Join(t.TempDir(), "multistreamer")
+	if err := extractBinary(tarPath, "multistreamer", dst); err == nil {
 		t.Error("extractBinary should error when binary not in archive")
 	}
 }
 
 func TestExtractBinary_ZipFound(t *testing.T) {
-	zipPath := filepath.Join(t.TempDir(), "vibez_windows_amd64.zip")
-	if err := os.WriteFile(zipPath, zipOf(t, "vibez.exe", []byte("MZ vibez")), 0o600); err != nil {
+	zipPath := filepath.Join(t.TempDir(), "multistreamer_windows_amd64.zip")
+	if err := os.WriteFile(zipPath, zipOf(t, "multistreamer.exe", []byte("MZ multistreamer")), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	dst := filepath.Join(t.TempDir(), "vibez.exe")
-	if err := extractBinary(zipPath, "vibez.exe", dst); err != nil {
+	dst := filepath.Join(t.TempDir(), "multistreamer.exe")
+	if err := extractBinary(zipPath, "multistreamer.exe", dst); err != nil {
 		t.Fatalf("extractBinary failed: %v", err)
 	}
-	if got := readFile(t, dst); got != "MZ vibez" {
-		t.Errorf("extracted content = %q, want %q", got, "MZ vibez")
+	if got := readFile(t, dst); got != "MZ multistreamer" {
+		t.Errorf("extracted content = %q, want %q", got, "MZ multistreamer")
 	}
 }
 
 func TestExtractBinary_ZipNotFound(t *testing.T) {
-	zipPath := filepath.Join(t.TempDir(), "vibez_windows_amd64.zip")
-	if err := os.WriteFile(zipPath, zipOf(t, "vibez", []byte("not the Windows binary")), 0o600); err != nil {
+	zipPath := filepath.Join(t.TempDir(), "multistreamer_windows_amd64.zip")
+	if err := os.WriteFile(zipPath, zipOf(t, "multistreamer", []byte("not the Windows binary")), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	dst := filepath.Join(t.TempDir(), "vibez.exe")
-	if err := extractBinary(zipPath, "vibez.exe", dst); err == nil {
+	dst := filepath.Join(t.TempDir(), "multistreamer.exe")
+	if err := extractBinary(zipPath, "multistreamer.exe", dst); err == nil {
 		t.Error("extractBinary should error when binary not in archive")
 	}
 }
@@ -198,7 +198,7 @@ func TestExtractBinary_ZipOverLimitIsRefused(t *testing.T) {
 	var buf bytes.Buffer
 	zw := zip.NewWriter(&buf)
 	w, err := zw.CreateRaw(&zip.FileHeader{
-		Name:               "vibez.exe",
+		Name:               "multistreamer.exe",
 		Method:             zip.Store,
 		CompressedSize64:   1,
 		UncompressedSize64: maxBinarySize + 1,
@@ -212,13 +212,13 @@ func TestExtractBinary_ZipOverLimitIsRefused(t *testing.T) {
 	if err := zw.Close(); err != nil {
 		t.Fatal(err)
 	}
-	zipPath := filepath.Join(t.TempDir(), "vibez_windows_amd64.zip")
+	zipPath := filepath.Join(t.TempDir(), "multistreamer_windows_amd64.zip")
 	if err := os.WriteFile(zipPath, buf.Bytes(), 0o600); err != nil {
 		t.Fatal(err)
 	}
 
-	dst := filepath.Join(t.TempDir(), "vibez.exe")
-	if err := extractBinary(zipPath, "vibez.exe", dst); err == nil {
+	dst := filepath.Join(t.TempDir(), "multistreamer.exe")
+	if err := extractBinary(zipPath, "multistreamer.exe", dst); err == nil {
 		t.Error("extractBinary should refuse an entry larger than maxBinarySize")
 	}
 	if _, err := os.Stat(dst); err == nil {
@@ -234,9 +234,9 @@ func TestReleaseAsset(t *testing.T) {
 	cases := []struct {
 		goos, goarch, archive, binary string
 	}{
-		{"linux", "amd64", "vibez_linux_amd64.tar.gz", "vibez"},
-		{"darwin", "arm64", "vibez_darwin_arm64.tar.gz", "vibez"},
-		{"windows", "amd64", "vibez_windows_amd64.zip", "vibez.exe"},
+		{"linux", "amd64", "multistreamer_linux_amd64.tar.gz", "multistreamer"},
+		{"darwin", "arm64", "multistreamer_darwin_arm64.tar.gz", "multistreamer"},
+		{"windows", "amd64", "multistreamer_windows_amd64.zip", "multistreamer.exe"},
 	}
 	for _, tc := range cases {
 		archive, binary := releaseAsset(tc.goos, tc.goarch)
@@ -308,7 +308,7 @@ func zipOf(t *testing.T, name string, content []byte) []byte {
 	for _, f := range []struct {
 		name    string
 		content []byte
-	}{{"README.md", []byte("# vibez\n")}, {name, content}} {
+	}{{"README.md", []byte("# multistreamer\n")}, {name, content}} {
 		w, err := zw.Create(f.name)
 		if err != nil {
 			t.Fatal(err)
@@ -620,7 +620,7 @@ func TestUpdate_FailedInstallKeepsTheOldBinary(t *testing.T) {
 // it, as installBinary hands them to replaceRunningExe.
 func stageReplacement(t *testing.T) (exe, staged string) {
 	t.Helper()
-	exe = filepath.Join(t.TempDir(), "vibez.exe")
+	exe = filepath.Join(t.TempDir(), "multistreamer.exe")
 	staged = exe + ".new"
 	if err := os.WriteFile(exe, []byte("old binary"), 0o755); err != nil { //nolint:gosec // executable permissions required
 		t.Fatal(err)
@@ -640,8 +640,8 @@ func TestReplaceRunningExe_Installs(t *testing.T) {
 	if content := readFile(t, exe); content != "new binary" {
 		t.Errorf("installed content = %q, want %q", content, "new binary")
 	}
-	if names := dirNames(t, filepath.Dir(exe)); !slices.Equal(names, []string{"vibez.exe"}) {
-		t.Errorf("files beside the binary = %v, want only vibez.exe", names)
+	if names := dirNames(t, filepath.Dir(exe)); !slices.Equal(names, []string{"multistreamer.exe"}) {
+		t.Errorf("files beside the binary = %v, want only multistreamer.exe", names)
 	}
 }
 
@@ -656,7 +656,7 @@ func TestReplaceRunningExe_RestoresTheOldBinary(t *testing.T) {
 	if content := readFile(t, exe); content != "old binary" {
 		t.Errorf("binary after a failed install = %q, want the old one", content)
 	}
-	if names := dirNames(t, filepath.Dir(exe)); !slices.Equal(names, []string{"vibez.exe", "vibez.exe.new"}) {
+	if names := dirNames(t, filepath.Dir(exe)); !slices.Equal(names, []string{"multistreamer.exe", "multistreamer.exe.new"}) {
 		t.Errorf("files = %v, want the binary and the staged update only", names)
 	}
 }
@@ -673,7 +673,7 @@ func TestReplaceRunningExe_ReportsWhereTheOldBinaryIs(t *testing.T) {
 	}
 	var aside string
 	for _, name := range dirNames(t, filepath.Dir(exe)) {
-		if isAsideName("vibez.exe", name) {
+		if isAsideName("multistreamer.exe", name) {
 			aside = filepath.Join(filepath.Dir(exe), name)
 		}
 	}
@@ -692,13 +692,13 @@ func TestReplaceRunningExe_ReportsWhereTheOldBinaryIs(t *testing.T) {
 // the binary survive.
 func TestRemoveAside_TakesOnlyWhatWasMovedAside(t *testing.T) {
 	dir := t.TempDir()
-	exe := filepath.Join(dir, "vibez.exe")
+	exe := filepath.Join(dir, "multistreamer.exe")
 	keep := []string{ // in the order ReadDir lists them
-		"other.exe" + asideInfix + strings.Repeat("0", 2*asideIDBytes),
-		"vibez.exe",
-		"vibez.exe.new",
-		"vibez.exe" + asideInfix + "0123",
-		"vibez.exe.old-backup",
+		"another.exe" + asideInfix + strings.Repeat("0", 2*asideIDBytes),
+		"multistreamer.exe",
+		"multistreamer.exe.new",
+		"multistreamer.exe" + asideInfix + "0123",
+		"multistreamer.exe.old-backup",
 	}
 	sweep := []string{filepath.Base(asideName(exe)), filepath.Base(asideName(exe))}
 	for _, name := range slices.Concat(keep, sweep) {
@@ -715,7 +715,7 @@ func TestRemoveAside_TakesOnlyWhatWasMovedAside(t *testing.T) {
 
 // updaterHelperEnv makes a copy of this test binary sit in
 // TestInstallBinary_ReplacesARunningBinary until its stdin closes.
-const updaterHelperEnv = "VIBEZ_TEST_UPDATER_HELPER"
+const updaterHelperEnv = "MULTISTREAMER_TEST_UPDATER_HELPER"
 
 // Every self-update replaces the binary that is running, which Windows only
 // allows by moving it aside. This installs over a copy of the test binary while
@@ -853,7 +853,6 @@ func TestCheckAPIURL(t *testing.T) {
 	}
 	bad := []string{
 		"http://api.github.com/repos/sailoukik/MultiStreamer/releases/latest",
-		"https://api.github.com/repos/simonepelosi/vibez/releases/latest",
 		"https://api.github.com/repos/attacker/MultiStreamer/releases/latest",
 		"https://api.github.com:8443/repos/sailoukik/MultiStreamer/releases/latest",
 		"https://user@api.github.com/repos/sailoukik/MultiStreamer/releases/latest",
@@ -879,18 +878,17 @@ func TestCheckAPIURL(t *testing.T) {
 
 func TestCheckAssetURL(t *testing.T) {
 	good := []string{
-		"https://github.com/sailoukik/MultiStreamer/releases/download/v1.2.0/vibez_linux_amd64.tar.gz",
+		"https://github.com/sailoukik/MultiStreamer/releases/download/v1.2.0/multistreamer_linux_amd64.tar.gz",
 		"https://objects.githubusercontent.com/github-production-release-asset/abc",
 		"https://release-assets.githubusercontent.com/x",
 	}
 	bad := []string{
 		"http://github.com/sailoukik/MultiStreamer/releases/download/v1/x.tar.gz",
-		"https://github.com/simonepelosi/vibez/releases/download/v1/x.tar.gz",
 		"https://github.com/attacker/MultiStreamer/releases/download/v1/x.tar.gz",
 		"https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/x",
 		"https://user@github.com/sailoukik/MultiStreamer/releases/download/v1/x.tar.gz",
 		"https://github.com:8443/sailoukik/MultiStreamer/releases/download/v1/x.tar.gz",
-		"https://evil.example/vibez.tar.gz",
+		"https://evil.example/multistreamer.tar.gz",
 		"https://github.com.evil.example/x",
 		"https://githubusercontent.com.evil.example/x",
 		"https://evilgithubusercontent.com/x",

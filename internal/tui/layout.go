@@ -10,11 +10,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/tui/art"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
-	"github.com/simone-vibes/vibez/internal/tui/views"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/tui/art"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/tui/views"
 )
 
 type topHitKind uint8
@@ -311,7 +311,7 @@ func (m *Model) borderEdges(slot *cardEdgeEntry, st lipgloss.Style) (string, str
 
 // renderModernLayout composes the responsive multi-card TUI layout:
 //
-//	Row 0:      ʕ•ᴥ•ʔ vibez ♪  ● Home  l Library  q Queue ...   AAC 256 · ♪ 72%
+//	Row 0:      ʕ•ᴥ•ʔ MultiStreamer ♪  ● Home  l Library  q Queue ...   AAC 256 · ♪ 72%
 //	Hero Card:  ╭─ Now Playing · ♪ playing ────────────────────────────────────╮
 //	            │ Cover (optional, left) │ Artist — Title / ╱╲ wave / Controls │
 //	            ╰──────────────────────────────────────────────────────────────╯
@@ -815,9 +815,9 @@ func (m *Model) buildTopBar(w int) (string, []topHitZone) {
 	}
 
 	bear := padRight(views.BearExpr(m.glowStep, m.playerState.Playing), 5)
-	brandText := "vibez ♪"
+	brandText := "MultiStreamer ♪"
 	if w < 52 {
-		brandText = "vibez"
+		brandText = "MultiStreamer"
 	}
 	brand := bear + " " + views.RenderGlowTitle(brandText, m.glowStep)
 
@@ -1674,7 +1674,7 @@ func (m *Model) buildHeroTextContent(contentW, h, screenX0 int) ([]string, heroH
 			lines[mid] = centerStr(muted.Render("silence is not a vibe"), contentW)
 		}
 		if h >= 5 {
-			lines[min(h-1, mid+2)] = centerStr(muted.Render("made with ❤️ by simonepelosi · press ? for about"), contentW)
+			lines[min(h-1, mid+2)] = centerStr(muted.Render("made with ❤️ by Sai Loukik · press ? for about"), contentW)
 		}
 		if m.errMsg != "" {
 			lines[max(0, mid-2)] = m.statusLine(contentW)

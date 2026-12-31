@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // collectLogs reads log entries from ch until it has want of them or the read

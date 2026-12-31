@@ -20,12 +20,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/player/browserless/license"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/apple"
-	"github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/license"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/apple"
+	"github.com/sailoukik/MultiStreamer/internal/provider/local"
 )
 
 func TestPlayerQueueIndexAdjustments(t *testing.T) {
@@ -1013,7 +1013,7 @@ func writeTestFLAC(t *testing.T, path string, d time.Duration, comments map[stri
 	buf.Write(si[:])
 
 	var vc bytes.Buffer
-	vendor := "vibez-test"
+	vendor := "multistreamer-test"
 	_ = binary.Write(&vc, binary.LittleEndian, uint32(len(vendor))) //nolint:gosec
 	vc.WriteString(vendor)
 	_ = binary.Write(&vc, binary.LittleEndian, uint32(len(comments))) //nolint:gosec

@@ -142,7 +142,7 @@ func TestPrepareCLIInvocation_HermeticPerAgent(t *testing.T) {
 		for _, want := range []string{
 			"-s", "--no-custom-instructions", "--disable-builtin-mcps", "--disallow-temp-dir",
 			"--no-ask-user", "--no-auto-update",
-			"--available-tools=__vibez_none__", "--deny-tool=shell", "--model", "gpt-4.1",
+			"--available-tools=__multistreamer_none__", "--deny-tool=shell", "--model", "gpt-4.1",
 		} {
 			if !slices.Contains(args, want) {
 				t.Errorf("copilot args %v missing %q", args, want)
@@ -227,7 +227,7 @@ func TestPrepareCLIInvocation_HermeticPerAgent(t *testing.T) {
 	t.Run("scrubbedCLIEnv strips agent bypass and config-override variables", func(t *testing.T) {
 		for _, k := range []string{
 			"APPLE_USER_TOKEN",
-			"VIBEZ_TOKEN_URL",
+			"MULTISTREAMER_TOKEN_URL",
 			"COPILOT_ALLOW_ALL",
 			"COPILOT_ASSISTED_APPROVAL",
 			"COPILOT_CUSTOM_INSTRUCTIONS_DIRS",
@@ -379,7 +379,7 @@ EOF
 func TestScrubbedCLIEnv_StripsSecretsAndAppliesOverrides(t *testing.T) {
 	t.Setenv("APPLE_DEVELOPER_TOKEN", "secret-dev-token")
 	t.Setenv("APPLE_USER_TOKEN", "secret-user-token")
-	t.Setenv("VIBEZ_CLIENT_KEY", "secret-client-key")
+	t.Setenv("MULTISTREAMER_CLIENT_KEY", "secret-client-key")
 	t.Setenv("LASTFM_API_SECRET", "secret-lastfm")
 	t.Setenv("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "0")
 
@@ -388,7 +388,7 @@ func TestScrubbedCLIEnv_StripsSecretsAndAppliesOverrides(t *testing.T) {
 	for _, kv := range env {
 		upper := strings.ToUpper(kv)
 		if strings.HasPrefix(upper, "APPLE_") ||
-			strings.HasPrefix(upper, "VIBEZ_") ||
+			strings.HasPrefix(upper, "MULTISTREAMER_") ||
 			strings.HasPrefix(upper, "LASTFM_") {
 			t.Errorf("scrubbedCLIEnv leaked secret variable: %q", kv)
 		}
@@ -405,8 +405,8 @@ func TestScrubbedCLIEnv_StripsSecretsAndAppliesOverrides(t *testing.T) {
 }
 
 func TestCLIPlanner_LiveOMP(t *testing.T) {
-	if os.Getenv("VIBEZ_LIVE_OMP_TEST") != "1" {
-		t.Skip("set VIBEZ_LIVE_OMP_TEST=1 to run live omp smoke test")
+	if os.Getenv("MULTISTREAMER_LIVE_OMP_TEST") != "1" {
+		t.Skip("set MULTISTREAMER_LIVE_OMP_TEST=1 to run live omp smoke test")
 	}
 	planner := DetectPlanner(context.Background(), DetectOptions{Backend: "omp"})
 	if !strings.HasPrefix(planner.Name(), "omp") {

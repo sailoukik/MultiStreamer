@@ -8,10 +8,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player"
 )
 
-// DefaultClientID is the registered Discord Application ID for vibez.
+// DefaultClientID is the registered Discord Application ID for MultiStreamer.
 const DefaultClientID = "1553056382482129088"
 
 // reconnectCooldown is the time to wait before retrying to connect after a failure.

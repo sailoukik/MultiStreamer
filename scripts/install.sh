@@ -1,18 +1,18 @@
 #!/usr/bin/env sh
-# vibez installer — https://github.com/sailoukik/MultiStreamer
+# MultiStreamer installer — https://github.com/sailoukik/MultiStreamer
 #
 # Usage (review before running!):
 #   curl --proto '=https' --tlsv1.2 -sSf \
 #     https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.sh | sh
 #
 # Override the install directory:
-#   VIBEZ_INSTALL_DIR=/usr/local/bin curl ... | sh
+#   MULTISTREAMER_INSTALL_DIR=/usr/local/bin curl ... | sh
 
 set -eu
 
 REPO="sailoukik/MultiStreamer"
-BIN="vibez"
-INSTALL_DIR="${VIBEZ_INSTALL_DIR:-${HOME}/.local/bin}"
+BIN="multistreamer"
+INSTALL_DIR="${MULTISTREAMER_INSTALL_DIR:-${HOME}/.local/bin}"
 
 # ── colours ───────────────────────────────────────────────────────────────────
 
@@ -71,7 +71,7 @@ fetch() {
 # ── header ────────────────────────────────────────────────────────────────────
 
 printf '\n'
-printf '%s    ♪  vibez installer%s\n' "${BOLD}${PURPLE}" "${RESET}"
+printf '%s    ♪  multistreamer installer%s\n' "${BOLD}${PURPLE}" "${RESET}"
 printf '%s    ────────────────────────────────────────%s\n' "${DIM}" "${RESET}"
 printf '\n'
 info "https://github.com/${REPO}"
@@ -101,7 +101,7 @@ case "${OS}" in
         PLATFORM="macOS ${ARCH_RAW}"
         ;;
     *)
-        die "vibez supports Linux and macOS (got: ${OS})"
+        die "multistreamer supports Linux and macOS (got: ${OS})"
         ;;
 esac
 
@@ -130,14 +130,14 @@ success "Latest: ${VERSION}"
 
 CURRENT_VERSION=""
 if [ -x "${INSTALL_DIR}/${BIN}" ]; then
-    # "vibez version" prints "vibez <tag>", e.g. "vibez v0.1.0"
+    # "multistreamer version" prints "multistreamer <tag>", e.g. "multistreamer v0.1.0"
     CURRENT_VERSION="$("${INSTALL_DIR}/${BIN}" version 2>/dev/null | awk '{print $2}' || printf '')"
 fi
 
 if [ -n "${CURRENT_VERSION}" ]; then
     if [ "${CURRENT_VERSION}" = "${VERSION}" ]; then
         printf '\n'
-        printf '%s    ✓  vibez %s is already up to date.%s\n\n' \
+        printf '%s    ✓  multistreamer %s is already up to date.%s\n\n' \
             "${BOLD}${GREEN}" "${VERSION}" "${RESET}"
         exit 0
     fi
@@ -190,7 +190,7 @@ else
     success "Checksum OK"
 fi
 
-if [ "${VIBEZ_VERIFY_ATTESTATION:-0}" = "1" ]; then
+if [ "${MULTISTREAMER_VERIFY_ATTESTATION:-0}" = "1" ]; then
     need_cmd gh
     step "Verifying GitHub build provenance attestation…"
     gh attestation verify "${TMP}/${ARCHIVE}" --repo "${REPO}" \
@@ -214,7 +214,7 @@ success "${INSTALL_DIR}/${BIN}"
 if [ "${OS}" = "linux" ]; then
     step "Installing desktop integration…"
 
-    APP_ID="io.github.simonepelosi.vibez"
+    APP_ID="io.github.sailoukik.MultiStreamer"
     DESKTOP_SRC="${TMP}/flatpak/${APP_ID}.desktop"
     ICON_SRC="${TMP}/assets/logo.png"
 
@@ -276,7 +276,7 @@ case ":${PATH}:" in
         # Append only if the line is not already present.
         if ! grep -qF "${EXPORT_LINE}" "${PROFILE}" 2>/dev/null; then
             mkdir -p "$(dirname "${PROFILE}")"
-            printf '\n# Added by vibez installer\n%s\n' "${EXPORT_LINE}" >> "${PROFILE}"
+            printf '\n# Added by multistreamer installer\n%s\n' "${EXPORT_LINE}" >> "${PROFILE}"
             info "Added to ${PROFILE}"
         fi
 
@@ -289,8 +289,8 @@ esac
 # ── done ──────────────────────────────────────────────────────────────────────
 
 printf '\n'
-printf '%s    ♪  vibez %s installed successfully!%s\n' "${BOLD}${GREEN}" "${VERSION}" "${RESET}"
+printf '%s    ♪  multistreamer %s installed successfully!%s\n' "${BOLD}${GREEN}" "${VERSION}" "${RESET}"
 printf '\n'
-printf '    Run %svibez auth login%s to connect your Apple Music account.\n' "${BOLD}" "${RESET}"
-printf '    Then %svibez%s to start.\n' "${BOLD}" "${RESET}"
+printf '    Run %smultistreamer auth login%s to connect your Apple Music account.\n' "${BOLD}" "${RESET}"
+printf '    Then %smultistreamer%s to start.\n' "${BOLD}" "${RESET}"
 printf '\n'

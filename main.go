@@ -4,7 +4,7 @@ import (
 	"os"
 	"runtime/debug"
 
-	"github.com/simone-vibes/vibez/cmd"
+	"github.com/sailoukik/MultiStreamer/cmd"
 )
 
 // defaultMemoryLimitBytes sets a soft Go runtime memory ceiling so GC returns

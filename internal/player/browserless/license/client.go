@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/netguard"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/netguard"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // ErrUnauthorized indicates that Apple Music rejected the credentials (HTTP 401/403).

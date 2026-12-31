@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/config"
 )
 
 func TestSign(t *testing.T) {

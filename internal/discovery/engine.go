@@ -1,4 +1,4 @@
-// Package discovery implements vibez's multi-source music discovery engine.
+// Package discovery implements MultiStreamer's multi-source music discovery engine.
 //
 // For streaming providers (e.g. Apple Music), it blends real catalog artist
 // relationships, per-song stations, personalized recommendations, and Last.fm's
@@ -19,9 +19,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/lastfm"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/vibe"
+	"github.com/sailoukik/MultiStreamer/internal/lastfm"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/vibe"
 )
 
 const (

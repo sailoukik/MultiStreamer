@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/lastfm"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/vibe"
+	"github.com/sailoukik/MultiStreamer/internal/lastfm"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/vibe"
 )
 
 type stubCatalogProvider struct {

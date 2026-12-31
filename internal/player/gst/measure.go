@@ -7,7 +7,7 @@ package gst
 #include <gst/gst.h>
 #include <stdlib.h>
 
-static GstElement* vibez_measure_open(const char* uri, GstElement** sink) {
+static GstElement* multistreamer_measure_open(const char* uri, GstElement** sink) {
     GstElement* p = gst_parse_launch(
         "uridecodebin name=src expose-all-streams=false caps=audio/x-raw ! audioconvert ! "
         "audio/x-raw,format=F32LE,layout=interleaved ! appsink name=out sync=false max-buffers=8", NULL);
@@ -26,14 +26,14 @@ static GstElement* vibez_measure_open(const char* uri, GstElement** sink) {
     return p;
 }
 
-static void vibez_measure_close(GstElement* p, GstElement* sink) {
+static void multistreamer_measure_close(GstElement* p, GstElement* sink) {
     gst_element_set_state(p, GST_STATE_NULL);
     gst_object_unref(sink);
     gst_object_unref(p);
 }
 
 // Returns 1 with a buffer, 0 when none is ready yet, 2 at the end, -1 on error.
-static int vibez_measure_pull(GstElement* p, GstElement* sink, GstBuffer** buf, int* rate, int* ch) {
+static int multistreamer_measure_pull(GstElement* p, GstElement* sink, GstBuffer** buf, int* rate, int* ch) {
     GstSample* s = NULL;
     g_signal_emit_by_name(sink, "try-pull-sample", (guint64)(100 * GST_MSECOND), &s);
     if (!s) {
@@ -62,14 +62,14 @@ static int vibez_measure_pull(GstElement* p, GstElement* sink, GstBuffer** buf, 
     return got;
 }
 
-static gsize vibez_measure_copy(GstBuffer* b, void* out, gsize n) {
+static gsize multistreamer_measure_copy(GstBuffer* b, void* out, gsize n) {
     gsize got = gst_buffer_extract(b, 0, out, n);
     gst_buffer_unref(b);
     return got;
 }
 
 // Tags are sticky, so they are all here once the first buffer has arrived.
-static gboolean vibez_measure_has_gain(GstElement* sink) {
+static gboolean multistreamer_measure_has_gain(GstElement* sink) {
     gboolean found = FALSE;
     GstPad* pad = gst_element_get_static_pad(sink, "sink");
     for (guint i = 0; pad && !found; i++) {
@@ -95,7 +95,7 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/simone-vibes/vibez/internal/loudness"
+	"github.com/sailoukik/MultiStreamer/internal/loudness"
 )
 
 // measureStall is how long decoding may go without producing anything.
@@ -112,11 +112,11 @@ func MeasureLoudness(ctx context.Context, uri string) (gain, peak float64, ok bo
 	cs := C.CString(uri)
 	defer C.free(unsafe.Pointer(cs))
 	var sink *C.GstElement
-	p := C.vibez_measure_open(cs, &sink) //nolint:gocritic // false positive on the CGO wrapper
+	p := C.multistreamer_measure_open(cs, &sink) //nolint:gocritic // false positive on the CGO wrapper
 	if p == nil {
 		return 0, 0, false, errors.New("gst: cannot build the loudness pipeline")
 	}
-	defer C.vibez_measure_close(p, sink)
+	defer C.multistreamer_measure_close(p, sink)
 	var (
 		m        *loudness.Meter
 		samples  []float32
@@ -130,7 +130,7 @@ func MeasureLoudness(ctx context.Context, uri string) (gain, peak float64, ok bo
 		}
 		var buf *C.GstBuffer
 		var rate, ch C.int
-		switch C.vibez_measure_pull(p, sink, &buf, &rate, &ch) { //nolint:gocritic // false positive on the CGO wrapper
+		switch C.multistreamer_measure_pull(p, sink, &buf, &rate, &ch) { //nolint:gocritic // false positive on the CGO wrapper
 		case -1:
 			return 0, 0, false, errors.New("gst: cannot decode the file")
 		case 0:
@@ -151,9 +151,9 @@ func MeasureLoudness(ctx context.Context, uri string) (gain, peak float64, ok bo
 			samples = make([]float32, n+1) // never empty, so &samples[0] is valid
 		}
 		samples = samples[:n+1]
-		C.vibez_measure_copy(buf, unsafe.Pointer(&samples[0]), C.gsize(4*n)) //nolint:gosec // the slice holds n samples
+		C.multistreamer_measure_copy(buf, unsafe.Pointer(&samples[0]), C.gsize(4*n)) //nolint:gosec // the slice holds n samples
 		if m == nil {
-			if C.vibez_measure_has_gain(sink) != 0 {
+			if C.multistreamer_measure_has_gain(sink) != 0 {
 				return 0, 0, false, nil
 			}
 			fmtRate, fmtCh = rate, ch

@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/player/local"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/multi"
-	"github.com/simone-vibes/vibez/internal/provider/subsonic"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/multi"
+	"github.com/sailoukik/MultiStreamer/internal/provider/subsonic"
 )
 
 // TestLiveServer runs against a real server holding the test library described
@@ -23,7 +23,7 @@ func TestLiveServer(t *testing.T) {
 	if server == "" {
 		t.Skip("SUBSONIC_TEST_URL is not set")
 	}
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	if _, err := subsonic.New(subsonic.Credentials{URL: server}); err == nil {
 		t.Fatal("empty login accepted")
 	}

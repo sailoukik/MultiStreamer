@@ -20,10 +20,10 @@
     x="230" y="66"
     text-anchor="middle"
     font-family="'Courier New', Courier, monospace"
-    font-size="62"
+    font-size="46"
     font-weight="bold"
     fill="#bb9af7"
-    filter="url(#g)">♪ vibez<animate
+    filter="url(#g)">♪ MultiStreamer<animate
       attributeName="opacity"
       values="0.2;1;0.2"
       keyTimes="0;0.5;1"
@@ -38,11 +38,11 @@
     x="230" y="66"
     text-anchor="middle"
     font-family="'Courier New', Courier, monospace"
-    font-size="62"
+    font-size="46"
     font-weight="bold"
     fill="#6e57c4"
     filter="url(#g)"
-    opacity="0.5">♪ vibez<animate
+    opacity="0.5">♪ MultiStreamer<animate
       attributeName="opacity"
       values="0.1;0.6;0.1"
       keyTimes="0;0.5;1"
@@ -58,7 +58,7 @@
     x="230" y="66"
     text-anchor="middle"
     font-family="'Courier New', Courier, monospace"
-    font-size="62"
+    font-size="46"
     font-weight="bold"
-    fill="#e0d4ff">♪ vibez</text>
+    fill="#e0d4ff">♪ MultiStreamer</text>
 </svg>

@@ -76,8 +76,8 @@ func TestCanDownloadCDM(t *testing.T) {
 }
 
 func TestDownloadCDMReal(t *testing.T) {
-	if testing.Short() || os.Getenv("VIBEZ_TEST_NETWORK") != "1" {
-		t.Skip("skipping live 21 MB CDN download test (set VIBEZ_TEST_NETWORK=1 to run)")
+	if testing.Short() || os.Getenv("MULTISTREAMER_TEST_NETWORK") != "1" {
+		t.Skip("skipping live 21 MB CDN download test (set MULTISTREAMER_TEST_NETWORK=1 to run)")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
@@ -338,7 +338,7 @@ func TestCDMPathAndCandidateSecurityGuards(t *testing.T) {
 	if err := os.WriteFile(fakeLib, bigBad, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("VIBEZ_CDM_PATH", fakeLib)
+	t.Setenv("MULTISTREAMER_CDM_PATH", fakeLib)
 	if got := FindCDM(); got == fakeLib {
 		t.Fatalf("FindCDM accepted non-binary file %q", got)
 	}
@@ -398,7 +398,7 @@ func TestEnsureCDM_LogsNoticeWhenEnvOverrideIgnored(t *testing.T) {
 	if err := os.WriteFile(badOverride, []byte("small"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("VIBEZ_CDM_PATH", badOverride)
+	t.Setenv("MULTISTREAMER_CDM_PATH", badOverride)
 
 	var invalidNotices []string
 	gotInvalid, err := EnsureCDM(func(msg string) {
@@ -410,11 +410,11 @@ func TestEnsureCDM_LogsNoticeWhenEnvOverrideIgnored(t *testing.T) {
 	if gotInvalid != fallback {
 		t.Fatalf("EnsureCDM() = %q, want %q fallback", gotInvalid, fallback)
 	}
-	if len(invalidNotices) == 0 || !strings.Contains(invalidNotices[0], "ignoring VIBEZ_CDM_PATH") {
-		t.Fatalf("EnsureCDM notices = %v, expected notice explaining ignored VIBEZ_CDM_PATH", invalidNotices)
+	if len(invalidNotices) == 0 || !strings.Contains(invalidNotices[0], "ignoring MULTISTREAMER_CDM_PATH") {
+		t.Fatalf("EnsureCDM notices = %v, expected notice explaining ignored MULTISTREAMER_CDM_PATH", invalidNotices)
 	}
 
-	// Point VIBEZ_CDM_PATH to a symlink on Unix (or skip symlink subcheck if unsupported on Windows runner).
+	// Point MULTISTREAMER_CDM_PATH to a symlink on Unix (or skip symlink subcheck if unsupported on Windows runner).
 	override := filepath.Join(tmpHome, "symlink-cdm")
 	if err := os.Symlink(fallback, override); err != nil {
 		if runtime.GOOS == "windows" {
@@ -422,7 +422,7 @@ func TestEnsureCDM_LogsNoticeWhenEnvOverrideIgnored(t *testing.T) {
 		}
 		t.Fatal(err)
 	}
-	t.Setenv("VIBEZ_CDM_PATH", override)
+	t.Setenv("MULTISTREAMER_CDM_PATH", override)
 
 	var notices []string
 	got, err := EnsureCDM(func(msg string) {
@@ -436,13 +436,13 @@ func TestEnsureCDM_LogsNoticeWhenEnvOverrideIgnored(t *testing.T) {
 	}
 	foundNotice := false
 	for _, msg := range notices {
-		if strings.Contains(msg, "ignoring VIBEZ_CDM_PATH") {
+		if strings.Contains(msg, "ignoring MULTISTREAMER_CDM_PATH") {
 			foundNotice = true
 			break
 		}
 	}
 	if !foundNotice {
-		t.Fatalf("EnsureCDM notices = %v, expected notice explaining ignored VIBEZ_CDM_PATH", notices)
+		t.Fatalf("EnsureCDM notices = %v, expected notice explaining ignored MULTISTREAMER_CDM_PATH", notices)
 	}
 }
 

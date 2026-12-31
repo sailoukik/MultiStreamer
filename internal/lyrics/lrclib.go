@@ -18,8 +18,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/version"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/version"
 )
 
 const (
@@ -107,7 +107,7 @@ func userAgent() string {
 	if v == "" {
 		v = "dev"
 	}
-	return fmt.Sprintf("vibez v%s (https://github.com/simonepelosi/vibez)", v)
+	return fmt.Sprintf("multistreamer v%s (https://github.com/sailoukik/MultiStreamer)", v)
 }
 
 func sleepWithContext(ctx context.Context, d time.Duration) error {

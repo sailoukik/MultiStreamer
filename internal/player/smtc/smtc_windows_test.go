@@ -20,8 +20,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // readerScript looks the session up from the reader side, the way YASB and the
@@ -258,12 +258,12 @@ func TestReaderSeesSessionAndDrivesController(t *testing.T) {
 	defer func() { _ = srv.Close() }()
 
 	artURL, artBody, artHits := artworkServer(t)
-	title := fmt.Sprintf("vibez SMTC test %d", time.Now().UnixNano())
+	title := fmt.Sprintf("multistreamer SMTC test %d", time.Now().UnixNano())
 	track := &provider.Track{
 		ID:         "smtc-test",
 		Title:      title,
-		Artist:     "vibez test artist",
-		Album:      "vibez test album",
+		Artist:     "multistreamer test artist",
+		Album:      "multistreamer test album",
 		Duration:   3 * time.Minute,
 		ArtworkURL: artURL,
 	}

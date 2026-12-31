@@ -5,8 +5,8 @@ package cmd
 import (
 	"fmt"
 
-	"github.com/simone-vibes/vibez/internal/player/browserless"
-	"github.com/simone-vibes/vibez/internal/player/mpris"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless"
+	"github.com/sailoukik/MultiStreamer/internal/player/mpris"
 )
 
 func browserlessBackendLabel(audioBitrateKbps int) string {

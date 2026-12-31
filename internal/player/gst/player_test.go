@@ -25,13 +25,13 @@ func buildTestADTSStream() []byte {
 }
 
 func TestEmbeddedGoodPluginsFallback(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	if err := EnsureAACDecoder(); err != nil {
 		t.Fatalf("EnsureAACDecoder: %v", err)
 	}
 
 	// Demote system gst-plugins-good elements (aacparse, souphttpsrc, curlhttpsrc)
-	// so playbin3/decodebin3 must use the embedded vibezaacparse and vibezhttpsrc
+	// so playbin3/decodebin3 must use the embedded multistreameraacparse and multistreamerhttpsrc
 	// elements and the built-in 10-band biquad equalizer.
 	setElementRank("aacparse", 0)
 	setElementRank("souphttpsrc", 0)
@@ -137,12 +137,12 @@ const tinyM4AHex = `
 `
 
 // Local files reach the parser as raw framed AAC from qtdemux, with no ADTS
-// headers. vibezaacparse outranks aacparse, so its sink caps must leave raw
+// headers. multistreameraacparse outranks aacparse, so its sink caps must leave raw
 // streams alone; otherwise decodebin3 plugs it after qtdemux, it scans the raw
 // frames for ADTS syncwords, drops every buffer, and --local playback never
 // leaves 0:00.
 func TestLocalM4APlaysToEOS(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	if err := EnsureAACDecoder(); err != nil {
 		t.Fatalf("EnsureAACDecoder: %v", err)
 	}
@@ -247,7 +247,7 @@ func pcmAIFF(depth uint16, rate, frames uint32) []byte {
 // and an AIFF both have to reach EOS. The AIFF is 16-bit: CI has no
 // gst-plugins-bad, and gst-libav's avdemux_aiff only covers 16-bit files.
 func TestLocalPCMPlaysToEOS(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	cases := []struct {
 		name string
 		data []byte
@@ -269,7 +269,7 @@ func TestLocalPCMPlaysToEOS(t *testing.T) {
 }
 
 func TestLocalAIFFMissingParserHint(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	if hasElement("aiffparse") {
 		t.Skip("aiffparse installed; this test exercises the gst-libav fallback")
 	}
@@ -305,7 +305,7 @@ func TestLocalAIFFMissingParserHint(t *testing.T) {
 }
 
 func TestDestroyWakesIdleAndStoppedBus(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	p, err := New()
 	if err != nil {
 		t.Fatal(err)
@@ -325,7 +325,7 @@ func TestDestroyWakesIdleAndStoppedBus(t *testing.T) {
 }
 
 func TestStopThenReplayToEOSAndDestroy(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	path := filepath.Join(t.TempDir(), "tone.wav")
 	if err := os.WriteFile(path, pcmWAV(16, 44100, 11025), 0o600); err != nil {
 		t.Fatalf("writing fixture: %v", err)
@@ -473,7 +473,7 @@ func float32NonFiniteWAV(sampleRate, frames uint32) []byte {
 }
 
 func TestSetEqualizerNonFiniteAndNonFinitePCM(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	path := filepath.Join(t.TempDir(), "nonfinite.wav")
 	if err := os.WriteFile(path, float32NonFiniteWAV(44100, 4410), 0o600); err != nil {
 		t.Fatal(err)
@@ -516,7 +516,7 @@ func TestSetEqualizerNonFiniteAndNonFinitePCM(t *testing.T) {
 }
 
 func TestAACParseOversizeInvalidInputDoesNotHang(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	setElementRank("aacparse", 0)
 	setElementRank("souphttpsrc", 0)
 	setElementRank("curlhttpsrc", 0)
@@ -577,7 +577,7 @@ func TestNetworkPluginsDisabledAtInit(t *testing.T) {
 	for _, name := range []string{"hlsdemux", "dashdemux", "mssdemux", "souphttpsrc", "curlhttpsrc", "neonhttpsrc"} {
 		rank := getElementRank(name)
 		if rank > 0 {
-			t.Errorf("element %q has rank %d after vibez_gst_init, want 0 (disabled)", name, rank)
+			t.Errorf("element %q has rank %d after multistreamer_gst_init, want 0 (disabled)", name, rank)
 		}
 	}
 }
@@ -585,7 +585,7 @@ func TestNetworkPluginsDisabledAtInit(t *testing.T) {
 // A seek sent straight after PlayURI arrives before the file is open. It must
 // still land, or a resumed local file starts from the beginning.
 func TestSeekRightAfterPlayURI(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	path := filepath.Join(t.TempDir(), "silence.wav")
 	if err := os.WriteFile(path, pcmWAV(16, 8000, 30*8000), 0o600); err != nil {
 		t.Fatal(err)

@@ -212,8 +212,8 @@ struct ScopedCallback {
 
 struct Sink {
     uintptr_t user = 0;
-    vibez_localsink_eos_cb_t onEos = nullptr;
-    vibez_localsink_err_cb_t onErr = nullptr;
+    multistreamer_localsink_eos_cb_t onEos = nullptr;
+    multistreamer_localsink_err_cb_t onErr = nullptr;
 
     std::mutex mu;
     std::shared_ptr<Session> cur;
@@ -649,7 +649,7 @@ void playLoop(const MfApi& mf, const std::shared_ptr<Sink>& sink, const std::sha
     }
 
     wchar_t nullEnv[8] = {};
-    const bool nullOut = GetEnvironmentVariableW(L"VIBEZ_NULL_AUDIO", nullEnv, 8) == 1 && nullEnv[0] == L'1';
+    const bool nullOut = GetEnvironmentVariableW(L"MULTISTREAMER_NULL_AUDIO", nullEnv, 8) == 1 && nullEnv[0] == L'1';
     HANDLE ev = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     if (!ev) {
         return failOpen(formatHr("cannot create audio event", HRESULT_FROM_WIN32(GetLastError())));
@@ -881,13 +881,13 @@ void runSession(std::shared_ptr<Sink> sink, std::shared_ptr<Session> ses, std::w
     if (SUCCEEDED(hrCo)) CoUninitialize();
 }
 
-Sink* sinkOf(vibez_localsink_t h) { return h ? static_cast<Handle*>(h)->sink.get() : nullptr; }
+Sink* sinkOf(multistreamer_localsink_t h) { return h ? static_cast<Handle*>(h)->sink.get() : nullptr; }
 
 }  // namespace
 
 extern "C" {
 
-vibez_localsink_t vibez_localsink_create(uintptr_t user_data, vibez_localsink_eos_cb_t on_eos, vibez_localsink_err_cb_t on_err) {
+multistreamer_localsink_t multistreamer_localsink_create(uintptr_t user_data, multistreamer_localsink_eos_cb_t on_eos, multistreamer_localsink_err_cb_t on_err) {
     auto* h = new Handle();
     h->sink = std::make_shared<Sink>();
     h->sink->user = user_data;
@@ -896,7 +896,7 @@ vibez_localsink_t vibez_localsink_create(uintptr_t user_data, vibez_localsink_eo
     return h;
 }
 
-int vibez_localsink_load(vibez_localsink_t handle, const char* path_utf8, uint64_t gen, int autoplay, double* out_duration_sec, char* err_buf, int err_buf_len) {
+int multistreamer_localsink_load(multistreamer_localsink_t handle, const char* path_utf8, uint64_t gen, int autoplay, double* out_duration_sec, char* err_buf, int err_buf_len) {
     if (!handle || !path_utf8) return -1;
     auto sink = static_cast<Handle*>(handle)->sink;
     auto ses = std::make_shared<Session>();
@@ -936,7 +936,7 @@ int vibez_localsink_load(vibez_localsink_t handle, const char* path_utf8, uint64
     return 0;
 }
 
-void vibez_localsink_play(vibez_localsink_t handle) {
+void multistreamer_localsink_play(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     std::shared_ptr<Session> ses;
@@ -951,7 +951,7 @@ void vibez_localsink_play(vibez_localsink_t handle) {
     if (ses->ev) SetEvent(ses->ev);
 }
 
-void vibez_localsink_pause(vibez_localsink_t handle) {
+void multistreamer_localsink_pause(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     std::shared_ptr<Session> ses;
@@ -965,7 +965,7 @@ void vibez_localsink_pause(vibez_localsink_t handle) {
     if (ses->hwo) waveOutPause(ses->hwo);
 }
 
-void vibez_localsink_stop(vibez_localsink_t handle) {
+void multistreamer_localsink_stop(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     std::shared_ptr<Session> ses;
@@ -986,7 +986,7 @@ void vibez_localsink_stop(vibez_localsink_t handle) {
     if (ses->ev) SetEvent(ses->ev);
 }
 
-void vibez_localsink_seek(vibez_localsink_t handle, double seconds) {
+void multistreamer_localsink_seek(multistreamer_localsink_t handle, double seconds) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     std::shared_ptr<Session> ses;
@@ -1005,7 +1005,7 @@ void vibez_localsink_seek(vibez_localsink_t handle, double seconds) {
     if (ses->ev) SetEvent(ses->ev);
 }
 
-void vibez_localsink_set_volume(vibez_localsink_t handle, double volume) {
+void multistreamer_localsink_set_volume(multistreamer_localsink_t handle, double volume) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     if (std::isnan(volume) || volume < 0.0) volume = 0.0;
@@ -1013,7 +1013,7 @@ void vibez_localsink_set_volume(vibez_localsink_t handle, double volume) {
     sink->volume = volume;
 }
 
-void vibez_localsink_set_eq(vibez_localsink_t handle, const double* gains_db, int count) {
+void multistreamer_localsink_set_eq(multistreamer_localsink_t handle, const double* gains_db, int count) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     {
@@ -1029,7 +1029,7 @@ void vibez_localsink_set_eq(vibez_localsink_t handle, const double* gains_db, in
     sink->eqVersion++;
 }
 
-void vibez_localsink_unload(vibez_localsink_t handle) {
+void multistreamer_localsink_unload(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return;
     std::shared_ptr<Session> old;
@@ -1041,7 +1041,7 @@ void vibez_localsink_unload(vibez_localsink_t handle) {
     cancelSession(old);
 }
 
-double vibez_localsink_position(vibez_localsink_t handle) {
+double multistreamer_localsink_position(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return 0.0;
     std::shared_ptr<Session> ses;
@@ -1078,7 +1078,7 @@ double vibez_localsink_position(vibez_localsink_t handle) {
     return base;
 }
 
-double vibez_localsink_duration(vibez_localsink_t handle) {
+double multistreamer_localsink_duration(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return 0.0;
     std::shared_ptr<Session> ses;
@@ -1089,7 +1089,7 @@ double vibez_localsink_duration(vibez_localsink_t handle) {
     return ses ? ses->durationSec.load() : 0.0;
 }
 
-int vibez_localsink_is_playing(vibez_localsink_t handle) {
+int multistreamer_localsink_is_playing(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return 0;
     std::shared_ptr<Session> ses;
@@ -1100,7 +1100,7 @@ int vibez_localsink_is_playing(vibez_localsink_t handle) {
     return (ses && !ses->cancel && !ses->paused) ? 1 : 0;
 }
 
-const char* vibez_localsink_sample_format(vibez_localsink_t handle) {
+const char* multistreamer_localsink_sample_format(multistreamer_localsink_t handle) {
     Sink* sink = sinkOf(handle);
     if (!sink) return "";
     std::shared_ptr<Session> ses;
@@ -1111,7 +1111,7 @@ const char* vibez_localsink_sample_format(vibez_localsink_t handle) {
     return ses ? sampleFmtName(ses->sampleFmt.load()) : "";
 }
 
-void vibez_localsink_destroy(vibez_localsink_t handle) {
+void multistreamer_localsink_destroy(multistreamer_localsink_t handle) {
     if (!handle) return;
     auto* h = static_cast<Handle*>(handle);
     h->sink->closed = true;

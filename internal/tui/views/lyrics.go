@@ -9,9 +9,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/simone-vibes/vibez/internal/lyrics"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/lyrics"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
 )
 
 // LyricsSeekMsg is emitted when the user presses Enter on a synced lyric line

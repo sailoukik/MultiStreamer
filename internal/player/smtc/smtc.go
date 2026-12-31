@@ -1,4 +1,4 @@
-// Package smtc publishes vibez's playback to the Windows System Media
+// Package smtc publishes MultiStreamer's playback to the Windows System Media
 // Transport Controls (SMTC). SMTC is what the keyboard's media keys, the volume
 // flyout and status-bar media widgets such as YASB read and control, so with a
 // Server running they show the current track and drive the player.
@@ -20,7 +20,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player"
 )
 
 // ErrUnavailable is returned by NewServer when this build has no SMTC bridge:
@@ -244,7 +244,7 @@ func (s *Server) dispatch(e event) error {
 	case eventPlay:
 		return s.ctrl.Play()
 	case eventPause, eventStop:
-		// vibez has no stopped state that keeps the queue; MPRIS maps Stop to
+		// MultiStreamer has no stopped state that keeps the queue; MPRIS maps Stop to
 		// Pause for the same reason.
 		return s.ctrl.Pause()
 	case eventNext:

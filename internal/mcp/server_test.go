@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/ipc"
-	demoPlayer "github.com/simone-vibes/vibez/internal/player/demo"
-	demoProvider "github.com/simone-vibes/vibez/internal/provider/demo"
+	"github.com/sailoukik/MultiStreamer/internal/ipc"
+	demoPlayer "github.com/sailoukik/MultiStreamer/internal/player/demo"
+	demoProvider "github.com/sailoukik/MultiStreamer/internal/provider/demo"
 )
 
 func runSession(t *testing.T, backend Backend, lines ...string) []rpcResponse {
@@ -47,11 +47,11 @@ func TestServer_InitializeListAndToolCalls(t *testing.T) {
 		`{"jsonrpc":"2.0","method":"notifications/initialized"}`,
 		`{"jsonrpc":"2.0","id":2,"method":"ping"}`,
 		`{"jsonrpc":"2.0","id":3,"method":"tools/list"}`,
-		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"vibez_get_state","arguments":{}}}`,
-		`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"vibez_search","arguments":{"query":"e","limit":2}}}`,
-		`{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"vibez_list_playlists","arguments":{}}}`,
-		`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"vibez_control","arguments":{"action":"pause"}}}`,
-		`{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"vibez_control","arguments":{"action":"volume","volume":0.5}}}`,
+		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"multistreamer_get_state","arguments":{}}}`,
+		`{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"multistreamer_search","arguments":{"query":"e","limit":2}}}`,
+		`{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"multistreamer_list_playlists","arguments":{}}}`,
+		`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"multistreamer_control","arguments":{"action":"pause"}}}`,
+		`{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"multistreamer_control","arguments":{"action":"volume","volume":0.5}}}`,
 	)
 
 	// Notification must not produce a response: 8 requests -> 8 responses.
@@ -68,40 +68,40 @@ func TestServer_InitializeListAndToolCalls(t *testing.T) {
 	// Verify tools/list exposes all 7 tools.
 	listRaw, _ := json.Marshal(resps[2].Result)
 	for _, tool := range []string{
-		"vibez_get_state",
-		"vibez_search",
-		"vibez_list_playlists",
-		"vibez_get_playlist_tracks",
-		"vibez_play_tracks",
-		"vibez_queue_tracks",
-		"vibez_control",
+		"multistreamer_get_state",
+		"multistreamer_search",
+		"multistreamer_list_playlists",
+		"multistreamer_get_playlist_tracks",
+		"multistreamer_play_tracks",
+		"multistreamer_queue_tracks",
+		"multistreamer_control",
 	} {
 		if !strings.Contains(string(listRaw), `"`+tool+`"`) {
 			t.Errorf("tools/list missing tool %q", tool)
 		}
 	}
 
-	// Verify vibez_get_state succeeded without isError and decodes to a live StateSnapshot.
+	// Verify multistreamer_get_state succeeded without isError and decodes to a live StateSnapshot.
 	stateRaw, _ := json.Marshal(resps[3].Result)
 	var toolRes callToolResult
 	if err := json.Unmarshal(stateRaw, &toolRes); err != nil {
 		t.Fatalf("decode callToolResult: %v", err)
 	}
 	if toolRes.IsError || len(toolRes.Content) != 1 {
-		t.Fatalf("unexpected vibez_get_state toolRes: %+v", toolRes)
+		t.Fatalf("unexpected multistreamer_get_state toolRes: %+v", toolRes)
 	}
 	var snap ipc.StateSnapshot
 	if err := json.Unmarshal([]byte(toolRes.Content[0].Text), &snap); err != nil {
 		t.Fatalf("decode StateSnapshot from tool output: %v", err)
 	}
 	if !snap.Playing || snap.Track == nil || snap.QueueLength == 0 {
-		t.Errorf("vibez_get_state snapshot = %+v, want playing track with non-empty queue", snap)
+		t.Errorf("multistreamer_get_state snapshot = %+v, want playing track with non-empty queue", snap)
 	}
 
 	// Verify pause actually paused demo player.
 	st, err := plyr.GetState()
 	if err != nil || st.Playing {
-		t.Fatalf("expected demo player paused after vibez_control pause, got state=%+v err=%v", st, err)
+		t.Fatalf("expected demo player paused after multistreamer_control pause, got state=%+v err=%v", st, err)
 	}
 }
 
@@ -132,7 +132,7 @@ func TestServer_ErrorHandling(t *testing.T) {
 		`not json`,
 		`{"jsonrpc":"2.0","id":1,"method":"unknown/method"}`,
 		`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"does_not_exist"}}`,
-		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"vibez_get_state"}}`,
+		`{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"multistreamer_get_state"}}`,
 	)
 	if len(resps) != 4 {
 		t.Fatalf("got %d responses, want 4", len(resps))

@@ -2,8 +2,8 @@ package tui
 
 import (
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // Options configures optional TUI features at startup.
@@ -52,7 +52,7 @@ type EngineReadyMsg struct {
 // InitErrMsg is sent when initialization fails fatally.
 type InitErrMsg struct{ Err error }
 
-// RestartMsg is sent when vibez has self-updated and needs to re-exec.
+// RestartMsg is sent when MultiStreamer has self-updated and needs to re-exec.
 // The model handles it by quitting cleanly so the caller can exec the new binary.
 type RestartMsg struct{}
 

@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // writeTestWAV writes stereo silence at rate with the given formatTag
@@ -160,7 +160,7 @@ func writeTestFLAC24(t *testing.T, path string, rate uint32, frames uint32) {
 // 96 kHz FLAC files, verifying the negotiated PCM output layout alongside EQ,
 // volume, duration, and EOS queue advancement.
 func TestNativeSinkPlaysHiResWAV(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 
 	const (
 		rate    = 96000
@@ -273,7 +273,7 @@ func TestNativeSinkPlaysHiResWAV(t *testing.T) {
 }
 
 func TestNativeSinkRejectsDirectoryAndSanitizesNonFiniteFloatWAV(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	dir := t.TempDir()
 
 	p, err := New(nil)

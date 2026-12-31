@@ -124,7 +124,7 @@ func TestMeasureLoudness(t *testing.T) {
 func TestFadeOut(t *testing.T) {
 	needFLAC(t)
 	uri := fileURI(t, toneWAV(t, 0.5, 48000, 2*48000))
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	p, err := New()
 	if err != nil {
 		t.Fatal(err)

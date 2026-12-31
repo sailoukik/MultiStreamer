@@ -15,15 +15,15 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/audioquality"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/player/browserless/cdm"
-	"github.com/simone-vibes/vibez/internal/player/browserless/license"
-	localplayer "github.com/simone-vibes/vibez/internal/player/local"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/provider/apple"
-	"github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/audioquality"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/cdm"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/license"
+	localplayer "github.com/sailoukik/MultiStreamer/internal/player/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider/apple"
+	"github.com/sailoukik/MultiStreamer/internal/provider/local"
 )
 
 type audioSink interface {

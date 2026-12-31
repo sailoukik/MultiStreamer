@@ -16,14 +16,14 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (
 	defaultBaseURL         = "https://api.music.apple.com/v1"
 	defaultCatalogURL      = "https://amp-api.music.apple.com/v1" // no longer used by search; see newCatalogRequest
-	favoritesPlaylistID    = "vibez:favorites"
+	favoritesPlaylistID    = "multistreamer:favorites"
 	favoritesPlaylistName  = "Favorites"
 	ratingBatchSize        = 100
 	ratingBatchConcurrency = 5
@@ -353,7 +353,7 @@ func (a *AppleProvider) newRequestWithBody(ctx context.Context, method, endpoint
 // Nothing reaches this any more: #82 moved album and playlist tracks to the
 // standard host, and #93 moved catalog search there too, so every
 // fetchSongsPaginated caller now passes isCatalog=false. Kept rather than
-// deleted because removing it is a judgement call about whether vibez is done
+// deleted because removing it is a judgement call about whether MultiStreamer is done
 // with amp-api, not a consequence of either change.
 func (a *AppleProvider) newCatalogRequest(ctx context.Context, method, endpoint string) (*http.Request, error) {
 	u, err := resolveURL(a.catalogBaseURL, endpoint)
@@ -526,7 +526,7 @@ func formatAPIError(statusCode int, status string, body []byte) string {
 		msg += ": " + trimmed
 	}
 	if statusCode == http.StatusUnauthorized {
-		msg += ". Re-run `vibez login`; if you're using a local build, also refresh apple_developer_token."
+		msg += ". Re-run `multistreamer login`; if you're using a local build, also refresh apple_developer_token."
 	}
 	return msg
 }

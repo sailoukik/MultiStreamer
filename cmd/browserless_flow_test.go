@@ -14,11 +14,11 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
-	"github.com/simone-vibes/vibez/internal/auth"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/player/browserless"
-	localProvider "github.com/simone-vibes/vibez/internal/provider/local"
-	"github.com/simone-vibes/vibez/internal/tui"
+	"github.com/sailoukik/MultiStreamer/internal/auth"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless"
+	localProvider "github.com/sailoukik/MultiStreamer/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/tui"
 )
 
 func setIsolatedConfigEnv(t *testing.T) {

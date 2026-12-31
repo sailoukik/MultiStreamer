@@ -188,9 +188,9 @@ struct Session : public std::enable_shared_from_this<Session> {
     std::vector<AudioStreamPacketDescription> curPacketDescs;
 
     uintptr_t userData = 0;
-    vibez_darwinsink_eos_cb_t onEos = nullptr;
-    vibez_darwinsink_err_cb_t onErr = nullptr;
-    vibez_darwinsink_stream_start_cb_t onStreamStart = nullptr;
+    multistreamer_darwinsink_eos_cb_t onEos = nullptr;
+    multistreamer_darwinsink_err_cb_t onErr = nullptr;
+    multistreamer_darwinsink_stream_start_cb_t onStreamStart = nullptr;
     std::atomic<float> initialVolume{1.0f};
     ~Session() {
         cancel();
@@ -302,9 +302,9 @@ struct Session : public std::enable_shared_from_this<Session> {
 
 struct Sink {
     uintptr_t user = 0;
-    vibez_darwinsink_eos_cb_t onEos = nullptr;
-    vibez_darwinsink_err_cb_t onErr = nullptr;
-    vibez_darwinsink_stream_start_cb_t onStreamStart = nullptr;
+    multistreamer_darwinsink_eos_cb_t onEos = nullptr;
+    multistreamer_darwinsink_err_cb_t onErr = nullptr;
+    multistreamer_darwinsink_stream_start_cb_t onStreamStart = nullptr;
 
     std::atomic<float> volume{1.0f};
     std::atomic<bool> closed{false};
@@ -336,7 +336,7 @@ struct SinkHandle {
     std::shared_ptr<Sink> sink;
 };
 
-static Sink* sinkOf(vibez_darwinsink_t h) {
+static Sink* sinkOf(multistreamer_darwinsink_t h) {
     return h ? static_cast<SinkHandle*>(h)->sink.get() : nullptr;
 }
 
@@ -696,7 +696,7 @@ static bool ensureOutputQueue(Session* ses, const AudioStreamBasicDescription& p
             ses->formatReady = true;
             return true;
         }
-        const char* nullEnv = std::getenv("VIBEZ_NULL_AUDIO");
+        const char* nullEnv = std::getenv("MULTISTREAMER_NULL_AUDIO");
         if (nullEnv && std::strcmp(nullEnv, "1") == 0) {
             ses->nullOut = true;
             ses->started = true;
@@ -918,7 +918,7 @@ static bool streamOneURI(std::shared_ptr<Session> ses, const std::string& url) {
 
     std::string req = "GET " + path + " HTTP/1.0\r\n"
                     + "Host: " + host + "\r\n"
-                    + "User-Agent: vibez/1.0\r\n"
+                    + "User-Agent: multistreamer/1.0\r\n"
                     + "Connection: close\r\n\r\n";
 
     size_t totalSent = 0;
@@ -1147,11 +1147,11 @@ static void runSession(std::shared_ptr<Sink> sink, std::shared_ptr<Session> ses,
 
 extern "C" {
 
-vibez_darwinsink_t vibez_darwinsink_create(
+multistreamer_darwinsink_t multistreamer_darwinsink_create(
     uintptr_t user_data,
-    vibez_darwinsink_eos_cb_t on_eos,
-    vibez_darwinsink_err_cb_t on_err,
-    vibez_darwinsink_stream_start_cb_t on_stream_start) {
+    multistreamer_darwinsink_eos_cb_t on_eos,
+    multistreamer_darwinsink_err_cb_t on_err,
+    multistreamer_darwinsink_stream_start_cb_t on_stream_start) {
     try {
         auto* h = new SinkHandle();
         h->sink = std::make_shared<Sink>();
@@ -1159,13 +1159,13 @@ vibez_darwinsink_t vibez_darwinsink_create(
         h->sink->onEos = on_eos;
         h->sink->onErr = on_err;
         h->sink->onStreamStart = on_stream_start;
-        return static_cast<vibez_darwinsink_t>(h);
+        return static_cast<multistreamer_darwinsink_t>(h);
     } catch (...) {
         return nullptr;
     }
 }
 
-void vibez_darwinsink_play_uri(vibez_darwinsink_t handle, const char* uri) {
+void multistreamer_darwinsink_play_uri(multistreamer_darwinsink_t handle, const char* uri) {
     if (!handle || !uri) return;
     try {
         auto sink = static_cast<SinkHandle*>(handle)->sink;
@@ -1198,7 +1198,7 @@ void vibez_darwinsink_play_uri(vibez_darwinsink_t handle, const char* uri) {
         }
         try {
             // Own shared references to both Sink and Session so an unwinding worker
-            // never touches freed Sink memory after vibez_darwinsink_destroy.
+            // never touches freed Sink memory after multistreamer_darwinsink_destroy.
             std::thread([sink, newSession, urlStr]() {
                 runSession(sink, newSession, urlStr);
             }).detach();
@@ -1210,7 +1210,7 @@ void vibez_darwinsink_play_uri(vibez_darwinsink_t handle, const char* uri) {
     }
 }
 
-void vibez_darwinsink_set_next_uri(vibez_darwinsink_t handle, const char* uri) {
+void multistreamer_darwinsink_set_next_uri(multistreamer_darwinsink_t handle, const char* uri) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -1220,7 +1220,7 @@ void vibez_darwinsink_set_next_uri(vibez_darwinsink_t handle, const char* uri) {
     }
 }
 
-void vibez_darwinsink_play(vibez_darwinsink_t handle) {
+void multistreamer_darwinsink_play(multistreamer_darwinsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -1235,7 +1235,7 @@ void vibez_darwinsink_play(vibez_darwinsink_t handle) {
     }
 }
 
-void vibez_darwinsink_pause(vibez_darwinsink_t handle) {
+void multistreamer_darwinsink_pause(multistreamer_darwinsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -1250,7 +1250,7 @@ void vibez_darwinsink_pause(vibez_darwinsink_t handle) {
     }
 }
 
-void vibez_darwinsink_stop(vibez_darwinsink_t handle) {
+void multistreamer_darwinsink_stop(multistreamer_darwinsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink) return;
@@ -1268,7 +1268,7 @@ void vibez_darwinsink_stop(vibez_darwinsink_t handle) {
     }
 }
 
-void vibez_darwinsink_seek(vibez_darwinsink_t handle, double seconds) {
+void multistreamer_darwinsink_seek(multistreamer_darwinsink_t handle, double seconds) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -1281,7 +1281,7 @@ void vibez_darwinsink_seek(vibez_darwinsink_t handle, double seconds) {
     }
 }
 
-void vibez_darwinsink_set_volume(vibez_darwinsink_t handle, float volume) {
+void multistreamer_darwinsink_set_volume(multistreamer_darwinsink_t handle, float volume) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -1299,7 +1299,7 @@ void vibez_darwinsink_set_volume(vibez_darwinsink_t handle, float volume) {
     }
 }
 
-void vibez_darwinsink_set_eq(vibez_darwinsink_t handle, const double* gains_db, int count) {
+void multistreamer_darwinsink_set_eq(multistreamer_darwinsink_t handle, const double* gains_db, int count) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return;
@@ -1318,7 +1318,7 @@ void vibez_darwinsink_set_eq(vibez_darwinsink_t handle, const double* gains_db, 
     }
 }
 
-double vibez_darwinsink_position(vibez_darwinsink_t handle) {
+double multistreamer_darwinsink_position(multistreamer_darwinsink_t handle) {
     try {
         Sink* sink = sinkOf(handle);
         if (!sink || sink->closed.load()) return 0.0;
@@ -1343,7 +1343,7 @@ double vibez_darwinsink_position(vibez_darwinsink_t handle) {
     }
 }
 
-void vibez_darwinsink_destroy(vibez_darwinsink_t handle) {
+void multistreamer_darwinsink_destroy(multistreamer_darwinsink_t handle) {
     if (!handle) return;
     auto* h = static_cast<SinkHandle*>(handle);
     try {

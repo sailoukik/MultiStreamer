@@ -9,11 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/ipc"
-	demoPlayer "github.com/simone-vibes/vibez/internal/player/demo"
-	localPlayer "github.com/simone-vibes/vibez/internal/player/local"
-	demoProvider "github.com/simone-vibes/vibez/internal/provider/demo"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/ipc"
+	demoPlayer "github.com/sailoukik/MultiStreamer/internal/player/demo"
+	localPlayer "github.com/sailoukik/MultiStreamer/internal/player/local"
+	demoProvider "github.com/sailoukik/MultiStreamer/internal/provider/demo"
 )
 
 // Compile-time check that both demo and local players expose Queue/QueueIndex
@@ -33,7 +33,7 @@ func TestStartControlIPC_NonBlockingBeforeProgramRun(t *testing.T) {
 
 	var ep string
 	if runtime.GOOS == "windows" {
-		ep = `\\.\pipe\vibez-cmd-ipc-test`
+		ep = `\\.\pipe\multistreamer-cmd-ipc-test`
 	} else {
 		dir, err := os.MkdirTemp("", "vbz-cmd-*")
 		if err != nil {

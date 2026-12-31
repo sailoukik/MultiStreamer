@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	"github.com/simone-vibes/vibez/internal/tui/styles"
+	"github.com/sailoukik/MultiStreamer/internal/tui/styles"
 )
 
 // BearLines is the number of lines RenderBear always returns.

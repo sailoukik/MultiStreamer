@@ -36,7 +36,7 @@ func NormalizeAppleFMBackend(name string) bool {
 // using constrained GenerationSchema decoding.
 type AppleFMPlanner struct {
 	// HelperPath optionally overrides the compiled helper path (used in tests
-	// or when a prebuilt vibez-apple-fm helper is supplied explicitly).
+	// or when a prebuilt multistreamer-apple-fm helper is supplied explicitly).
 	HelperPath string
 	// Timeout bounds a single Plan invocation (defaults to DefaultPlanTimeout).
 	Timeout time.Duration
@@ -113,7 +113,7 @@ func (p *AppleFMPlanner) Plan(ctx context.Context, req PlanRequest) (*VibePlan, 
 		helperPath = resolved
 	}
 
-	tmpDir, err := os.MkdirTemp("", "vibez-apple-fm-*")
+	tmpDir, err := os.MkdirTemp("", "multistreamer-apple-fm-*")
 	if err != nil {
 		return nil, fmt.Errorf("create hermetic temp dir: %w", err)
 	}

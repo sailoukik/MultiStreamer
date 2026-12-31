@@ -1,7 +1,7 @@
 # MultiStreamer
 
-Terminal music player in Go (Bubble Tea v2 + GStreamer through cgo). Fork of
-`simonepelosi/vibez` (MIT). Goal: local lossless files and streaming services in one TUI, each
+Terminal music player in Go (Bubble Tea v2 + GStreamer through cgo). Author: Sai Loukik. It grew out of an
+MIT-licensed project credited in `NOTICE`. Goal: local lossless files and streaming services in one TUI, each
 at the best quality its source offers. Linux is the main target; CI also covers macOS and Windows.
 
 ## Status
@@ -15,15 +15,15 @@ Update this section and the roadmap when a milestone is finished.
 ## Commands
 
 ```sh
-make build                                   # builds ./vibez
+make build                                   # builds ./multistreamer
 go test ./...                                # all tests
 go test ./internal/player/... -count=1       # audio engine only
 go vet ./... && golangci-lint run            # CI pins golangci-lint v2.11.4
-./vibez --demo                               # interface with fake data
-VIBEZ_NULL_AUDIO=1 ./vibez --local --music-dir DIR   # no sound output
+./multistreamer --demo                               # interface with fake data
+MULTISTREAMER_NULL_AUDIO=1 ./multistreamer --local --music-dir DIR   # no sound output
 ```
 
-- vibez keeps its config in `$HOME/.config/vibez` and ignores `XDG_CONFIG_HOME`. For trial runs set
+- MultiStreamer keeps its config in `$HOME/.config/multistreamer` and ignores `XDG_CONFIG_HOME`. For trial runs set
   `HOME` to a scratch directory, or the run overwrites the real settings.
 - Tests that decode AAC fail without `gst-libav` (or another GStreamer AAC decoder).
 - If you change `XDG_CACHE_HOME` for tests, GStreamer rescans its plugins on first use, which
@@ -74,7 +74,7 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
   card, so nothing may stage a crossfade meanwhile. PipeWire's volume no longer applies: a card without its own
   volume control must be turned down before it opens. Never test this on a card the user is listening to.
 - `internal/loudness` (BS.1770 meter), `gst/measure.go` (decodes a file for it) and
-  `local/leveler.go` (background queue, cached in `vibez/loudness.json`). File tags win over measurements.
+  `local/leveler.go` (background queue, cached in `multistreamer/loudness.json`). File tags win over measurements.
 - `internal/spectrum`: FFT and bar levels. The engine taps samples after the filter and picks those at
   the pipeline clock's current time, because decoding runs ahead of what is heard.
 - `internal/lyrics`: LRCLIB client. Word timings come only from its `lyricsfile` field (YAML). When the exact
@@ -87,12 +87,11 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 
 ## Rules
 
-- Keep `LICENSE`, `NOTICE` and the credit to vibez.
-- Keep the module path `github.com/simone-vibes/vibez` and the `vibez` binary name, so upstream
-  merges stay easy (`git fetch upstream && git merge upstream/main`).
-- The updater, `scripts/install.sh` and `.goreleaser.yml` must point at `sailoukik/MultiStreamer`,
-  never at upstream. Check this after every upstream merge.
-- Fork releases must be numbered above `internal/version/version.go`, or the updater ignores them.
+- Keep the copyright lines in `LICENSE` and `NOTICE`: the MIT license requires them. Nowhere else needs the old name.
+- The program was renamed on 2026-12-31 (module `github.com/sailoukik/MultiStreamer`, binary `multistreamer`), so
+  changes from the original project no longer merge cleanly. Port them by hand.
+- The updater, `scripts/install.sh` and `.goreleaser.yml` must point at `sailoukik/MultiStreamer`.
+- Releases must be numbered above `internal/version/version.go`, or the updater ignores them.
 - `gh` commands: pass `--repo sailoukik/MultiStreamer` when opening pull requests, because `gh`
   can target the parent repository of a fork.
 - Never commit tokens, keys or music files.

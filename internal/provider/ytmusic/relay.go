@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (
@@ -318,7 +318,7 @@ func (r *songReader) Read(b []byte) (n int, err error) {
 	return n, err // unwrapped: callers compare it with io.EOF
 }
 
-const sizeLine = "vibez-size "
+const sizeLine = "multistreamer-size "
 
 // sizeReader takes yt-dlp's stderr: the size line, then any error message.
 type sizeReader struct {

@@ -16,14 +16,14 @@
 // bridge does not call keep their vtable slot under their real name with
 // opaque argument types.
 
-#ifndef VIBEZ_SMTC_WINRT_ABI_H
-#define VIBEZ_SMTC_WINRT_ABI_H
+#ifndef MULTISTREAMER_SMTC_WINRT_ABI_H
+#define MULTISTREAMER_SMTC_WINRT_ABI_H
 
 #include <windows.h>
 #include <inspectable.h>
 #include <eventtoken.h>
 
-namespace vibez_winrt {
+namespace multistreamer_winrt {
 
 constexpr IID kIID_IUnknown = {0x00000000, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 constexpr IID kIID_IAgileObject = {0x94ea2b94, 0xe9cc, 0x49e0, {0xc0, 0xff, 0xee, 0x64, 0xca, 0x8f, 0x5b, 0x90}};
@@ -236,6 +236,6 @@ constexpr wchar_t kClassTimelineProperties[] = L"Windows.Media.SystemMediaTransp
 constexpr wchar_t kClassUri[] = L"Windows.Foundation.Uri";
 constexpr wchar_t kClassRandomAccessStreamReference[] = L"Windows.Storage.Streams.RandomAccessStreamReference";
 
-} // namespace vibez_winrt
+} // namespace multistreamer_winrt
 
-#endif // VIBEZ_SMTC_WINRT_ABI_H
+#endif // MULTISTREAMER_SMTC_WINRT_ABI_H

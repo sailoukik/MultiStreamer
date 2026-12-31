@@ -1,9 +1,9 @@
 package cmd
 
 import (
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/playactivity"
-	playerpkg "github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/playactivity"
+	playerpkg "github.com/sailoukik/MultiStreamer/internal/player"
 )
 
 // startPlayActivity reports plays to Apple Music so they show up in Recently

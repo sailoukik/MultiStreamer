@@ -1,13 +1,13 @@
-# Contributing to vibez
+# Contributing to MultiStreamer
 
-Thanks for your interest in contributing! **vibez** is an open-source terminal Apple Music & local audio player written in Go for **Linux**, **macOS**, and **Windows**.
+Thanks for your interest in contributing! **MultiStreamer** is an open-source terminal Apple Music & local audio player written in Go for **Linux**, **macOS**, and **Windows**.
 
 ---
 
 ## Project Structure
 
 ```
-vibez/
+multistreamer/
 ├── cmd/                        # Cobra CLI entry-point, flags, platform wiring
 ├── internal/
 │   ├── assets/                 # Embedded app icon & desktop entry installer
@@ -42,7 +42,7 @@ vibez/
 │   ├── gen-devtoken/           # MusicKit developer JWT generator CLI
 │   └── install.sh              # Linux & macOS release installer
 ├── web/
-│   └── login.html              # Browser OAuth page served on 127.0.0.1 during `vibez auth login`
+│   └── login.html              # Browser OAuth page served on 127.0.0.1 during `multistreamer auth login`
 └── worker/                     # Cloudflare Worker developer token broker & Node tests
 ```
 
@@ -64,7 +64,7 @@ go run . --local --music-dir ~/Music
 
 ## Platform Development Setup
 
-vibez has zero Chromium, Playwright, or WebKit dependencies. Native audio playback and the in-process Widevine CDM bridge use CGo (`CGO_ENABLED=1`), while pure-Go packages and `--demo` can also be verified with `CGO_ENABLED=0` on non-Linux hosts.
+MultiStreamer has zero Chromium, Playwright, or WebKit dependencies. Native audio playback and the in-process Widevine CDM bridge use CGo (`CGO_ENABLED=1`), while pure-Go packages and `--demo` can also be verified with `CGO_ENABLED=0` on non-Linux hosts.
 
 ### Linux
 
@@ -96,7 +96,7 @@ Install Go 1.26+ and **MinGW-w64** (`x86_64-w64-mingw32-gcc` / `g++`) so `CGO_EN
 ```powershell
 # Full native build & tests (with MinGW-w64 on PATH)
 $env:CGO_ENABLED = "1"
-go build -o vibez.exe .
+go build -o multistreamer.exe .
 go test ./...
 
 # Pure-Go checks (works without MinGW)
@@ -111,7 +111,7 @@ Repository text files use **LF** line endings on every platform (enforced by `.p
 ## Testing Full Apple Music Playback
 
 Full-track streaming requires:
-1. An Apple Music subscription on the Apple ID you log in with (`vibez auth login`)
+1. An Apple Music subscription on the Apple ID you log in with (`multistreamer auth login`)
 2. A valid MusicKit developer token (release/Dev Builds fetch short-lived tokens from the Cloudflare token broker in `worker/`, whereas local source builds use your own MusicKit key or an authorized dev token)
 
 Maintainers can also trigger the **Dev Build** GitHub Actions workflow (`dev-build.yml`), which runs exclusively from the default branch and embeds a short-lived developer token without exposing signing keys to PR code.
@@ -133,12 +133,12 @@ Never commit `.p8` signing keys, tokens, or `.env` files, and never paste secret
 
 ### Widevine CDM discovery
 
-On launch, the browserless player searches `VIBEZ_CDM_PATH` and standard local Chrome/Chromium/Edge/Brave/Firefox directories. If none is found, it downloads the standalone official Widevine CDM component into:
-- Linux: `~/.cache/vibez/cdm`
-- macOS: `~/Library/Caches/vibez/cdm`
-- Windows: `%LOCALAPPDATA%\vibez\cdm`
+On launch, the browserless player searches `MULTISTREAMER_CDM_PATH` and standard local Chrome/Chromium/Edge/Brave/Firefox directories. If none is found, it downloads the standalone official Widevine CDM component into:
+- Linux: `~/.cache/multistreamer/cdm`
+- macOS: `~/Library/Caches/multistreamer/cdm`
+- Windows: `%LOCALAPPDATA%\multistreamer\cdm`
 
-Live network CDM download tests are skipped unless `VIBEZ_TEST_NETWORK=1` is set.
+Live network CDM download tests are skipped unless `MULTISTREAMER_TEST_NETWORK=1` is set.
 
 ---
 

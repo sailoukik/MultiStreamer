@@ -22,9 +22,9 @@ package gst
 #include <sys/time.h>
 #include <unistd.h>
 
-#define VIBEZ_EQ_BANDS 10
+#define MULTISTREAMER_EQ_BANDS 10
 
-static const double vibez_eq_freqs[VIBEZ_EQ_BANDS] = {
+static const double multistreamer_eq_freqs[MULTISTREAMER_EQ_BANDS] = {
     29.0, 59.0, 119.0, 237.0, 474.0, 947.0, 1889.0, 3770.0, 7523.0, 15011.0
 };
 
@@ -32,9 +32,9 @@ typedef struct {
     double b0, b1, b2, a1, a2;
     double z1[2], z2[2];
     gboolean active;
-} VibezBiquad;
+} MultiStreamerBiquad;
 
-static void vibez_biquad_design(VibezBiquad* bq, double fs, double f0, double gain_db) {
+static void multistreamer_biquad_design(MultiStreamerBiquad* bq, double fs, double f0, double gain_db) {
     if (!isfinite(fs) || !isfinite(f0) || !isfinite(gain_db) ||
         fabs(gain_db) < 0.01 || fs <= 0.0 || f0 <= 0.0 || f0 >= fs * 0.45) {
         bq->active = FALSE;
@@ -55,7 +55,7 @@ static void vibez_biquad_design(VibezBiquad* bq, double fs, double f0, double ga
     bq->active = TRUE;
 }
 
-static inline double vibez_biquad_run(VibezBiquad* bq, double x, int ch) {
+static inline double multistreamer_biquad_run(MultiStreamerBiquad* bq, double x, int ch) {
     if (!isfinite(x)) x = 0.0;
     double y = bq->b0 * x + bq->z1[ch];
     double z1 = bq->b1 * x - bq->a1 * y + bq->z2[ch];
@@ -76,15 +76,15 @@ typedef struct {
     gboolean trim_next; // the next stream to start is a whole track
     gboolean trim_cur;  // the current stream's first segment still needs trimming
     guint64 trimmed;    // time cut from earlier streams since the last flush
-    gdouble eq_gains[VIBEZ_EQ_BANDS];
+    gdouble eq_gains[MULTISTREAMER_EQ_BANDS];
     guint32 eq_ver;
     guint32 eq_seen;
     gint eq_rate;
-    VibezBiquad eq_bank[VIBEZ_EQ_BANDS];
+    MultiStreamerBiquad eq_bank[MULTISTREAMER_EQ_BANDS];
     // ReplayGain: mode plus the tags of the stream now passing the filter.
     // rg_volume and rg_format live in the audio-filter bin and are owned by it.
-    gint rg_mode; // VIBEZ_RG_*
-    gboolean rg_has[4]; // indexed by VIBEZ_RG_TAG_*
+    gint rg_mode; // MULTISTREAMER_RG_*
+    gboolean rg_has[4]; // indexed by MULTISTREAMER_RG_TAG_*
     gdouble rg_val[4];
     GstElement* rg_volume;
     GstElement* rg_format;
@@ -103,12 +103,12 @@ typedef struct {
     guint64 tap_n;           // samples written since tap_rate was last set
     gint tap_rate;
     GstClockTime tap_end;    // running time just after the last sample
-} VibezGstState;
+} MultiStreamerGstState;
 
-enum { VIBEZ_RG_OFF = 0, VIBEZ_RG_TRACK = 1, VIBEZ_RG_ALBUM = 2 };
-enum { VIBEZ_RG_TAG_TG = 0, VIBEZ_RG_TAG_TP = 1, VIBEZ_RG_TAG_AG = 2, VIBEZ_RG_TAG_AP = 3 };
+enum { MULTISTREAMER_RG_OFF = 0, MULTISTREAMER_RG_TRACK = 1, MULTISTREAMER_RG_ALBUM = 2 };
+enum { MULTISTREAMER_RG_TAG_TG = 0, MULTISTREAMER_RG_TAG_TP = 1, MULTISTREAMER_RG_TAG_AG = 2, MULTISTREAMER_RG_TAG_AP = 3 };
 
-// ── Embedded GstElement: vibez_aac_parse ────────────────────────────────────
+// ── Embedded GstElement: multistreamer_aac_parse ────────────────────────────────────
 // Parses ADTS AAC frames into raw AAC frames with codec_data (AudioSpecificConfig)
 // and TIME segments so decodebin3/playbin3 works without gst-plugins-good's aacparse.
 
@@ -124,44 +124,44 @@ typedef struct {
     gboolean synced;
     guint8 hdr_proto[4];
     guint64 frames_pushed;
-} VibezAacParse;
+} MultiStreamerAacParse;
 
 typedef struct {
     GstElementClass parent_class;
-} VibezAacParseClass;
+} MultiStreamerAacParseClass;
 
-static GType vibez_aac_parse_get_type(void);
-G_DEFINE_TYPE(VibezAacParse, vibez_aac_parse, GST_TYPE_ELEMENT)
+static GType multistreamer_aac_parse_get_type(void);
+G_DEFINE_TYPE(MultiStreamerAacParse, multistreamer_aac_parse, GST_TYPE_ELEMENT)
 
 // ADTS only. qtdemux hands decodebin3 raw framed AAC for local .m4a files;
 // ranked above aacparse, this parser would otherwise be plugged after it,
 // find no syncwords, and drop every buffer.
-static GstStaticPadTemplate vibez_aac_sink_tmpl = GST_STATIC_PAD_TEMPLATE(
+static GstStaticPadTemplate multistreamer_aac_sink_tmpl = GST_STATIC_PAD_TEMPLATE(
     "sink",
     GST_PAD_SINK,
     GST_PAD_ALWAYS,
     GST_STATIC_CAPS("audio/mpeg, mpegversion=(int){ 2, 4 }, stream-format=(string)adts")
 );
 
-static GstStaticPadTemplate vibez_aac_src_tmpl = GST_STATIC_PAD_TEMPLATE(
+static GstStaticPadTemplate multistreamer_aac_src_tmpl = GST_STATIC_PAD_TEMPLATE(
     "src",
     GST_PAD_SRC,
     GST_PAD_ALWAYS,
     GST_STATIC_CAPS("audio/mpeg, framed=(boolean)true, mpegversion=(int){ 2, 4 }, stream-format=(string){ raw, adts }")
 );
 
-static const int vibez_adts_rates[16] = {
+static const int multistreamer_adts_rates[16] = {
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050,
     16000, 12000, 11025, 8000, 7350, 0, 0, 0
 };
 
-#define VIBEZ_AAC_MAX_ADAPTER (1u << 20)
+#define MULTISTREAMER_AAC_MAX_ADAPTER (1u << 20)
 
-static GstFlowReturn vibez_aac_parse_chain(GstPad* pad, GstObject* parent, GstBuffer* buf) {
-    VibezAacParse* self = (VibezAacParse*)parent;
+static GstFlowReturn multistreamer_aac_parse_chain(GstPad* pad, GstObject* parent, GstBuffer* buf) {
+    MultiStreamerAacParse* self = (MultiStreamerAacParse*)parent;
     GstMapInfo map;
     if (gst_buffer_map(buf, &map, GST_MAP_READ)) {
-        if (map.size > VIBEZ_AAC_MAX_ADAPTER || self->adapter->len > VIBEZ_AAC_MAX_ADAPTER - map.size) {
+        if (map.size > MULTISTREAMER_AAC_MAX_ADAPTER || self->adapter->len > MULTISTREAMER_AAC_MAX_ADAPTER - map.size) {
             gst_buffer_unmap(buf, &map);
             gst_buffer_unref(buf);
             g_byte_array_set_size(self->adapter, 0);
@@ -190,7 +190,7 @@ static GstFlowReturn vibez_aac_parse_chain(GstPad* pad, GstObject* parent, GstBu
                           ((guint)(data[offset + 5] >> 5) & 0x07);
         int freq_idx = (data[offset + 2] >> 2) & 0x0F;
         int chan_cfg = ((data[offset + 2] & 0x01) << 2) | ((data[offset + 3] >> 6) & 0x03);
-        int rate = vibez_adts_rates[freq_idx];
+        int rate = multistreamer_adts_rates[freq_idx];
         if (frame_len <= hdr_len || rate <= 0 || chan_cfg == 0) {
             self->synced = FALSE;
             offset++;
@@ -293,8 +293,8 @@ static GstFlowReturn vibez_aac_parse_chain(GstPad* pad, GstObject* parent, GstBu
     return ret;
 }
 
-static gboolean vibez_aac_parse_sink_event(GstPad* pad, GstObject* parent, GstEvent* event) {
-    VibezAacParse* self = (VibezAacParse*)parent;
+static gboolean multistreamer_aac_parse_sink_event(GstPad* pad, GstObject* parent, GstEvent* event) {
+    MultiStreamerAacParse* self = (MultiStreamerAacParse*)parent;
     switch (GST_EVENT_TYPE(event)) {
     case GST_EVENT_STREAM_START:
         g_byte_array_set_size(self->adapter, 0);
@@ -340,11 +340,11 @@ static gboolean vibez_aac_parse_sink_event(GstPad* pad, GstObject* parent, GstEv
     }
 }
 
-static GstStateChangeReturn vibez_aac_parse_change_state(GstElement* element, GstStateChange transition) {
-    VibezAacParse* self = (VibezAacParse*)element;
+static GstStateChangeReturn multistreamer_aac_parse_change_state(GstElement* element, GstStateChange transition) {
+    MultiStreamerAacParse* self = (MultiStreamerAacParse*)element;
     // Deactivate pads in parent_class first so any streaming thread in chain()
     // releases the pad stream lock before parser state is reset.
-    GstStateChangeReturn ret = GST_ELEMENT_CLASS(vibez_aac_parse_parent_class)->change_state(element, transition);
+    GstStateChangeReturn ret = GST_ELEMENT_CLASS(multistreamer_aac_parse_parent_class)->change_state(element, transition);
     if (transition == GST_STATE_CHANGE_PAUSED_TO_READY || transition == GST_STATE_CHANGE_READY_TO_NULL) {
         GST_PAD_STREAM_LOCK(self->sinkpad);
         g_byte_array_set_size(self->adapter, 0);
@@ -360,8 +360,8 @@ static GstStateChangeReturn vibez_aac_parse_change_state(GstElement* element, Gs
     return ret;
 }
 
-static void vibez_aac_parse_finalize(GObject* object) {
-    VibezAacParse* self = (VibezAacParse*)object;
+static void multistreamer_aac_parse_finalize(GObject* object) {
+    MultiStreamerAacParse* self = (MultiStreamerAacParse*)object;
     if (self->pending_segment) {
         gst_event_unref(self->pending_segment);
         self->pending_segment = NULL;
@@ -370,34 +370,34 @@ static void vibez_aac_parse_finalize(GObject* object) {
         g_byte_array_free(self->adapter, TRUE);
         self->adapter = NULL;
     }
-    G_OBJECT_CLASS(vibez_aac_parse_parent_class)->finalize(object);
+    G_OBJECT_CLASS(multistreamer_aac_parse_parent_class)->finalize(object);
 }
 
-static void vibez_aac_parse_class_init(VibezAacParseClass* klass) {
+static void multistreamer_aac_parse_class_init(MultiStreamerAacParseClass* klass) {
     GObjectClass* gobject_class = G_OBJECT_CLASS(klass);
     GstElementClass* element_class = GST_ELEMENT_CLASS(klass);
-    gobject_class->finalize = vibez_aac_parse_finalize;
-    element_class->change_state = vibez_aac_parse_change_state;
-    gst_element_class_add_static_pad_template(element_class, &vibez_aac_sink_tmpl);
-    gst_element_class_add_static_pad_template(element_class, &vibez_aac_src_tmpl);
+    gobject_class->finalize = multistreamer_aac_parse_finalize;
+    element_class->change_state = multistreamer_aac_parse_change_state;
+    gst_element_class_add_static_pad_template(element_class, &multistreamer_aac_sink_tmpl);
+    gst_element_class_add_static_pad_template(element_class, &multistreamer_aac_src_tmpl);
     gst_element_class_set_static_metadata(element_class,
-        "Vibez AAC Parser", "Codec/Parser/Audio",
-        "Embedded ADTS AAC frame parser", "vibez");
+        "MultiStreamer AAC Parser", "Codec/Parser/Audio",
+        "Embedded ADTS AAC frame parser", "multistreamer");
 }
 
-static void vibez_aac_parse_init(VibezAacParse* self) {
+static void multistreamer_aac_parse_init(MultiStreamerAacParse* self) {
     self->adapter = g_byte_array_new();
-    self->sinkpad = gst_pad_new_from_static_template(&vibez_aac_sink_tmpl, "sink");
-    gst_pad_set_chain_function(self->sinkpad, vibez_aac_parse_chain);
-    gst_pad_set_event_function(self->sinkpad, vibez_aac_parse_sink_event);
+    self->sinkpad = gst_pad_new_from_static_template(&multistreamer_aac_sink_tmpl, "sink");
+    gst_pad_set_chain_function(self->sinkpad, multistreamer_aac_parse_chain);
+    gst_pad_set_event_function(self->sinkpad, multistreamer_aac_parse_sink_event);
     gst_element_add_pad(GST_ELEMENT(self), self->sinkpad);
 
-    self->srcpad = gst_pad_new_from_static_template(&vibez_aac_src_tmpl, "src");
+    self->srcpad = gst_pad_new_from_static_template(&multistreamer_aac_src_tmpl, "src");
     gst_pad_use_fixed_caps(self->srcpad);
     gst_element_add_pad(GST_ELEMENT(self), self->srcpad);
 }
 
-// ── Embedded GstElement: vibez_http_src ─────────────────────────────────────
+// ── Embedded GstElement: multistreamer_http_src ─────────────────────────────────────
 // Connects to the local loopback HTTP stream server and streams the response
 // body through coreelements' fdsrc, removing any dependency on souphttpsrc.
 
@@ -406,43 +406,43 @@ typedef struct {
     GstElement* fdsrc;
     gchar* uri;
     int sock_fd;
-} VibezHttpSrc;
+} MultiStreamerHttpSrc;
 
 typedef struct {
     GstBinClass parent_class;
-} VibezHttpSrcClass;
+} MultiStreamerHttpSrcClass;
 
-static void vibez_http_src_uri_handler_init(gpointer g_iface, gpointer iface_data);
-static GType vibez_http_src_get_type(void);
+static void multistreamer_http_src_uri_handler_init(gpointer g_iface, gpointer iface_data);
+static GType multistreamer_http_src_get_type(void);
 
-G_DEFINE_TYPE_WITH_CODE(VibezHttpSrc, vibez_http_src, GST_TYPE_BIN,
-    G_IMPLEMENT_INTERFACE(GST_TYPE_URI_HANDLER, vibez_http_src_uri_handler_init))
+G_DEFINE_TYPE_WITH_CODE(MultiStreamerHttpSrc, multistreamer_http_src, GST_TYPE_BIN,
+    G_IMPLEMENT_INTERFACE(GST_TYPE_URI_HANDLER, multistreamer_http_src_uri_handler_init))
 
-static GstStaticPadTemplate vibez_http_src_tmpl = GST_STATIC_PAD_TEMPLATE(
+static GstStaticPadTemplate multistreamer_http_src_tmpl = GST_STATIC_PAD_TEMPLATE(
     "src",
     GST_PAD_SRC,
     GST_PAD_ALWAYS,
     GST_STATIC_CAPS_ANY
 );
 
-static GstURIType vibez_http_src_uri_get_type(GType type) {
+static GstURIType multistreamer_http_src_uri_get_type(GType type) {
     return GST_URI_SRC;
 }
 
-static const gchar* const* vibez_http_src_uri_get_protocols(GType type) {
+static const gchar* const* multistreamer_http_src_uri_get_protocols(GType type) {
     static const gchar* protocols[] = {"http", NULL};
     return protocols;
 }
 
-static gchar* vibez_http_src_uri_get_uri(GstURIHandler* handler) {
-    VibezHttpSrc* self = (VibezHttpSrc*)handler;
+static gchar* multistreamer_http_src_uri_get_uri(GstURIHandler* handler) {
+    MultiStreamerHttpSrc* self = (MultiStreamerHttpSrc*)handler;
     GST_OBJECT_LOCK(self);
     gchar* r = g_strdup(self->uri);
     GST_OBJECT_UNLOCK(self);
     return r;
 }
 
-static gboolean vibez_uri_is_loopback_http(const gchar* uri) {
+static gboolean multistreamer_uri_is_loopback_http(const gchar* uri) {
     if (!uri || strncmp(uri, "http://", 7) != 0) return FALSE;
     for (const gchar* q = uri; *q != '\0'; ++q) {
         if ((unsigned char)*q < 0x20 || (unsigned char)*q == 0x7f) return FALSE;
@@ -475,31 +475,31 @@ static gboolean vibez_uri_is_loopback_http(const gchar* uri) {
     return strcmp(hostport, "127.0.0.1") == 0 || g_ascii_strcasecmp(hostport, "localhost") == 0;
 }
 
-// vibez_uri_is_seekable reports whether a loopback URI is served by a relay that
+// multistreamer_uri_is_seekable reports whether a loopback URI is served by a relay that
 // supports byte ranges, marked by a path under /range/.
-static gboolean vibez_uri_is_seekable(const gchar* uri) {
+static gboolean multistreamer_uri_is_seekable(const gchar* uri) {
     const gchar* path = strncmp(uri, "http://", 7) == 0 ? strchr(uri + 7, '/') : NULL;
     return path && g_str_has_prefix(path, "/range/");
 }
 
-static gboolean vibez_http_src_uri_set_uri(GstURIHandler* handler, const gchar* uri, GError** error) {
-    if (uri && !vibez_uri_is_loopback_http(uri)) {
+static gboolean multistreamer_http_src_uri_set_uri(GstURIHandler* handler, const gchar* uri, GError** error) {
+    if (uri && !multistreamer_uri_is_loopback_http(uri)) {
         if (error) {
             g_set_error_literal(error, GST_URI_ERROR, GST_URI_ERROR_BAD_URI,
-                "vibezhttpsrc handles only loopback http URIs");
+                "multistreamerhttpsrc handles only loopback http URIs");
         }
         return FALSE;
     }
     // This source cannot seek. Refusing /range/ paths makes playbin fall back to
     // souphttpsrc, which can.
-    if (uri && vibez_uri_is_seekable(uri)) {
+    if (uri && multistreamer_uri_is_seekable(uri)) {
         if (error) {
             g_set_error_literal(error, GST_URI_ERROR, GST_URI_ERROR_BAD_URI,
-                "vibezhttpsrc cannot serve seekable streams");
+                "multistreamerhttpsrc cannot serve seekable streams");
         }
         return FALSE;
     }
-    VibezHttpSrc* self = (VibezHttpSrc*)handler;
+    MultiStreamerHttpSrc* self = (MultiStreamerHttpSrc*)handler;
     GST_OBJECT_LOCK(self);
     g_free(self->uri);
     self->uri = g_strdup(uri);
@@ -507,20 +507,20 @@ static gboolean vibez_http_src_uri_set_uri(GstURIHandler* handler, const gchar* 
     return TRUE;
 }
 
-static void vibez_http_src_uri_handler_init(gpointer g_iface, gpointer iface_data) {
+static void multistreamer_http_src_uri_handler_init(gpointer g_iface, gpointer iface_data) {
     GstURIHandlerInterface* iface = (GstURIHandlerInterface*)g_iface;
-    iface->get_type = vibez_http_src_uri_get_type;
-    iface->get_protocols = vibez_http_src_uri_get_protocols;
-    iface->get_uri = vibez_http_src_uri_get_uri;
-    iface->set_uri = vibez_http_src_uri_set_uri;
+    iface->get_type = multistreamer_http_src_uri_get_type;
+    iface->get_protocols = multistreamer_http_src_uri_get_protocols;
+    iface->get_uri = multistreamer_http_src_uri_get_uri;
+    iface->set_uri = multistreamer_http_src_uri_set_uri;
 }
 
 enum {
-    VIBEZ_HTTP_PROP_0,
-    VIBEZ_HTTP_PROP_URI
+    MULTISTREAMER_HTTP_PROP_0,
+    MULTISTREAMER_HTTP_PROP_URI
 };
 
-static int vibez_connect_http_stream(const char* uri) {
+static int multistreamer_connect_http_stream(const char* uri) {
     if (!uri) return -1;
     if (strncmp(uri, "http://", 7) != 0) return -1;
     const char* p = uri + 7;
@@ -583,7 +583,7 @@ static int vibez_connect_http_stream(const char* uri) {
     }
 
     gchar* req = g_strdup_printf(
-        "GET %s HTTP/1.0\r\nHost: 127.0.0.1:%ld\r\nUser-Agent: vibez/2.0\r\nConnection: close\r\n\r\n",
+        "GET %s HTTP/1.0\r\nHost: 127.0.0.1:%ld\r\nUser-Agent: multistreamer/2.0\r\nConnection: close\r\n\r\n",
         path, port);
     if (!req) {
         close(fd);
@@ -632,8 +632,8 @@ static int vibez_connect_http_stream(const char* uri) {
     return -1;
 }
 
-static GstStateChangeReturn vibez_http_src_change_state(GstElement* element, GstStateChange transition) {
-    VibezHttpSrc* self = (VibezHttpSrc*)element;
+static GstStateChangeReturn multistreamer_http_src_change_state(GstElement* element, GstStateChange transition) {
+    MultiStreamerHttpSrc* self = (MultiStreamerHttpSrc*)element;
     if (!self->fdsrc) {
         return GST_STATE_CHANGE_FAILURE;
     }
@@ -646,7 +646,7 @@ static GstStateChangeReturn vibez_http_src_change_state(GstElement* element, Gst
         gchar* u = g_strdup(self->uri);
         GST_OBJECT_UNLOCK(self);
 
-        int fd = vibez_connect_http_stream(u);
+        int fd = multistreamer_connect_http_stream(u);
         g_free(u);
         if (fd < 0) {
             GST_ELEMENT_ERROR(self, RESOURCE, OPEN_READ, ("Failed to connect to local audio stream"), (NULL));
@@ -656,7 +656,7 @@ static GstStateChangeReturn vibez_http_src_change_state(GstElement* element, Gst
         g_object_set(G_OBJECT(self->fdsrc), "fd", fd, NULL);
     }
 
-    GstStateChangeReturn ret = GST_ELEMENT_CLASS(vibez_http_src_parent_class)->change_state(element, transition);
+    GstStateChangeReturn ret = GST_ELEMENT_CLASS(multistreamer_http_src_parent_class)->change_state(element, transition);
 
     if ((transition == GST_STATE_CHANGE_READY_TO_PAUSED && ret == GST_STATE_CHANGE_FAILURE) ||
         transition == GST_STATE_CHANGE_PAUSED_TO_READY ||
@@ -669,50 +669,50 @@ static GstStateChangeReturn vibez_http_src_change_state(GstElement* element, Gst
     return ret;
 }
 
-static void vibez_http_src_set_property(GObject* object, guint prop_id, const GValue* value, GParamSpec* pspec) {
-    VibezHttpSrc* self = (VibezHttpSrc*)object;
-    if (prop_id == VIBEZ_HTTP_PROP_URI) {
-        vibez_http_src_uri_set_uri((GstURIHandler*)self, g_value_get_string(value), NULL);
+static void multistreamer_http_src_set_property(GObject* object, guint prop_id, const GValue* value, GParamSpec* pspec) {
+    MultiStreamerHttpSrc* self = (MultiStreamerHttpSrc*)object;
+    if (prop_id == MULTISTREAMER_HTTP_PROP_URI) {
+        multistreamer_http_src_uri_set_uri((GstURIHandler*)self, g_value_get_string(value), NULL);
     } else {
         G_OBJECT_WARN_INVALID_PROPERTY_ID(object, prop_id, pspec);
     }
 }
 
-static void vibez_http_src_get_property(GObject* object, guint prop_id, GValue* value, GParamSpec* pspec) {
-    VibezHttpSrc* self = (VibezHttpSrc*)object;
-    if (prop_id == VIBEZ_HTTP_PROP_URI) {
-        g_value_take_string(value, vibez_http_src_uri_get_uri((GstURIHandler*)self));
+static void multistreamer_http_src_get_property(GObject* object, guint prop_id, GValue* value, GParamSpec* pspec) {
+    MultiStreamerHttpSrc* self = (MultiStreamerHttpSrc*)object;
+    if (prop_id == MULTISTREAMER_HTTP_PROP_URI) {
+        g_value_take_string(value, multistreamer_http_src_uri_get_uri((GstURIHandler*)self));
     } else {
         G_OBJECT_WARN_INVALID_PROPERTY_ID(object, prop_id, pspec);
     }
 }
 
-static void vibez_http_src_finalize(GObject* object) {
-    VibezHttpSrc* self = (VibezHttpSrc*)object;
+static void multistreamer_http_src_finalize(GObject* object) {
+    MultiStreamerHttpSrc* self = (MultiStreamerHttpSrc*)object;
     if (self->sock_fd >= 0) {
         close(self->sock_fd);
         self->sock_fd = -1;
     }
     g_free(self->uri);
-    G_OBJECT_CLASS(vibez_http_src_parent_class)->finalize(object);
+    G_OBJECT_CLASS(multistreamer_http_src_parent_class)->finalize(object);
 }
 
-static void vibez_http_src_class_init(VibezHttpSrcClass* klass) {
+static void multistreamer_http_src_class_init(MultiStreamerHttpSrcClass* klass) {
     GObjectClass* gobject_class = G_OBJECT_CLASS(klass);
     GstElementClass* element_class = GST_ELEMENT_CLASS(klass);
-    gobject_class->set_property = vibez_http_src_set_property;
-    gobject_class->get_property = vibez_http_src_get_property;
-    gobject_class->finalize = vibez_http_src_finalize;
-    element_class->change_state = vibez_http_src_change_state;
-    g_object_class_install_property(gobject_class, VIBEZ_HTTP_PROP_URI,
+    gobject_class->set_property = multistreamer_http_src_set_property;
+    gobject_class->get_property = multistreamer_http_src_get_property;
+    gobject_class->finalize = multistreamer_http_src_finalize;
+    element_class->change_state = multistreamer_http_src_change_state;
+    g_object_class_install_property(gobject_class, MULTISTREAMER_HTTP_PROP_URI,
         g_param_spec_string("uri", "URI", "URI", NULL, G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS));
-    gst_element_class_add_static_pad_template(element_class, &vibez_http_src_tmpl);
+    gst_element_class_add_static_pad_template(element_class, &multistreamer_http_src_tmpl);
     gst_element_class_set_static_metadata(element_class,
-        "Vibez Loopback HTTP Source", "Source/Network",
-        "Embedded HTTP client source", "vibez");
+        "MultiStreamer Loopback HTTP Source", "Source/Network",
+        "Embedded HTTP client source", "multistreamer");
 }
 
-static void vibez_http_src_init(VibezHttpSrc* self) {
+static void multistreamer_http_src_init(MultiStreamerHttpSrc* self) {
     self->sock_fd = -1;
     self->fdsrc = gst_element_factory_make("fdsrc", "inner-fdsrc");
     if (!self->fdsrc) return;
@@ -730,18 +730,18 @@ static void vibez_http_src_init(VibezHttpSrc* self) {
 // that ADTS has no field to describe, so the decoder plays them and every
 // gapless join carries ~48 ms of near-silence. HE-AAC decoders add SBR delay
 // on top; that part varies by decoder and is left alone.
-#define VIBEZ_AAC_PRIMING 2112
+#define MULTISTREAMER_AAC_PRIMING 2112
 
 // A start_seg stream begins mid-track (a seek), past the priming. Only the
 // .aac streams carry AAC priming; library uploads are served as .mp3 or .m4a.
-static gboolean vibez_uri_is_whole_track(const gchar* uri) {
+static gboolean multistreamer_uri_is_whole_track(const gchar* uri) {
     return uri && strstr(uri, ".aac") && !strstr(uri, "start_seg=");
 }
 
 // on_filter_event moves each whole-track stream's segment start past the
 // priming, so the sink drops those samples. Runs on the streaming thread.
 static GstPadProbeReturn on_filter_event(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
-    VibezGstState* st = (VibezGstState*)user_data;
+    MultiStreamerGstState* st = (MultiStreamerGstState*)user_data;
     GstEvent* ev = GST_PAD_PROBE_INFO_EVENT(info);
     if (GST_EVENT_TYPE(ev) == GST_EVENT_STREAM_START) {
         g_mutex_lock(&st->mu);
@@ -783,7 +783,7 @@ static GstPadProbeReturn on_filter_event(GstPad* pad, GstPadProbeInfo* info, gpo
 
     GstSegment s2;
     gst_segment_copy_into(seg, &s2);
-    guint64 delay = gst_util_uint64_scale_int(VIBEZ_AAC_PRIMING, GST_SECOND, rate);
+    guint64 delay = gst_util_uint64_scale_int(MULTISTREAMER_AAC_PRIMING, GST_SECOND, rate);
     // Upstream places each gapless stream at the untrimmed end of the
     // previous one, so pull it back by everything cut so far.
     s2.base -= MIN(s2.base, st->trimmed);
@@ -800,15 +800,15 @@ static GstPadProbeReturn on_filter_event(GstPad* pad, GstPadProbeInfo* info, gpo
 
 // ── ReplayGain ──────────────────────────────────────────────────────────────
 
-// vibez_rg_factor returns the linear gain for the current stream. The caller
+// multistreamer_rg_factor returns the linear gain for the current stream. The caller
 // holds st->mu. Tags win over a measured gain. Streams with neither and mode off give exactly 1.0, which makes the
 // volume element pass samples through untouched. The result never pushes the
 // tagged peak past full scale; with no peak tag, positive gain is not applied.
-static gdouble vibez_rg_factor(const VibezGstState* st) {
-    if (st->rg_mode == VIBEZ_RG_OFF) return 1.0;
-    int g = VIBEZ_RG_TAG_TG;
-    if ((st->rg_mode == VIBEZ_RG_ALBUM && st->rg_has[VIBEZ_RG_TAG_AG]) || !st->rg_has[g])
-        g = VIBEZ_RG_TAG_AG;
+static gdouble multistreamer_rg_factor(const MultiStreamerGstState* st) {
+    if (st->rg_mode == MULTISTREAMER_RG_OFF) return 1.0;
+    int g = MULTISTREAMER_RG_TAG_TG;
+    if ((st->rg_mode == MULTISTREAMER_RG_ALBUM && st->rg_has[MULTISTREAMER_RG_TAG_AG]) || !st->rg_has[g])
+        g = MULTISTREAMER_RG_TAG_AG;
     gdouble gain, peak = 1.0;
     if (st->rg_has[g]) {
         gain = st->rg_val[g];
@@ -826,11 +826,11 @@ static gdouble vibez_rg_factor(const VibezGstState* st) {
     return MIN(lin, 1.0 / peak);
 }
 
-// vibez_rg_apply pushes the current factor to the volume element. Called on the
+// multistreamer_rg_apply pushes the current factor to the volume element. Called on the
 // streaming thread, it takes effect on the next buffer of that stream.
-static void vibez_rg_apply(VibezGstState* st) {
+static void multistreamer_rg_apply(MultiStreamerGstState* st) {
     g_mutex_lock(&st->mu);
-    gdouble f = vibez_rg_factor(st);
+    gdouble f = multistreamer_rg_factor(st);
     g_mutex_unlock(&st->mu);
     if (st->rg_volume) g_object_set(G_OBJECT(st->rg_volume), "volume", f, NULL);
 }
@@ -840,7 +840,7 @@ static GstPadProbeReturn on_rg_event(GstPad* pad, GstPadProbeInfo* info, gpointe
     static const char* const names[4] = {
         GST_TAG_TRACK_GAIN, GST_TAG_TRACK_PEAK, GST_TAG_ALBUM_GAIN, GST_TAG_ALBUM_PEAK
     };
-    VibezGstState* st = (VibezGstState*)user_data;
+    MultiStreamerGstState* st = (MultiStreamerGstState*)user_data;
     GstEvent* ev = GST_PAD_PROBE_INFO_EVENT(info);
     if (GST_EVENT_TYPE(ev) == GST_EVENT_STREAM_START) {
         g_mutex_lock(&st->mu);
@@ -851,7 +851,7 @@ static GstPadProbeReturn on_rg_event(GstPad* pad, GstPadProbeInfo* info, gpointe
         st->fade_in_next = 0;
         st->out_from = st->out_to = 0;
         g_mutex_unlock(&st->mu);
-        vibez_rg_apply(st);
+        multistreamer_rg_apply(st);
     } else if (GST_EVENT_TYPE(ev) == GST_EVENT_TAG) {
         GstTagList* tags = NULL;
         gst_event_parse_tag(ev, &tags);
@@ -865,20 +865,20 @@ static GstPadProbeReturn on_rg_event(GstPad* pad, GstPadProbeInfo* info, gpointe
             }
         }
         g_mutex_unlock(&st->mu);
-        vibez_rg_apply(st);
+        multistreamer_rg_apply(st);
     }
     return GST_PAD_PROBE_OK;
 }
 
-// vibez_loud_stage looks up the measured gain for the stream about to load. The
+// multistreamer_loud_stage looks up the measured gain for the stream about to load. The
 // caller holds st->mu.
-static void vibez_loud_stage(VibezGstState* st, const gchar* uri) {
+static void multistreamer_loud_stage(MultiStreamerGstState* st, const gchar* uri) {
     const gdouble* v = st->loud && uri ? g_hash_table_lookup(st->loud, uri) : NULL;
     st->loud_next_has = v != NULL;
     if (v) memcpy(st->loud_next_val, v, sizeof(st->loud_next_val));
 }
 
-static void vibez_loud_set(VibezGstState* st, const char* uri, gdouble gain, gdouble peak) {
+static void multistreamer_loud_set(MultiStreamerGstState* st, const char* uri, gdouble gain, gdouble peak) {
     gdouble* v = g_new(gdouble, 2);
     v[0] = gain;
     v[1] = peak;
@@ -888,12 +888,12 @@ static void vibez_loud_set(VibezGstState* st, const char* uri, gdouble gain, gdo
     g_mutex_unlock(&st->mu);
 }
 
-// vibez_apply_format has gain and fades run in 32-bit float, which holds 16- and
+// multistreamer_apply_format has gain and fades run in 32-bit float, which holds 16- and
 // 24-bit samples exactly. With both off the format is left alone.
-static void vibez_apply_format(VibezGstState* st) {
+static void multistreamer_apply_format(MultiStreamerGstState* st) {
     if (!st->rg_format) return;
     g_mutex_lock(&st->mu);
-    gboolean flt = st->rg_mode != VIBEZ_RG_OFF || st->want_float;
+    gboolean flt = st->rg_mode != MULTISTREAMER_RG_OFF || st->want_float;
     g_mutex_unlock(&st->mu);
     GstCaps* caps = !flt ? gst_caps_new_any()
         : gst_caps_new_simple("audio/x-raw", "format", G_TYPE_STRING, "F32LE", NULL);
@@ -901,27 +901,27 @@ static void vibez_apply_format(VibezGstState* st) {
     gst_caps_unref(caps);
 }
 
-// vibez_gst_set_replaygain switches mode live.
-static void vibez_gst_set_replaygain(VibezGstState* st, gint mode) {
+// multistreamer_gst_set_replaygain switches mode live.
+static void multistreamer_gst_set_replaygain(MultiStreamerGstState* st, gint mode) {
     if (!st || !st->rg_volume || !st->rg_format) return;
     g_mutex_lock(&st->mu);
     st->rg_mode = mode;
     g_mutex_unlock(&st->mu);
-    vibez_apply_format(st);
-    vibez_rg_apply(st);
+    multistreamer_apply_format(st);
+    multistreamer_rg_apply(st);
 }
 
 // ── Crossfade ───────────────────────────────────────────────────────────────
 
-static void vibez_set_float(VibezGstState* st, gboolean on) {
+static void multistreamer_set_float(MultiStreamerGstState* st, gboolean on) {
     g_mutex_lock(&st->mu);
     gboolean changed = st->want_float != on;
     st->want_float = on;
     g_mutex_unlock(&st->mu);
-    if (changed) vibez_apply_format(st);
+    if (changed) multistreamer_apply_format(st);
 }
 
-static void vibez_set_fade_out(VibezGstState* st, guint64 from, guint64 to) {
+static void multistreamer_set_fade_out(MultiStreamerGstState* st, guint64 from, guint64 to) {
     g_mutex_lock(&st->mu);
     st->out_from = from;
     st->out_to = to;
@@ -931,7 +931,7 @@ static void vibez_set_fade_out(VibezGstState* st, guint64 from, guint64 to) {
 // on_fade_buffer applies the fades. Both are straight lines, so two tracks fading
 // against each other never add up to more than full scale.
 static GstPadProbeReturn on_fade_buffer(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
-    VibezGstState* st = (VibezGstState*)user_data;
+    MultiStreamerGstState* st = (MultiStreamerGstState*)user_data;
     GstBuffer* buf = GST_PAD_PROBE_INFO_BUFFER(info);
     g_mutex_lock(&st->mu);
     GstClockTime in = st->fade_in, from = st->out_from, to = st->out_to;
@@ -981,12 +981,12 @@ static GstPadProbeReturn on_fade_buffer(GstPad* pad, GstPadProbeInfo* info, gpoi
 
 // ── Visualizer tap ──────────────────────────────────────────────────────────
 
-#define VIBEZ_TAP_SIZE (1u << 18) // over a second at 192 kHz; a power of two
+#define MULTISTREAMER_TAP_SIZE (1u << 18) // over a second at 192 kHz; a power of two
 
 // on_tap_buffer copies samples for the visualizer. It never changes the buffer
 // and does nothing while the visualizer is off.
 static GstPadProbeReturn on_tap_buffer(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
-    VibezGstState* st = (VibezGstState*)user_data;
+    MultiStreamerGstState* st = (MultiStreamerGstState*)user_data;
     g_mutex_lock(&st->mu);
     gboolean on = st->tap != NULL;
     g_mutex_unlock(&st->mu);
@@ -1034,7 +1034,7 @@ static GstPadProbeReturn on_tap_buffer(GstPad* pad, GstPadProbeInfo* info, gpoin
                      : fmt == 2 ? (gdouble)((const gfloat*)map.data)[k]
                                 : ((const gdouble*)map.data)[k];
             }
-            st->tap[(st->tap_n + i) & (VIBEZ_TAP_SIZE - 1)] = (gfloat)(sum / ch);
+            st->tap[(st->tap_n + i) & (MULTISTREAMER_TAP_SIZE - 1)] = (gfloat)(sum / ch);
         }
         st->tap_n += frames;
         st->tap_end = start + gst_util_uint64_scale_int(frames, GST_SECOND, rate);
@@ -1044,8 +1044,8 @@ static GstPadProbeReturn on_tap_buffer(GstPad* pad, GstPadProbeInfo* info, gpoin
     return GST_PAD_PROBE_OK;
 }
 
-static void vibez_tap_enable(VibezGstState* st, gboolean on) {
-    gfloat* fresh = on ? g_new0(gfloat, VIBEZ_TAP_SIZE) : NULL;
+static void multistreamer_tap_enable(MultiStreamerGstState* st, gboolean on) {
+    gfloat* fresh = on ? g_new0(gfloat, MULTISTREAMER_TAP_SIZE) : NULL;
     g_mutex_lock(&st->mu);
     if (!on || !st->tap) {
         gfloat* old = st->tap;
@@ -1058,17 +1058,17 @@ static void vibez_tap_enable(VibezGstState* st, gboolean on) {
     g_free(fresh);
 }
 
-static gint vibez_tap_rate(VibezGstState* st) {
+static gint multistreamer_tap_rate(MultiStreamerGstState* st) {
     g_mutex_lock(&st->mu);
     gint r = st->tap ? st->tap_rate : 0;
     g_mutex_unlock(&st->mu);
     return r;
 }
 
-// vibez_tap_read copies the n samples around the moment now being heard. The tap
+// multistreamer_tap_read copies the n samples around the moment now being heard. The tap
 // sits ahead of the output buffers, so the newest samples are still to come.
 // It fails when that moment is not in the tap, such as just after a seek.
-static gboolean vibez_tap_read(GstElement* p, VibezGstState* st, gint rate, gfloat* out, guint n) {
+static gboolean multistreamer_tap_read(GstElement* p, MultiStreamerGstState* st, gint rate, gfloat* out, guint n) {
     GstClock* clock = gst_element_get_clock(p);
     if (!clock) return FALSE;
     GstClockTime t = gst_clock_get_time(clock), base = gst_element_get_base_time(p);
@@ -1081,9 +1081,9 @@ static gboolean vibez_tap_read(GstElement* p, VibezGstState* st, gint rate, gflo
         guint64 ahead = st->tap_end > t ? gst_util_uint64_scale_int(st->tap_end - t, rate, GST_SECOND) : 0;
         ahead = ahead > n / 2 ? ahead - n / 2 : 0;
         gboolean stale = st->tap_end + GST_SECOND / 2 < t;
-        if (!stale && ahead + n <= MIN(st->tap_n, VIBEZ_TAP_SIZE)) {
+        if (!stale && ahead + n <= MIN(st->tap_n, MULTISTREAMER_TAP_SIZE)) {
             guint64 from = st->tap_n - ahead - n;
-            for (guint i = 0; i < n; i++) out[i] = st->tap[(from + i) & (VIBEZ_TAP_SIZE - 1)];
+            for (guint i = 0; i < n; i++) out[i] = st->tap[(from + i) & (MULTISTREAMER_TAP_SIZE - 1)];
             ok = TRUE;
         }
     }
@@ -1091,17 +1091,17 @@ static gboolean vibez_tap_read(GstElement* p, VibezGstState* st, gint rate, gflo
     return ok;
 }
 
-// vibez_rg_wrap_filter returns a bin of "format ! volume ! inner", or inner
+// multistreamer_rg_wrap_filter returns a bin of "format ! volume ! inner", or inner
 // itself when the elements (coreelements, gst-plugins-base) are missing.
-static GstElement* vibez_rg_wrap_filter(GstElement* inner, VibezGstState* st) {
-    GstElement* fmt = gst_element_factory_make("capsfilter", "vibez-rg-format");
-    GstElement* vol = gst_element_factory_make("volume", "vibez-rg-volume");
+static GstElement* multistreamer_rg_wrap_filter(GstElement* inner, MultiStreamerGstState* st) {
+    GstElement* fmt = gst_element_factory_make("capsfilter", "multistreamer-rg-format");
+    GstElement* vol = gst_element_factory_make("volume", "multistreamer-rg-volume");
     if (!fmt || !vol) {
         if (fmt) gst_object_unref(fmt);
         if (vol) gst_object_unref(vol);
         return inner;
     }
-    GstElement* bin = gst_bin_new("vibez-filter-bin");
+    GstElement* bin = gst_bin_new("multistreamer-filter-bin");
     gst_bin_add_many(GST_BIN(bin), fmt, vol, inner, NULL);
     gst_element_link_many(fmt, vol, inner, NULL);
     GstPad* sink = gst_element_get_static_pad(fmt, "sink");
@@ -1122,7 +1122,7 @@ static GstElement* vibez_rg_wrap_filter(GstElement* inner, VibezGstState* st) {
 }
 
 static void on_about_to_finish(GstElement* playbin, gpointer user_data) {
-    VibezGstState* st = (VibezGstState*)user_data;
+    MultiStreamerGstState* st = (MultiStreamerGstState*)user_data;
     if (!st) return;
     gchar* uri = NULL;
     g_mutex_lock(&st->mu);
@@ -1131,26 +1131,26 @@ static void on_about_to_finish(GstElement* playbin, gpointer user_data) {
         st->next_uri = NULL;
     }
     if (uri) {
-        st->trim_next = vibez_uri_is_whole_track(uri);
-        vibez_loud_stage(st, uri);
+        st->trim_next = multistreamer_uri_is_whole_track(uri);
+        multistreamer_loud_stage(st, uri);
     }
     g_mutex_unlock(&st->mu);
     if (!uri) return;
 
     g_object_set(G_OBJECT(playbin), "uri", uri, NULL);
-    GstStructure* s = gst_structure_new("vibez-about-to-finish",
+    GstStructure* s = gst_structure_new("multistreamer-about-to-finish",
         "uri", G_TYPE_STRING, uri, NULL);
     gst_element_post_message(playbin, gst_message_new_application(GST_OBJECT(playbin), s));
     g_free(uri);
 }
 
-static VibezGstState* vibez_gst_state_new(void) {
-    VibezGstState* st = g_new0(VibezGstState, 1);
+static MultiStreamerGstState* multistreamer_gst_state_new(void) {
+    MultiStreamerGstState* st = g_new0(MultiStreamerGstState, 1);
     g_mutex_init(&st->mu);
     return st;
 }
 
-static void vibez_gst_state_set_next_uri(VibezGstState* st, const char* uri) {
+static void multistreamer_gst_state_set_next_uri(MultiStreamerGstState* st, const char* uri) {
     if (!st) return;
     g_mutex_lock(&st->mu);
     g_free(st->next_uri);
@@ -1158,7 +1158,7 @@ static void vibez_gst_state_set_next_uri(VibezGstState* st, const char* uri) {
     g_mutex_unlock(&st->mu);
 }
 
-static void vibez_gst_state_free(VibezGstState* st) {
+static void multistreamer_gst_state_free(MultiStreamerGstState* st) {
     if (!st) return;
     g_mutex_lock(&st->mu);
     g_free(st->next_uri);
@@ -1171,7 +1171,7 @@ static void vibez_gst_state_free(VibezGstState* st) {
     g_mutex_clear(&st->mu);
     g_free(st);
 }
-static int vibez_gst_has_element(const char* name) {
+static int multistreamer_gst_has_element(const char* name) {
     GstElementFactory* f = gst_element_factory_find(name);
     if (f) {
         gst_object_unref(f);
@@ -1180,7 +1180,7 @@ static int vibez_gst_has_element(const char* name) {
     return 0;
 }
 
-static void vibez_gst_set_element_rank(const char* name, int rank) {
+static void multistreamer_gst_set_element_rank(const char* name, int rank) {
     GstElementFactory* f = gst_element_factory_find(name);
     if (f) {
         gst_plugin_feature_set_rank(GST_PLUGIN_FEATURE(f), (guint)rank);
@@ -1188,7 +1188,7 @@ static void vibez_gst_set_element_rank(const char* name, int rank) {
     }
 }
 
-static int vibez_gst_get_element_rank(const char* name) {
+static int multistreamer_gst_get_element_rank(const char* name) {
     GstElementFactory* f = gst_element_factory_find(name);
     if (!f) return -1;
     guint r = gst_plugin_feature_get_rank(GST_PLUGIN_FEATURE(f));
@@ -1196,30 +1196,30 @@ static int vibez_gst_get_element_rank(const char* name) {
     return (int)r;
 }
 
-static void vibez_gst_init(void) {
+static void multistreamer_gst_init(void) {
     if (!gst_is_initialized())
         gst_init(NULL, NULL);
-    // vibezaacparse outranks aacparse (PRIMARY + 1). aacparse stays in
+    // multistreameraacparse outranks aacparse (PRIMARY + 1). aacparse stays in
     // lost-sync mode after a stream starts and drops a whole frame whenever a
     // read ends a few bytes into the next ADTS header, which loses several
     // 23 ms frames at the start of every track. Our stream always comes from
-    // our own server as clean ADTS, which vibezaacparse frames exactly.
-    gst_element_register(NULL, "vibezaacparse", GST_RANK_PRIMARY + 2, vibez_aac_parse_get_type());
-    // Prefer vibezhttpsrc over souphttpsrc for local loopback streams so GStreamer
+    // our own server as clean ADTS, which multistreameraacparse frames exactly.
+    gst_element_register(NULL, "multistreameraacparse", GST_RANK_PRIMARY + 2, multistreamer_aac_parse_get_type());
+    // Prefer multistreamerhttpsrc over souphttpsrc for local loopback streams so GStreamer
     // does not dlopen libgstsoup/libsoup/libgnutls/libsqlite3 on the loopback path.
-    gst_element_register(NULL, "vibezhttpsrc", GST_RANK_PRIMARY + 1, vibez_http_src_get_type());
+    gst_element_register(NULL, "multistreamerhttpsrc", GST_RANK_PRIMARY + 1, multistreamer_http_src_get_type());
     // Disable remote HTTP sources and adaptive playlist demuxers so GStreamer
     // can never issue outbound network requests or parse nested remote manifests.
     const char* disabled[] = {"hlsdemux", "dashdemux", "mssdemux", "souphttpsrc", "curlhttpsrc", "neonhttpsrc", NULL};
     for (int i = 0; disabled[i] != NULL; i++) {
-        vibez_gst_set_element_rank(disabled[i], GST_RANK_NONE);
+        multistreamer_gst_set_element_rank(disabled[i], GST_RANK_NONE);
     }
 }
 
-static int vibez_gst_has_aac_decoder(void) {
+static int multistreamer_gst_has_aac_decoder(void) {
     const char* candidates[] = {"avdec_aac", "faad", "fdkaacdec", NULL};
     for (int i = 0; candidates[i] != NULL; i++) {
-        if (vibez_gst_has_element(candidates[i])) {
+        if (multistreamer_gst_has_element(candidates[i])) {
             return 1;
         }
     }
@@ -1229,7 +1229,7 @@ static int vibez_gst_has_aac_decoder(void) {
 // on_filter_buffer applies the built-in 10-band biquad equalizer when
 // gstreamer1.0-plugins-good's equalizer-10bands is not installed.
 static GstPadProbeReturn on_filter_buffer(GstPad* pad, GstPadProbeInfo* info, gpointer user_data) {
-    VibezGstState* st = (VibezGstState*)user_data;
+    MultiStreamerGstState* st = (MultiStreamerGstState*)user_data;
     GstBuffer* buf = GST_PAD_PROBE_INFO_BUFFER(info);
     if (!buf) return GST_PAD_PROBE_OK;
 
@@ -1256,14 +1256,14 @@ static GstPadProbeReturn on_filter_buffer(GstPad* pad, GstPadProbeInfo* info, gp
 
     g_mutex_lock(&st->mu);
     if (st->eq_ver != st->eq_seen || st->eq_rate != rate) {
-        for (int b = 0; b < VIBEZ_EQ_BANDS; b++) {
-            vibez_biquad_design(&st->eq_bank[b], (double)rate, vibez_eq_freqs[b], st->eq_gains[b]);
+        for (int b = 0; b < MULTISTREAMER_EQ_BANDS; b++) {
+            multistreamer_biquad_design(&st->eq_bank[b], (double)rate, multistreamer_eq_freqs[b], st->eq_gains[b]);
         }
         st->eq_seen = st->eq_ver;
         st->eq_rate = rate;
     }
     gboolean any_active = FALSE;
-    for (int b = 0; b < VIBEZ_EQ_BANDS; b++) {
+    for (int b = 0; b < MULTISTREAMER_EQ_BANDS; b++) {
         if (st->eq_bank[b].active) {
             any_active = TRUE;
             break;
@@ -1284,8 +1284,8 @@ static GstPadProbeReturn on_filter_buffer(GstPad* pad, GstPadProbeInfo* info, gp
             for (size_t f = 0; f < frames; f++) {
                 for (int c = 0; c < channels; c++) {
                     double x = (double)samples[f * (size_t)channels + (size_t)c];
-                    for (int b = 0; b < VIBEZ_EQ_BANDS; b++) {
-                        if (st->eq_bank[b].active) x = vibez_biquad_run(&st->eq_bank[b], x, c);
+                    for (int b = 0; b < MULTISTREAMER_EQ_BANDS; b++) {
+                        if (st->eq_bank[b].active) x = multistreamer_biquad_run(&st->eq_bank[b], x, c);
                     }
                     if (!isfinite(x)) x = 0.0;
                     if (x > 32767.0) x = 32767.0;
@@ -1300,8 +1300,8 @@ static GstPadProbeReturn on_filter_buffer(GstPad* pad, GstPadProbeInfo* info, gp
                 for (int c = 0; c < channels; c++) {
                     double x = (double)samples[f * (size_t)channels + (size_t)c];
                     if (!isfinite(x)) x = 0.0;
-                    for (int b = 0; b < VIBEZ_EQ_BANDS; b++) {
-                        if (st->eq_bank[b].active) x = vibez_biquad_run(&st->eq_bank[b], x, c);
+                    for (int b = 0; b < MULTISTREAMER_EQ_BANDS; b++) {
+                        if (st->eq_bank[b].active) x = multistreamer_biquad_run(&st->eq_bank[b], x, c);
                     }
                     if (!isfinite(x)) x = 0.0;
                     if (x > 1.0) x = 1.0;
@@ -1367,7 +1367,7 @@ static void on_deep_element_added(GstBin* bin, GstBin* sub_bin, GstElement* elem
     }
 }
 
-// vibez_gst_new creates a playbin pipeline (falling back to playbin3), and
+// multistreamer_gst_new creates a playbin pipeline (falling back to playbin3), and
 // attaches a 10-band equalizer audio-filter when gstreamer1.0-plugins-good is
 // installed (an identity filter with embedded biquad DSP otherwise, to carry
 // both the priming trim and the 10-band EQ). playbin is preferred over playbin3
@@ -1376,9 +1376,9 @@ static void on_deep_element_added(GstBin* bin, GstBin* sub_bin, GstElement* elem
 //
 // sinkDesc, when set, is a gst-launch bin description that replaces the audio
 // output. Tests use it to capture the samples that would reach the device.
-static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const char* sinkDesc) {
-    GstElement* p = gst_element_factory_make("playbin", "vibez-audio");
-    if (!p) p = gst_element_factory_make("playbin3", "vibez-audio");
+static GstElement* multistreamer_gst_new(GstElement** eqOut, MultiStreamerGstState* st, const char* sinkDesc) {
+    GstElement* p = gst_element_factory_make("playbin", "multistreamer-audio");
+    if (!p) p = gst_element_factory_make("playbin3", "multistreamer-audio");
     if (p) {
         // Audio-only playback flags (GST_PLAY_FLAG_AUDIO | GST_PLAY_FLAG_SOFT_VOLUME)
         // skip video/subtitle/vis/deinterlace bins even when files embed cover art.
@@ -1392,23 +1392,23 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const ch
         g_signal_connect(p, "about-to-finish", G_CALLBACK(on_about_to_finish), (gpointer)st);
         g_signal_connect(p, "source-setup", G_CALLBACK(on_source_setup), NULL);
         g_signal_connect(p, "deep-element-added", G_CALLBACK(on_deep_element_added), NULL);
-        const char* null_env = getenv("VIBEZ_NULL_AUDIO");
+        const char* null_env = getenv("MULTISTREAMER_NULL_AUDIO");
         if (sinkDesc && sinkDesc[0] != '\0') {
             GstElement* sink = gst_parse_bin_from_description(sinkDesc, TRUE, NULL);
             if (sink) g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
         } else if (null_env && strcmp(null_env, "1") == 0) {
-            GstElement* fake = gst_element_factory_make("fakesink", "vibez-nullsink");
+            GstElement* fake = gst_element_factory_make("fakesink", "multistreamer-nullsink");
             if (fake) {
                 g_object_set(G_OBJECT(fake), "sync", (gboolean)TRUE, NULL);
                 g_object_set(G_OBJECT(p), "audio-sink", fake, NULL);
             }
-        } else if (!vibez_gst_has_element("autoaudiosink")) {
+        } else if (!multistreamer_gst_has_element("autoaudiosink")) {
             // autoaudiosink ships in gst-plugins-good (libgstautodetect). When
             // it is absent, explicitly select pipewiresink, pulsesink, or
             // alsasink (which ships in gst-plugins-base).
             const char* sinks[] = {"pipewiresink", "pulsesink", "alsasink", NULL};
             for (int i = 0; sinks[i] != NULL; i++) {
-                GstElement* sink = gst_element_factory_make(sinks[i], "vibez-sink");
+                GstElement* sink = gst_element_factory_make(sinks[i], "multistreamer-sink");
                 if (sink) {
                     g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
                     break;
@@ -1417,20 +1417,20 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const ch
         }
         GstElement* filter = NULL;
         if (eqOut) {
-            filter = gst_element_factory_make("equalizer-10bands", "vibez-eq");
+            filter = gst_element_factory_make("equalizer-10bands", "multistreamer-eq");
             *eqOut = filter;
         }
         // When equalizer-10bands is unavailable, identity carries both the
         // priming trim event probe and the embedded 10-band biquad buffer probe.
         gboolean use_embedded_eq = (filter == NULL);
-        if (!filter) filter = gst_element_factory_make("identity", "vibez-filter");
+        if (!filter) filter = gst_element_factory_make("identity", "multistreamer-filter");
         if (filter) {
             GstPad* tap = gst_element_get_static_pad(filter, "src");
             if (tap) {
                 gst_pad_add_probe(tap, GST_PAD_PROBE_TYPE_BUFFER, on_tap_buffer, st, NULL);
                 gst_object_unref(tap);
             }
-            g_object_set(G_OBJECT(p), "audio-filter", vibez_rg_wrap_filter(filter, st), NULL);
+            g_object_set(G_OBJECT(p), "audio-filter", multistreamer_rg_wrap_filter(filter, st), NULL);
             GstPad* sp = gst_element_get_static_pad(filter, "sink");
             if (sp) {
                 gst_pad_add_probe(sp, GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM, on_filter_event, st, NULL);
@@ -1444,19 +1444,19 @@ static GstElement* vibez_gst_new(GstElement** eqOut, VibezGstState* st, const ch
     return p;
 }
 
-// vibez_gst_set_output stops playback and selects the output: an ALSA device,
+// multistreamer_gst_set_output stops playback and selects the output: an ALSA device,
 // opened directly, or the normal output when device is empty. It returns
 // whether the device could be opened. The sound server may need a moment to
 // close it.
-static gboolean vibez_gst_set_output(GstElement* p, const char* device) {
+static gboolean multistreamer_gst_set_output(GstElement* p, const char* device) {
     gst_element_set_state(p, GST_STATE_NULL);
-    const char* null_env = getenv("VIBEZ_NULL_AUDIO");
+    const char* null_env = getenv("MULTISTREAMER_NULL_AUDIO");
     if (null_env && strcmp(null_env, "1") == 0) return TRUE;
     if (device[0] == '\0') {
         g_object_set(G_OBJECT(p), "audio-sink", NULL, NULL);
         return TRUE;
     }
-    GstElement* sink = gst_element_factory_make("alsasink", "vibez-direct");
+    GstElement* sink = gst_element_factory_make("alsasink", "multistreamer-direct");
     if (!sink) return FALSE;
     gst_object_ref_sink(sink);
     g_object_set(G_OBJECT(sink), "device", device, NULL);
@@ -1471,8 +1471,8 @@ static gboolean vibez_gst_set_output(GstElement* p, const char* device) {
     return ok;
 }
 
-static void vibez_gst_set_eq_band(GstElement* eq, VibezGstState* st, gint idx, gdouble gain) {
-    if (idx < 0 || idx >= VIBEZ_EQ_BANDS) return;
+static void multistreamer_gst_set_eq_band(GstElement* eq, MultiStreamerGstState* st, gint idx, gdouble gain) {
+    if (idx < 0 || idx >= MULTISTREAMER_EQ_BANDS) return;
     if (gain < -24.0) gain = -24.0;
     if (gain > 12.0) gain = 12.0;
     if (st) {
@@ -1488,7 +1488,7 @@ static void vibez_gst_set_eq_band(GstElement* eq, VibezGstState* st, gint idx, g
     }
 }
 
-static void vibez_gst_set_uri(GstElement* p, VibezGstState* st, const char* uri, guint64 fade_in) {
+static void multistreamer_gst_set_uri(GstElement* p, MultiStreamerGstState* st, const char* uri, guint64 fade_in) {
     // Use READY (not NULL) to release the current media while keeping the
     // pipeline and its PipeWire/PulseAudio connection alive. Going to NULL
     // would tear down the audio sink and create a new OS-level player entry
@@ -1504,10 +1504,10 @@ static void vibez_gst_set_uri(GstElement* p, VibezGstState* st, const char* uri,
         gst_element_set_state(p, GST_STATE_READY);
     }
     g_mutex_lock(&st->mu);
-    st->trim_next = vibez_uri_is_whole_track(uri);
-    vibez_loud_stage(st, uri);
+    st->trim_next = multistreamer_uri_is_whole_track(uri);
+    multistreamer_loud_stage(st, uri);
     st->fade_in_next = fade_in;
-    for (int b = 0; b < VIBEZ_EQ_BANDS; b++) {
+    for (int b = 0; b < MULTISTREAMER_EQ_BANDS; b++) {
         st->eq_bank[b].z1[0] = st->eq_bank[b].z1[1] = 0.0;
         st->eq_bank[b].z2[0] = st->eq_bank[b].z2[1] = 0.0;
     }
@@ -1515,11 +1515,11 @@ static void vibez_gst_set_uri(GstElement* p, VibezGstState* st, const char* uri,
     g_object_set(G_OBJECT(p), "uri", uri, NULL);
 }
 
-static void vibez_gst_play(GstElement* p)  { gst_element_set_state(p, GST_STATE_PLAYING); }
-static void vibez_gst_pause(GstElement* p) { gst_element_set_state(p, GST_STATE_PAUSED);  }
-static void vibez_gst_stop(GstElement* p)  { gst_element_set_state(p, GST_STATE_NULL);    }
+static void multistreamer_gst_play(GstElement* p)  { gst_element_set_state(p, GST_STATE_PLAYING); }
+static void multistreamer_gst_pause(GstElement* p) { gst_element_set_state(p, GST_STATE_PAUSED);  }
+static void multistreamer_gst_stop(GstElement* p)  { gst_element_set_state(p, GST_STATE_NULL);    }
 
-static void vibez_gst_seek(GstElement* p, gint64 pos_ns) {
+static void multistreamer_gst_seek(GstElement* p, gint64 pos_ns) {
     const GstSeekFlags flags = (GstSeekFlags)(GST_SEEK_FLAG_FLUSH | GST_SEEK_FLAG_KEY_UNIT);
     if (gst_element_seek_simple(p, GST_FORMAT_TIME, flags, pos_ns)) return;
     // A pipeline that is still opening its file refuses to seek. Wait for it.
@@ -1527,26 +1527,26 @@ static void vibez_gst_seek(GstElement* p, gint64 pos_ns) {
     gst_element_seek_simple(p, GST_FORMAT_TIME, flags, pos_ns);
 }
 
-static void vibez_gst_set_volume(GstElement* p, gdouble v) {
+static void multistreamer_gst_set_volume(GstElement* p, gdouble v) {
     g_object_set(G_OBJECT(p), "volume", v, NULL);
 }
 
-static gint64 vibez_gst_position(GstElement* p) {
+static gint64 multistreamer_gst_position(GstElement* p) {
     gint64 v = GST_CLOCK_TIME_NONE;
     gst_element_query_position(p, GST_FORMAT_TIME, &v);
     return v;
 }
 
-static gint64 vibez_gst_duration(GstElement* p) {
+static gint64 multistreamer_gst_duration(GstElement* p) {
     gint64 v = GST_CLOCK_TIME_NONE;
     gst_element_query_duration(p, GST_FORMAT_TIME, &v);
     return v;
 }
 
-// vibez_gst_wait_bus blocks until a relevant message arrives on bus or the bus
+// multistreamer_gst_wait_bus blocks until a relevant message arrives on bus or the bus
 // begins flushing. Returns the GstMessageType (0 = flushing/unavailable, -1 = ignored).
 // For ERROR or APPLICATION messages, *strOut is set to a g_strdup'd string (caller frees).
-static gint vibez_gst_wait_bus(GstElement* p, GstBus* bus, gchar** strOut) {
+static gint multistreamer_gst_wait_bus(GstElement* p, GstBus* bus, gchar** strOut) {
     if (!p || !bus) return 0;
     GstMessage* msg = gst_bus_timed_pop_filtered(
         bus,
@@ -1561,7 +1561,7 @@ static gint vibez_gst_wait_bus(GstElement* p, GstBus* bus, gchar** strOut) {
         }
     } else if (t == (gint)GST_MESSAGE_APPLICATION && strOut) {
         const GstStructure* s = gst_message_get_structure(msg);
-        if (s && gst_structure_has_name(s, "vibez-about-to-finish")) {
+        if (s && gst_structure_has_name(s, "multistreamer-about-to-finish")) {
             const gchar* u = gst_structure_get_string(s, "uri");
             if (u) *strOut = g_strdup(u);
         } else {
@@ -1585,23 +1585,23 @@ static gint vibez_gst_wait_bus(GstElement* p, GstBus* bus, gchar** strOut) {
     return t;
 }
 
-static void vibez_gst_wake_bus(GstBus* bus) {
+static void multistreamer_gst_wake_bus(GstBus* bus) {
     if (!bus) return;
     gst_bus_set_flushing(bus, FALSE);
-    GstStructure* s = gst_structure_new_empty("vibez-bus-wake");
+    GstStructure* s = gst_structure_new_empty("multistreamer-bus-wake");
     GstMessage* msg = gst_message_new_application(NULL, s);
     if (msg) {
         gst_bus_post(bus, msg);
     }
 }
 
-static void vibez_gst_unref_bus(GstBus* bus) {
+static void multistreamer_gst_unref_bus(GstBus* bus) {
     if (bus) gst_object_unref(bus);
 }
 
-static void vibez_gst_free(gchar* s) { g_free(s); }
+static void multistreamer_gst_free(gchar* s) { g_free(s); }
 
-static void vibez_gst_destroy(GstElement* p) {
+static void multistreamer_gst_destroy(GstElement* p) {
     gst_element_set_state(p, GST_STATE_NULL);
     gst_object_unref(p);
 }
@@ -1619,8 +1619,8 @@ import (
 	"time"
 	"unsafe"
 
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/spectrum"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/spectrum"
 )
 
 const aacDecoderHelp = "install gstreamer1.0-libav or gstreamer1.0-plugins-bad (Debian/Ubuntu) / gst-libav or gst-plugins-bad (Arch/Fedora)"
@@ -1635,7 +1635,7 @@ type Player struct {
 	pipeline      *C.GstElement
 	bus           *C.GstBus
 	eq            *C.GstElement
-	st            *C.VibezGstState
+	st            *C.MultiStreamerGstState
 	committedURI  string
 	onEOS         func()
 	onError       func(error)
@@ -1655,11 +1655,11 @@ func New() (*Player, error) {
 
 // newWithSink is New with the audio output replaced by a gst-launch bin
 // description. An empty description selects the normal output.
-func initGStreamer() { once.Do(func() { C.vibez_gst_init() }) }
+func initGStreamer() { once.Do(func() { C.multistreamer_gst_init() }) }
 
 func newWithSink(sinkDesc string) (*Player, error) {
 	initGStreamer()
-	st := C.vibez_gst_state_new()
+	st := C.multistreamer_gst_state_new()
 	p := &Player{
 		st:   st,
 		stop: make(chan struct{}),
@@ -1669,9 +1669,9 @@ func newWithSink(sinkDesc string) (*Player, error) {
 	var eq *C.GstElement
 	desc := C.CString(sinkDesc)
 	defer C.free(unsafe.Pointer(desc))
-	pl := C.vibez_gst_new(&eq, st, desc) //nolint:gocritic // CGO wrapper triggers false-positive dupSubExpr
+	pl := C.multistreamer_gst_new(&eq, st, desc) //nolint:gocritic // CGO wrapper triggers false-positive dupSubExpr
 	if pl == nil {
-		C.vibez_gst_state_free(st)
+		C.multistreamer_gst_state_free(st)
 		return nil, fmt.Errorf("gst: playbin3/playbin element unavailable — is gstreamer1.0-plugins-base installed?")
 	}
 	p.busWake = make(chan struct{}, 1)
@@ -1687,35 +1687,35 @@ func newWithSink(sinkDesc string) (*Player, error) {
 
 // EnsureAACDecoder verifies that a GStreamer AAC decoder plugin (avdec_aac,
 // faad, or fdkaacdec) is installed for Apple Music AAC streaming. HTTP source
-// handling and ADTS frame parsing have embedded fallbacks (vibezhttpsrc and
-// vibezaacparse) so gstreamer1.0-plugins-good is not required.
+// handling and ADTS frame parsing have embedded fallbacks (multistreamerhttpsrc and
+// multistreameraacparse) so gstreamer1.0-plugins-good is not required.
 func EnsureAACDecoder() error {
-	once.Do(func() { C.vibez_gst_init() })
-	if C.vibez_gst_has_aac_decoder() == 0 {
+	once.Do(func() { C.multistreamer_gst_init() })
+	if C.multistreamer_gst_has_aac_decoder() == 0 {
 		return fmt.Errorf("gst: no GStreamer AAC decoder plugin found — %s", aacDecoderHelp)
 	}
 	return nil
 }
 
 func setElementRank(name string, rank int) {
-	once.Do(func() { C.vibez_gst_init() })
+	once.Do(func() { C.multistreamer_gst_init() })
 	cs := C.CString(name)
 	defer C.free(unsafe.Pointer(cs))
-	C.vibez_gst_set_element_rank(cs, C.int(rank))
+	C.multistreamer_gst_set_element_rank(cs, C.int(rank))
 }
 
 func getElementRank(name string) int {
-	once.Do(func() { C.vibez_gst_init() })
+	once.Do(func() { C.multistreamer_gst_init() })
 	cs := C.CString(name)
 	defer C.free(unsafe.Pointer(cs))
-	return int(C.vibez_gst_get_element_rank(cs))
+	return int(C.multistreamer_gst_get_element_rank(cs))
 }
 
 func hasElement(name string) bool {
-	once.Do(func() { C.vibez_gst_init() })
+	once.Do(func() { C.multistreamer_gst_init() })
 	cs := C.CString(name)
 	defer C.free(unsafe.Pointer(cs))
-	return C.vibez_gst_has_element(cs) != 0
+	return C.multistreamer_gst_has_element(cs) != 0
 }
 
 func uriIsLoopbackHTTP(uri string) bool {
@@ -1724,7 +1724,7 @@ func uriIsLoopbackHTTP(uri string) bool {
 	}
 	cs := C.CString(uri)
 	defer C.free(unsafe.Pointer(cs))
-	return C.vibez_uri_is_loopback_http(cs) != 0
+	return C.multistreamer_uri_is_loopback_http(cs) != 0
 }
 
 func isAllowedPlayURI(raw string) bool {
@@ -1800,7 +1800,7 @@ func (p *Player) SetNextURI(uri string) {
 	}
 	p.mu.Lock()
 	if p.st != nil {
-		C.vibez_gst_state_set_next_uri(p.st, cs)
+		C.multistreamer_gst_state_set_next_uri(p.st, cs)
 	}
 	p.mu.Unlock()
 }
@@ -1817,7 +1817,7 @@ func (p *Player) FadeOut(from, to time.Duration) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.st != nil {
-		C.vibez_set_fade_out(p.st, C.guint64(max(0, from)), C.guint64(max(0, to))) //nolint:gosec // not negative
+		C.multistreamer_set_fade_out(p.st, C.guint64(max(0, from)), C.guint64(max(0, to))) //nolint:gosec // not negative
 	}
 }
 
@@ -1830,7 +1830,7 @@ func (p *Player) SetFloat(on bool) {
 		if on {
 			b = 1
 		}
-		C.vibez_set_float(p.st, b)
+		C.multistreamer_set_float(p.st, b)
 	}
 }
 
@@ -1842,7 +1842,7 @@ func (p *Player) SetLoudness(uri string, gain, peak float64) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.st != nil {
-		C.vibez_loud_set(p.st, cs, C.gdouble(gain), C.gdouble(peak))
+		C.multistreamer_loud_set(p.st, cs, C.gdouble(gain), C.gdouble(peak))
 	}
 }
 
@@ -1860,11 +1860,11 @@ func (p *Player) playURIs(uri, next string, fadeIn time.Duration) {
 		return
 	}
 	if p.st != nil {
-		C.vibez_gst_state_set_next_uri(p.st, cn)
+		C.multistreamer_gst_state_set_next_uri(p.st, cn)
 	}
 	p.committedURI = ""
-	C.vibez_gst_set_uri(p.pipeline, p.st, cs, C.guint64(max(0, fadeIn))) //nolint:gosec // not negative
-	C.vibez_gst_play(p.pipeline)
+	C.multistreamer_gst_set_uri(p.pipeline, p.st, cs, C.guint64(max(0, fadeIn))) //nolint:gosec // not negative
+	C.multistreamer_gst_play(p.pipeline)
 	p.wakeBus()
 }
 
@@ -1872,7 +1872,7 @@ func (p *Player) playURIs(uri, next string, fadeIn time.Duration) {
 func (p *Player) Play() {
 	p.mu.Lock()
 	if p.pipeline != nil {
-		C.vibez_gst_play(p.pipeline)
+		C.multistreamer_gst_play(p.pipeline)
 		p.wakeBus()
 	}
 	p.mu.Unlock()
@@ -1889,7 +1889,7 @@ func (p *Player) wakeBus() {
 func (p *Player) Pause() {
 	p.mu.Lock()
 	if p.pipeline != nil {
-		C.vibez_gst_pause(p.pipeline)
+		C.multistreamer_gst_pause(p.pipeline)
 	}
 	p.mu.Unlock()
 }
@@ -1902,17 +1902,17 @@ func (p *Player) Stop() {
 		return
 	}
 	if p.st != nil {
-		C.vibez_gst_state_set_next_uri(p.st, nil)
+		C.multistreamer_gst_state_set_next_uri(p.st, nil)
 	}
 	p.committedURI = ""
-	C.vibez_gst_stop(p.pipeline)
+	C.multistreamer_gst_stop(p.pipeline)
 }
 
 // Seek seeks to the given position within the current stream.
 func (p *Player) Seek(pos time.Duration) {
 	p.mu.Lock()
 	if p.pipeline != nil {
-		C.vibez_gst_seek(p.pipeline, C.gint64(pos.Nanoseconds()))
+		C.multistreamer_gst_seek(p.pipeline, C.gint64(pos.Nanoseconds()))
 	}
 	p.mu.Unlock()
 }
@@ -1928,10 +1928,10 @@ func (p *Player) SetOutput(device string) error {
 		return nil
 	}
 	if p.st != nil {
-		C.vibez_gst_state_set_next_uri(p.st, nil)
+		C.multistreamer_gst_state_set_next_uri(p.st, nil)
 	}
 	p.committedURI = ""
-	if C.vibez_gst_set_output(p.pipeline, cs) == 0 {
+	if C.multistreamer_gst_set_output(p.pipeline, cs) == 0 {
 		return errors.New("the device is busy or cannot be opened")
 	}
 	return nil
@@ -1945,7 +1945,7 @@ func (p *Player) SetVolume(v float64) {
 	v = min(max(v, 0), 1)
 	p.mu.Lock()
 	if p.pipeline != nil {
-		C.vibez_gst_set_volume(p.pipeline, C.gdouble(v))
+		C.multistreamer_gst_set_volume(p.pipeline, C.gdouble(v))
 	}
 	p.mu.Unlock()
 }
@@ -1959,7 +1959,7 @@ func (p *Player) SetSpectrum(on bool) {
 		if on {
 			b = 1
 		}
-		C.vibez_tap_enable(p.st, b)
+		C.multistreamer_tap_enable(p.st, b)
 	}
 }
 
@@ -1976,12 +1976,12 @@ func (p *Player) heard() ([]float32, int) {
 	if p.pipeline == nil || p.st == nil {
 		return nil, 0
 	}
-	rate := C.vibez_tap_rate(p.st)
+	rate := C.multistreamer_tap_rate(p.st)
 	if rate <= 0 {
 		return nil, 0
 	}
 	buf := make([]float32, spectrum.WindowSize(int(rate)))
-	if C.vibez_tap_read(p.pipeline, p.st, rate, (*C.gfloat)(unsafe.Pointer(&buf[0])), C.guint(len(buf))) == 0 { //nolint:gosec // buffer and length match
+	if C.multistreamer_tap_read(p.pipeline, p.st, rate, (*C.gfloat)(unsafe.Pointer(&buf[0])), C.guint(len(buf))) == 0 { //nolint:gosec // buffer and length match
 		return nil, 0
 	}
 	return buf, int(rate)
@@ -1989,9 +1989,9 @@ func (p *Player) heard() ([]float32, int) {
 
 // ReplayGain modes for SetReplayGain.
 const (
-	ReplayGainOff   = int(C.VIBEZ_RG_OFF)
-	ReplayGainTrack = int(C.VIBEZ_RG_TRACK)
-	ReplayGainAlbum = int(C.VIBEZ_RG_ALBUM)
+	ReplayGainOff   = int(C.MULTISTREAMER_RG_OFF)
+	ReplayGainTrack = int(C.MULTISTREAMER_RG_TRACK)
+	ReplayGainAlbum = int(C.MULTISTREAMER_RG_ALBUM)
 )
 
 // SetReplayGain applies the loudness tags of each stream. Unknown modes count
@@ -2003,7 +2003,7 @@ func (p *Player) SetReplayGain(mode int) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.pipeline != nil {
-		C.vibez_gst_set_replaygain(p.st, C.gint(mode))
+		C.multistreamer_gst_set_replaygain(p.st, C.gint(mode))
 	}
 }
 
@@ -2020,7 +2020,7 @@ func (p *Player) SetEqualizer(gains []float64) {
 		if i < len(gains) && !math.IsNaN(gains[i]) && !math.IsInf(gains[i], 0) {
 			gain = gains[i]
 		}
-		C.vibez_gst_set_eq_band(p.eq, p.st, C.gint(i), C.gdouble(gain))
+		C.multistreamer_gst_set_eq_band(p.eq, p.st, C.gint(i), C.gdouble(gain))
 	}
 }
 
@@ -2031,7 +2031,7 @@ func (p *Player) Position() time.Duration {
 		p.mu.Unlock()
 		return 0
 	}
-	ns := int64(C.vibez_gst_position(p.pipeline))
+	ns := int64(C.multistreamer_gst_position(p.pipeline))
 	p.mu.Unlock()
 	if ns < 0 {
 		return 0
@@ -2046,7 +2046,7 @@ func (p *Player) Duration() time.Duration {
 		p.mu.Unlock()
 		return 0
 	}
-	ns := int64(C.vibez_gst_duration(p.pipeline))
+	ns := int64(C.multistreamer_gst_duration(p.pipeline))
 	p.mu.Unlock()
 	if ns < 0 {
 		return 0
@@ -2061,21 +2061,21 @@ func (p *Player) Destroy() {
 		p.mu.Lock()
 		bus := p.bus
 		p.mu.Unlock()
-		C.vibez_gst_wake_bus(bus)
+		C.multistreamer_gst_wake_bus(bus)
 		p.wg.Wait()
 		p.cbWg.Wait()
 		p.mu.Lock()
 		if p.bus != nil {
-			C.vibez_gst_unref_bus(p.bus)
+			C.multistreamer_gst_unref_bus(p.bus)
 			p.bus = nil
 		}
 		if p.pipeline != nil {
-			C.vibez_gst_destroy(p.pipeline)
+			C.multistreamer_gst_destroy(p.pipeline)
 			p.pipeline = nil
 		}
 		p.eq = nil
 		if p.st != nil {
-			C.vibez_gst_state_free(p.st)
+			C.multistreamer_gst_state_free(p.st)
 			p.st = nil
 		}
 		p.mu.Unlock()
@@ -2122,7 +2122,7 @@ func (p *Player) busLoop() {
 		default:
 		}
 		var strOut *C.gchar
-		t := C.vibez_gst_wait_bus(pipeline, bus, &strOut) //nolint:gocritic // false positive: CGO AST confuses dupSubExpr
+		t := C.multistreamer_gst_wait_bus(pipeline, bus, &strOut) //nolint:gocritic // false positive: CGO AST confuses dupSubExpr
 		if t == 0 {
 			select {
 			case <-p.stop:
@@ -2133,7 +2133,7 @@ func (p *Player) busLoop() {
 		}
 		if t < 0 {
 			if strOut != nil {
-				C.vibez_gst_free(strOut)
+				C.multistreamer_gst_free(strOut)
 			}
 			continue
 		}
@@ -2147,7 +2147,7 @@ func (p *Player) handleBusMessage(msgType C.GstMessageType, strOut *C.gchar) {
 		var uri string
 		if strOut != nil {
 			uri = C.GoString((*C.char)(unsafe.Pointer(strOut)))
-			C.vibez_gst_free(strOut)
+			C.multistreamer_gst_free(strOut)
 		}
 		if uri != "" {
 			p.mu.Lock()
@@ -2177,7 +2177,7 @@ func (p *Player) handleBusMessage(msgType C.GstMessageType, strOut *C.gchar) {
 		var msg string
 		if strOut != nil {
 			msg = provider.Clean(C.GoString((*C.char)(unsafe.Pointer(strOut))))
-			C.vibez_gst_free(strOut)
+			C.multistreamer_gst_free(strOut)
 		}
 		// gst-libav's AIFF demuxer only handles 16-bit, and playbin picks it
 		// only when aiffparse (plugins-bad) is missing. The debug text names

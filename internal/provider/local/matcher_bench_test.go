@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider/local"
+	"github.com/sailoukik/MultiStreamer/internal/provider/local"
 )
 
 func writeBenchFLAC(tb testing.TB, path string, d time.Duration, comments map[string]string) {
@@ -27,7 +27,7 @@ func writeBenchFLAC(tb testing.TB, path string, d time.Duration, comments map[st
 	buf.Write(si[:])
 
 	var vc bytes.Buffer
-	const vendor = "vibez-bench"
+	const vendor = "multistreamer-bench"
 	_ = binary.Write(&vc, binary.LittleEndian, uint32(len(vendor)))
 	vc.WriteString(vendor)
 	_ = binary.Write(&vc, binary.LittleEndian, uint32(len(comments))) //nolint:gosec // G115: small map in benchmark fixture

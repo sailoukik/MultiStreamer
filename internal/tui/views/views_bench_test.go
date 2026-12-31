@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player"
 )
 
 func BenchmarkRenderGlowTitle(b *testing.B) {

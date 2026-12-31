@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/player/gst"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/player/gst"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // fadeFake is an engine whose clock the test sets.
@@ -196,7 +196,7 @@ func TestFadeFor(t *testing.T) {
 // TestCrossfadeWithRealEngines plays three short files and checks that they
 // overlap: the queue must finish earlier than the files take end to end.
 func TestCrossfadeWithRealEngines(t *testing.T) {
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	dir := t.TempDir()
 	const rate, seconds = 8000, 4
 	var tracks []provider.Track

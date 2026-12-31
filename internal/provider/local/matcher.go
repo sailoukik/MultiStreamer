@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // FallbackDurationTolerance is the maximum duration difference allowed when

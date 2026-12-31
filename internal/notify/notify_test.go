@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 type fakeSubPlayer struct {
@@ -59,7 +59,7 @@ func TestService_DeduplicatesPauseResumeAndCoalescesRapidSkips(t *testing.T) {
 	sender := newStubSender()
 
 	svc := Start(p, Options{
-		IconPath:      "/tmp/vibez.png",
+		IconPath:      "/tmp/multistreamer.png",
 		CoalesceDelay: 40 * time.Millisecond,
 		Sender:        sender,
 	})
@@ -129,7 +129,7 @@ func TestService_DeduplicatesPauseResumeAndCoalescesRapidSkips(t *testing.T) {
 	if len(sent) != 3 {
 		t.Fatalf("got %d notifications, want 3: %+v", len(sent), sent)
 	}
-	if sent[0].Title != "Song A" || sent[0].Body != "Artist A — Album A" || sent[0].IconPath != "/tmp/vibez.png" {
+	if sent[0].Title != "Song A" || sent[0].Body != "Artist A — Album A" || sent[0].IconPath != "/tmp/multistreamer.png" {
 		t.Errorf("first notification not sanitized/formatted properly: %+v", sent[0])
 	}
 	if sent[2].Title != "Final Track" || sent[2].Body != "Final Artist" {

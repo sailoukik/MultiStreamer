@@ -6,7 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
-	"github.com/simone-vibes/vibez/internal/tui/bigtext"
+	"github.com/sailoukik/MultiStreamer/internal/tui/bigtext"
 )
 
 const (

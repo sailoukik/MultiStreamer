@@ -8,7 +8,7 @@
 //
 // Why a window and not Windows.Media.Playback.MediaPlayer: a MediaPlayer
 // would also hand out SMTC (with its CommandManager disabled), but activating
-// it brings up a second Media Foundation playback pipeline that vibez never
+// it brings up a second Media Foundation playback pipeline that MultiStreamer never
 // uses, while GetForWindow only needs user32 and the SMTC runtime class. It is
 // the documented interop path for desktop apps, and the one Chromium and
 // Firefox use. The window is a normal hidden top-level window: GetForWindow
@@ -17,7 +17,7 @@
 // MinGW has no C++/WinRT, so the code calls the raw WinRT ABI, declared in
 // smtc_winrt_abi_windows.h (see there for why not the MinGW headers). The WinRT
 // entry points are resolved from combase.dll at run time, as the audio sink
-// does for Media Foundation, so vibez.exe gains no WinRT import and a system
+// does for Media Foundation, so multistreamer.exe gains no WinRT import and a system
 // without WinRT reports an error instead of failing to start.
 
 #include "smtc_windows.h"
@@ -37,11 +37,11 @@
 
 namespace {
 
-namespace abi = vibez_winrt;
+namespace abi = multistreamer_winrt;
 
 constexpr UINT kMsgApply = WM_APP + 1;
 constexpr UINT kMsgClose = WM_APP + 2;
-constexpr wchar_t kWindowClass[] = L"VibezSMTCWindow";
+constexpr wchar_t kWindowClass[] = L"MultiStreamerSMTCWindow";
 
 struct WinRtApi {
     HRESULT(WINAPI* getActivationFactory)(HSTRING, REFIID, void**) = nullptr;
@@ -148,8 +148,8 @@ private:
 
 struct Callbacks {
     uintptr_t userData = 0;
-    vibez_smtc_event_cb_t onEvent = nullptr;
-    vibez_smtc_error_cb_t onError = nullptr;
+    multistreamer_smtc_event_cb_t onEvent = nullptr;
+    multistreamer_smtc_error_cb_t onError = nullptr;
     std::shared_ptr<Gate> gate = std::make_shared<Gate>();
 
     void event(int ev, int64_t positionHns) const {
@@ -204,11 +204,11 @@ public:
         if (FAILED(args->get_Button(&button))) return S_OK;
         int ev = 0;
         switch (button) {
-        case abi::SystemMediaTransportControlsButton_Play: ev = VIBEZ_SMTC_EVENT_PLAY; break;
-        case abi::SystemMediaTransportControlsButton_Pause: ev = VIBEZ_SMTC_EVENT_PAUSE; break;
-        case abi::SystemMediaTransportControlsButton_Stop: ev = VIBEZ_SMTC_EVENT_STOP; break;
-        case abi::SystemMediaTransportControlsButton_Next: ev = VIBEZ_SMTC_EVENT_NEXT; break;
-        case abi::SystemMediaTransportControlsButton_Previous: ev = VIBEZ_SMTC_EVENT_PREVIOUS; break;
+        case abi::SystemMediaTransportControlsButton_Play: ev = MULTISTREAMER_SMTC_EVENT_PLAY; break;
+        case abi::SystemMediaTransportControlsButton_Pause: ev = MULTISTREAMER_SMTC_EVENT_PAUSE; break;
+        case abi::SystemMediaTransportControlsButton_Stop: ev = MULTISTREAMER_SMTC_EVENT_STOP; break;
+        case abi::SystemMediaTransportControlsButton_Next: ev = MULTISTREAMER_SMTC_EVENT_NEXT; break;
+        case abi::SystemMediaTransportControlsButton_Previous: ev = MULTISTREAMER_SMTC_EVENT_PREVIOUS; break;
         default: return S_OK;
         }
         cb_.event(ev, 0);
@@ -226,7 +226,7 @@ public:
         if (!args) return S_OK;
         abi::TimeSpan pos{};
         if (FAILED(args->get_RequestedPlaybackPosition(&pos))) return S_OK;
-        cb_.event(VIBEZ_SMTC_EVENT_SEEK, pos.Duration);
+        cb_.event(MULTISTREAMER_SMTC_EVENT_SEEK, pos.Duration);
         return S_OK;
     }
 };
@@ -236,7 +236,7 @@ struct Pending {
     std::wstring title, artist, album, artworkUrl;
     bool allowLoopbackArtwork = false;
     bool hasStatus = false;
-    int status = VIBEZ_SMTC_STATUS_CLOSED;
+    int status = MULTISTREAMER_SMTC_STATUS_CLOSED;
     bool hasTimeline = false;
     int64_t positionHns = 0;
     int64_t durationHns = 0;
@@ -263,7 +263,7 @@ public:
         return hr;
     }
 
-    void queue(const vibez_smtc_update_t& u) {
+    void queue(const multistreamer_smtc_update_t& u) {
         bool wake;
         {
             std::lock_guard<std::mutex> lock(mu_);
@@ -398,7 +398,7 @@ private:
             *stage = "RegisterClassExW";
             return HRESULT_FROM_WIN32(GetLastError());
         }
-        HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, kWindowClass, L"vibez", WS_OVERLAPPED, 0, 0, 0, 0, nullptr,
+        HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW, kWindowClass, L"multistreamer", WS_OVERLAPPED, 0, 0, 0, 0, nullptr,
                                 nullptr, inst, this);
         if (!hwnd) {
             *stage = "CreateWindowExW";
@@ -520,7 +520,7 @@ private:
             }
             if (!smtc_) break;
 
-            if (p.hasStatus && p.status == VIBEZ_SMTC_STATUS_CLOSED) {
+            if (p.hasStatus && p.status == MULTISTREAMER_SMTC_STATUS_CLOSED) {
                 check("put_PlaybackStatus", smtc_->put_PlaybackStatus(abi::MediaPlaybackStatus_Closed));
                 check("ClearAll", updater_->ClearAll());
                 check("Update", updater_->Update());
@@ -648,7 +648,7 @@ private:
 
 extern "C" {
 
-vibez_smtc_t vibez_smtc_create(uintptr_t user_data, vibez_smtc_event_cb_t on_event, vibez_smtc_error_cb_t on_error,
+multistreamer_smtc_t multistreamer_smtc_create(uintptr_t user_data, multistreamer_smtc_event_cb_t on_event, multistreamer_smtc_error_cb_t on_error,
                                int32_t* hr_out, const char** stage_out) {
     Callbacks cb;
     cb.userData = user_data;
@@ -666,12 +666,12 @@ vibez_smtc_t vibez_smtc_create(uintptr_t user_data, vibez_smtc_event_cb_t on_eve
     return s;
 }
 
-void vibez_smtc_update(vibez_smtc_t handle, const vibez_smtc_update_t* u) {
+void multistreamer_smtc_update(multistreamer_smtc_t handle, const multistreamer_smtc_update_t* u) {
     if (!handle || !u) return;
     static_cast<Session*>(handle)->queue(*u);
 }
 
-void vibez_smtc_destroy(vibez_smtc_t handle) {
+void multistreamer_smtc_destroy(multistreamer_smtc_t handle) {
     if (!handle) return;
     auto* s = static_cast<Session*>(handle);
     s->stop();

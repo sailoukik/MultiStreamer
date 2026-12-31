@@ -2,7 +2,7 @@
 
 package browserless
 
-import "github.com/simone-vibes/vibez/internal/player/gst"
+import "github.com/sailoukik/MultiStreamer/internal/player/gst"
 
 func newAudioSink() (audioSink, error) {
 	if err := gst.EnsureAACDecoder(); err != nil {

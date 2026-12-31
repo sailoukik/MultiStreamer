@@ -16,10 +16,10 @@ const windowsPowerShellAUMID = `{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPo
 const windowsToastScript = `$ErrorActionPreference = 'Stop'
 [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
 [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null
-$title = [System.Security.SecurityElement]::Escape($env:VIBEZ_NOTIFY_TITLE)
-$body = [System.Security.SecurityElement]::Escape($env:VIBEZ_NOTIFY_BODY)
+$title = [System.Security.SecurityElement]::Escape($env:MULTISTREAMER_NOTIFY_TITLE)
+$body = [System.Security.SecurityElement]::Escape($env:MULTISTREAMER_NOTIFY_BODY)
 $xml = New-Object Windows.Data.Xml.Dom.XmlDocument
-$xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$title</text><text>$body</text><text placement='attribution'>vibez</text></binding></visual></toast>")
+$xml.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$title</text><text>$body</text><text placement='attribution'>MultiStreamer</text></binding></visual></toast>")
 $toast = New-Object Windows.UI.Notifications.ToastNotification $xml
 [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('` + windowsPowerShellAUMID + `').Show($toast)`
 
@@ -43,8 +43,8 @@ func (s *windowsSender) Send(ctx context.Context, n Notification) error {
 	// Pass track metadata via environment variables (XML-escaped inside the
 	// constant script) rather than interpolating into the command line.
 	cmd.Env = append(os.Environ(),
-		"VIBEZ_NOTIFY_TITLE="+n.Title,
-		"VIBEZ_NOTIFY_BODY="+body,
+		"MULTISTREAMER_NOTIFY_TITLE="+n.Title,
+		"MULTISTREAMER_NOTIFY_BODY="+body,
 	)
 	return cmd.Run()
 }

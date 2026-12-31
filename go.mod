@@ -1,4 +1,4 @@
-module github.com/simone-vibes/vibez
+module github.com/sailoukik/MultiStreamer
 
 go 1.26.12
 

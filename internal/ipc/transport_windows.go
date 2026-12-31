@@ -37,7 +37,7 @@ func DefaultEndpoint() (string, error) {
 		return "", err
 	}
 	sum := sha256.Sum256([]byte(sidStr))
-	return `\\.\pipe\vibez-control-` + hex.EncodeToString(sum[:8]), nil
+	return `\\.\pipe\multistreamer-control-` + hex.EncodeToString(sum[:8]), nil
 }
 
 func tokenPathForEndpoint(endpoint string) (string, error) {
@@ -46,7 +46,7 @@ func tokenPathForEndpoint(endpoint string) (string, error) {
 		return "", errors.New("ipc: cannot determine Windows user cache directory")
 	}
 	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(endpoint))))
-	return filepath.Join(base, "vibez", "control-"+hex.EncodeToString(sum[:6])+".token"), nil
+	return filepath.Join(base, "multistreamer", "control-"+hex.EncodeToString(sum[:6])+".token"), nil
 }
 
 func listenLocal(endpoint string) (net.Listener, error) {

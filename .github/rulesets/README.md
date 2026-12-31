@@ -1,6 +1,6 @@
 # GitHub Rulesets
 
-These JSON files define the repository rulesets for vibez. They can be imported
+These JSON files define the repository rulesets for MultiStreamer. They can be imported
 via the GitHub UI without needing admin API access.
 
 ## How to apply

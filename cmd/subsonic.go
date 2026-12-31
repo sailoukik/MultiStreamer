@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/term"
-	"github.com/simone-vibes/vibez/internal/config"
-	"github.com/simone-vibes/vibez/internal/provider/subsonic"
+	"github.com/sailoukik/MultiStreamer/internal/config"
+	"github.com/sailoukik/MultiStreamer/internal/provider/subsonic"
 	"github.com/spf13/cobra"
 )
 
@@ -69,7 +69,7 @@ still gives access to your account on that server, so keep the file private.`,
 		if err := cfg.Save(cfgFile); err != nil {
 			return fmt.Errorf("saving config: %w", err)
 		}
-		fmt.Println("Connected. Start with: vibez --subsonic")
+		fmt.Println("Connected. Start with: multistreamer --subsonic")
 		return nil
 	},
 }

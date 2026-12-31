@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 // Repeat mode constants matching MusicKit.PlayerRepeatMode values.
@@ -144,7 +144,7 @@ type QueueSnapshot struct {
 	ShuffleMode bool
 }
 
-// QueueRestorer is implemented by players whose queue can be saved when vibez
+// QueueRestorer is implemented by players whose queue can be saved when MultiStreamer
 // closes and brought back later (#321).
 type QueueRestorer interface {
 	// QueueSnapshot returns the current queue. It still works after Close.

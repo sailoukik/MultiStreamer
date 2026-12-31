@@ -9,15 +9,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/player/browserless/cdm"
+	"github.com/sailoukik/MultiStreamer/internal/player/browserless/cdm"
 )
 
 // Downloads the real Widevine CDM from Google's CDN and loads it in-process
 // through the C++ bridge. This is the check that the MinGW-built host matches
 // the MSVC-built CDM's ABI. It needs the network, so it is opt-in.
 func TestWindowsRealCDMLoads(t *testing.T) {
-	if os.Getenv("VIBEZ_TEST_NETWORK") != "1" {
-		t.Skip("set VIBEZ_TEST_NETWORK=1 to download and load the real Widevine CDM")
+	if os.Getenv("MULTISTREAMER_TEST_NETWORK") != "1" {
+		t.Skip("set MULTISTREAMER_TEST_NETWORK=1 to download and load the real Widevine CDM")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()

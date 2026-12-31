@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (

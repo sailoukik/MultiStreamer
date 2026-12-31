@@ -1,10 +1,10 @@
-id: io.github.simonepelosi.vibez
+id: io.github.sailoukik.MultiStreamer
 
 runtime: org.gnome.Platform
 runtime-version: '46'
 sdk: org.gnome.Sdk
 
-command: vibez
+command: multistreamer
 
 tags:
   - music
@@ -18,31 +18,31 @@ finish-args:
   - --socket=pulseaudio
   # MPRIS D-Bus interface so the desktop can control playback.
   # Do not add --socket=session-bus: --own-name relies on xdg-dbus-proxy to
-  # restrict D-Bus exposure strictly to vibez's MPRIS2 service name.
-  - --own-name=org.mpris.MediaPlayer2.vibez
+  # restrict D-Bus exposure strictly to MultiStreamer's MPRIS2 service name.
+  - --own-name=org.mpris.MediaPlayer2.multistreamer
   # Standalone Widevine CDM is cached here on first run. Flatpak remaps
   # $XDG_CACHE_HOME → ~/.var/app/APP_ID/cache/ automatically.
-  - --filesystem=xdg-cache/vibez:create
+  - --filesystem=xdg-cache/multistreamer:create
   # Config and auth tokens
-  - --filesystem=xdg-config/vibez:create
+  - --filesystem=xdg-config/multistreamer:create
   # Terminal colours / raw mode
   - --env=TERM=xterm-256color
   - --env=COLORTERM=truecolor
 
 modules:
-  - name: vibez
+  - name: multistreamer
     buildsystem: simple
     build-commands:
-      - install -Dm755 vibez /app/bin/vibez
-      - install -Dm644 io.github.simonepelosi.vibez.desktop /app/share/applications/io.github.simonepelosi.vibez.desktop
-      - install -Dm644 logo.png /app/share/icons/hicolor/512x512/apps/io.github.simonepelosi.vibez.png
+      - install -Dm755 multistreamer /app/bin/multistreamer
+      - install -Dm644 io.github.sailoukik.MultiStreamer.desktop /app/share/applications/io.github.sailoukik.MultiStreamer.desktop
+      - install -Dm644 logo.png /app/share/icons/hicolor/512x512/apps/io.github.sailoukik.MultiStreamer.png
     sources:
       - type: file
-        path: vibez
+        path: multistreamer
         sha256: 0000000000000000000000000000000000000000000000000000000000000000
         only-arches:
           - x86_64
       - type: file
-        path: io.github.simonepelosi.vibez.desktop
+        path: io.github.sailoukik.MultiStreamer.desktop
       - type: file
         path: logo.png

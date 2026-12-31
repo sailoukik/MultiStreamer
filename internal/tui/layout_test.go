@@ -11,10 +11,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
-	"github.com/simone-vibes/vibez/internal/player"
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/tui/art"
-	"github.com/simone-vibes/vibez/internal/tui/views"
+	"github.com/sailoukik/MultiStreamer/internal/player"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/tui/art"
+	"github.com/sailoukik/MultiStreamer/internal/tui/views"
 )
 
 func newModernTestModel(t *testing.T, plyr player.Player, w, h int) *Model {
@@ -468,7 +468,7 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 			m.playerState.Loading = mode.loading
 
 			var baseLines []string
-			var bearStart, vibezIdx int
+			var bearStart, brandIdx int
 			for idx, step := range glowSteps {
 				m.glowStep = step
 				lines := strings.Split(ansi.Strip(m.View().Content), "\n")
@@ -478,34 +478,34 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 				if idx == 0 {
 					baseLines = lines
 					bearStart = strings.Index(lines[0], "ʕ")
-					vibezIdx = strings.Index(lines[0], "vibez")
-					if bearStart < 0 || vibezIdx <= bearStart {
+					brandIdx = strings.Index(lines[0], "MultiStreamer")
+					if bearStart < 0 || brandIdx <= bearStart {
 						t.Fatalf("unexpected header layout in %q", lines[0])
 					}
 					continue
 				}
 
-				// Line 0: only the 5-col bear inside [bearStart:vibezIdx] may change.
+				// Line 0: only the 5-col bear inside [bearStart:brandIdx] may change.
 				if w := ansi.StringWidth(lines[0]); w != 140 {
 					t.Fatalf("art=%v mode=%s step=%d line[0] width = %d, want 140", artOn, mode.name, step, w)
 				}
 				curBearStart := strings.Index(lines[0], "ʕ")
-				curVibezIdx := strings.Index(lines[0], "vibez")
-				if curBearStart != bearStart || curVibezIdx < 0 {
-					t.Fatalf("art=%v mode=%s step=%d header bear/vibez shifted: bear %d->%d, vibez %d",
-						artOn, mode.name, step, bearStart, curBearStart, curVibezIdx)
+				curbrandIdx := strings.Index(lines[0], "MultiStreamer")
+				if curBearStart != bearStart || curbrandIdx < 0 {
+					t.Fatalf("art=%v mode=%s step=%d header bear/multistreamer shifted: bear %d->%d, multistreamer %d",
+						artOn, mode.name, step, bearStart, curBearStart, curbrandIdx)
 				}
-				if got, want := ansi.StringWidth(lines[0][curBearStart:curVibezIdx]), 6; got != want {
+				if got, want := ansi.StringWidth(lines[0][curBearStart:curbrandIdx]), 6; got != want {
 					t.Fatalf("art=%v mode=%s step=%d bear+gap width = %d, want %d (%q)",
-						artOn, mode.name, step, got, want, lines[0][curBearStart:curVibezIdx])
+						artOn, mode.name, step, got, want, lines[0][curBearStart:curbrandIdx])
 				}
 				if lines[0][:curBearStart] != baseLines[0][:bearStart] {
 					t.Fatalf("art=%v mode=%s step=%d header prefix drifted: %q vs %q",
 						artOn, mode.name, step, lines[0][:curBearStart], baseLines[0][:bearStart])
 				}
-				if lines[0][curVibezIdx:] != baseLines[0][vibezIdx:] {
-					t.Fatalf("art=%v mode=%s step=%d header after vibez shifted:\ngot:  %q\nwant: %q",
-						artOn, mode.name, step, lines[0][curVibezIdx:], baseLines[0][vibezIdx:])
+				if lines[0][curbrandIdx:] != baseLines[0][brandIdx:] {
+					t.Fatalf("art=%v mode=%s step=%d header after multistreamer shifted:\ngot:  %q\nwant: %q",
+						artOn, mode.name, step, lines[0][curbrandIdx:], baseLines[0][brandIdx:])
 				}
 
 				// Lines 1..height-1 must remain byte-for-byte identical across ticks,

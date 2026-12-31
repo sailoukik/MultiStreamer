@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (
@@ -24,9 +24,9 @@ const (
 	MethodControl = "control"
 )
 
-// ErrNotRunning indicates that no running vibez instance with MCP IPC enabled
+// ErrNotRunning indicates that no running MultiStreamer instance with MCP IPC enabled
 // could be reached at the configured control socket/pipe.
-var ErrNotRunning = errors.New("vibez is not running with MCP IPC enabled (start vibez with --mcp-ipc or set \"mcp_ipc\": true in config.json)")
+var ErrNotRunning = errors.New("multistreamer is not running with MCP IPC enabled (start multistreamer with --mcp-ipc or set \"mcp_ipc\": true in config.json)")
 
 // QueueReader is optionally implemented by Player backends that expose their
 // live queue and current index (e.g. browserless.Player and demo.Player).

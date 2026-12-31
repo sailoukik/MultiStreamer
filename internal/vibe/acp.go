@@ -17,7 +17,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/version"
+	"github.com/sailoukik/MultiStreamer/internal/version"
 )
 
 const (
@@ -210,7 +210,7 @@ type acpProc struct {
 }
 
 func startACPProc(ctx context.Context, agent, bin, model string) (*acpProc, error) {
-	tmpDir, err := os.MkdirTemp("", "vibez-acp-*")
+	tmpDir, err := os.MkdirTemp("", "multistreamer-acp-*")
 	if err != nil {
 		return nil, fmt.Errorf("create acp temp dir: %w", err)
 	}
@@ -481,7 +481,7 @@ func (p *acpProc) handleAgentRequest(id json.RawMessage, method string, params j
 		"id":      id,
 		"error": map[string]any{
 			"code":    -32601,
-			"message": "client method disabled in vibez vibe sandbox",
+			"message": "client method disabled in multistreamer vibe sandbox",
 		},
 	})
 }
@@ -544,7 +544,7 @@ func (p *acpProc) initialize(ctx context.Context) error {
 			"terminal": false,
 		},
 		"clientInfo": map[string]string{
-			"name":    "vibez",
+			"name":    "multistreamer",
 			"version": version.Version,
 		},
 	})

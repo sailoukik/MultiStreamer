@@ -12,8 +12,8 @@ func TestWindowsToastScript_UsesRegisteredAUMIDAndAttribution(t *testing.T) {
 		windowsPowerShellAUMID,
 		"ToastGeneric",
 		"placement='attribution'",
-		"SecurityElement]::Escape($env:VIBEZ_NOTIFY_TITLE)",
-		"SecurityElement]::Escape($env:VIBEZ_NOTIFY_BODY)",
+		"SecurityElement]::Escape($env:MULTISTREAMER_NOTIFY_TITLE)",
+		"SecurityElement]::Escape($env:MULTISTREAMER_NOTIFY_BODY)",
 	} {
 		if !strings.Contains(windowsToastScript, want) {
 			t.Errorf("windowsToastScript missing %q", want)

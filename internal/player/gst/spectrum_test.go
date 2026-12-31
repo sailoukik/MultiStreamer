@@ -28,7 +28,7 @@ func TestSpectrumMatchesWhatIsHeard(t *testing.T) {
 	if err := os.WriteFile(f, wav, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("VIBEZ_NULL_AUDIO", "1")
+	t.Setenv("MULTISTREAMER_NULL_AUDIO", "1")
 	p, err := New()
 	if err != nil {
 		t.Fatal(err)

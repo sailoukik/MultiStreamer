@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/simone-vibes/vibez/internal/provider"
-	"github.com/simone-vibes/vibez/internal/tui/views"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/tui/views"
 )
 
 // containerSpy records the sources passed with queue operations.

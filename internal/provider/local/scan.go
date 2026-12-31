@@ -16,7 +16,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/simone-vibes/vibez/internal/provider"
+	"github.com/sailoukik/MultiStreamer/internal/provider"
 )
 
 const (
@@ -439,7 +439,7 @@ func scanCachePath(dir string) string {
 	}
 	sum := sha256.Sum256([]byte(clean))
 	name := "local-scan-" + hex.EncodeToString(sum[:]) + ".json"
-	return filepath.Join(cacheRoot, "vibez", name)
+	return filepath.Join(cacheRoot, "multistreamer", name)
 }
 
 func isSafeCacheNode(path string, wantDir bool) bool {

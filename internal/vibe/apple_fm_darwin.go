@@ -23,7 +23,7 @@ var appleFMHelperSource []byte
 
 const (
 	appleFMFrameworkPath = "/System/Library/Frameworks/FoundationModels.framework"
-	appleFMSiblingBinary = "vibez-apple-fm"
+	appleFMSiblingBinary = "multistreamer-apple-fm"
 )
 
 var (
@@ -45,7 +45,7 @@ func appleFMCacheDir() (string, error) {
 	if err != nil || strings.TrimSpace(base) == "" {
 		return "", errors.New("cannot determine user cache directory")
 	}
-	return filepath.Join(base, "vibez"), nil
+	return filepath.Join(base, "multistreamer"), nil
 }
 
 func verifyOwnedExecutable(path string) error {
@@ -225,7 +225,7 @@ func compileAppleFMHelper(ctx context.Context, swiftc, sdk, cacheDir, dstPath st
 	if err := os.WriteFile(srcPath, appleFMHelperSource, 0o600); err != nil {
 		return "", fmt.Errorf("write apple-fm helper source: %w", err)
 	}
-	tmpBin := filepath.Join(tmpDir, "vibez-apple-fm")
+	tmpBin := filepath.Join(tmpDir, "multistreamer-apple-fm")
 
 	compileCtx := ctx
 	var cancel context.CancelFunc
