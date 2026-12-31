@@ -10,9 +10,29 @@ One terminal music player for your local lossless library and your streaming ser
 Local files, Apple Music, Navidrome and YouTube Music share one library, queue and search, and each
 source plays at the best quality it offers. Made by [Sai Loukik](https://github.com/sailoukik).
 
+## Install
+
+**Linux:** install [GStreamer](docs/INSTALL.md#linux), then run
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.sh | sh
+```
+
+**Windows:** paste the [PowerShell commands](docs/INSTALL.md#windows), or take the zip from the
+[latest release](https://github.com/sailoukik/MultiStreamer/releases/latest).
+
+Then play your music:
+
+```sh
+multistreamer --local --music-dir ~/Music
+```
+
+New here? The [tutorial](docs/TUTORIAL.md) takes ten minutes. The [guide](docs/GUIDE.md) lists every key, command and
+setting. To build it yourself, see the [install page](docs/INSTALL.md#build-it-yourself).
+
 ## Status
 
-Early development. On Linux it has:
+Early development. Windows plays local files, with lyrics and the equalizer. On Linux it also has:
 
 - Navidrome and Subsonic servers, in the same search and queue as local files.
 - YouTube Music without an account, in the same search and queue as local files.
@@ -23,7 +43,7 @@ Early development. On Linux it has:
 - Crossfade: `:crossfade 5` for five seconds, `:crossfade off` for gapless (the default). Consecutive
   tracks of an album always stay gapless.
 - Spectrum visualizer in Now Playing: `:spectrum` turns it on or off.
-- Apple Music and your own files in one search, library and queue: `./multistreamer --hybrid --music-dir ~/Music`.
+- Apple Music and your own files in one search, library and queue: `multistreamer --hybrid --music-dir ~/Music`.
   Songs you own as lossless files play from disk. Not yet tried with a real account.
 - Working shuffle: every track plays once per pass.
 - Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
@@ -39,42 +59,13 @@ MultiStreamer's volume, where 100% leaves the samples unaltered. `:exclusive off
 
 | Source | Status |
 |---|---|
-| Local files (FLAC, ALAC, WAV, MP3, Opus and more) | Works |
+| Local files (FLAC, ALAC, WAV, MP3 and more) | Works |
 | Apple Music | Works; needs a subscription and an Apple developer token |
 | Navidrome / Subsonic | Works on Linux; streams your original files, never transcoded |
 | YouTube Music | Works on Linux without an account; about 130 kbps Opus; needs yt-dlp |
 | Spotify | Planned |
 
 See [ROADMAP.md](ROADMAP.md) for the order of work.
-
-## Build and run (Linux)
-
-You need Go, a C/C++ compiler, `pkg-config`, GStreamer with the base and good plugins, and an
-AAC decoder. On Arch:
-
-```sh
-sudo pacman -Syu --needed go gcc pkgconf gstreamer gst-plugins-base gst-plugins-good gst-libav
-```
-
-Then:
-
-```sh
-git clone https://github.com/sailoukik/MultiStreamer
-cd MultiStreamer
-make build
-./multistreamer --local --music-dir ~/Music   # your own files
-./multistreamer auth subsonic login           # connect to your Navidrome or Subsonic server once
-./multistreamer --subsonic                    # your server, plus local files if a music folder is set
-./multistreamer --youtube                     # YouTube Music, plus local files if a music folder is set
-./multistreamer --demo                        # try the interface with fake data
-```
-
-`--youtube` needs a recent [yt-dlp](https://github.com/yt-dlp/yt-dlp) and a JavaScript runtime for it, such as
-Deno. If songs are refused, update yt-dlp first. To use a copy that is not on your `PATH`, set `yt_dlp_path` in
-`~/.config/multistreamer/config.json`. Songs are streamed, not saved. YouTube does not offer or approve this kind of access,
-and its terms restrict it, so whether to use it is your decision.
-
-All features, key bindings and settings are described in the [guide](docs/GUIDE.md).
 
 ## License
 

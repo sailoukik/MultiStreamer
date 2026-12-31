@@ -1,0 +1,127 @@
+# Install MultiStreamer
+
+Downloads exist for 64-bit Linux and Windows on Intel and AMD processors. After installing, follow the
+[tutorial](TUTORIAL.md).
+
+| | Linux | Windows |
+|---|---|---|
+| Your own music files | FLAC, ALAC and AAC (M4A), WAV, AIFF, MP3, OGG | FLAC, ALAC and AAC (M4A), WAV, MP3 |
+| YouTube Music, Navidrome / Subsonic | Yes | Not yet |
+| Lyrics, equalizer, themes, media keys | Yes | Yes |
+| Crossfade, ReplayGain, spectrum, exclusive output | Yes | Not yet |
+| Apple Music | With your own [developer token](#apple-music) | With your own [developer token](#apple-music) |
+
+## Linux
+
+**1. Install GStreamer**, which decodes and plays the music.
+
+Arch:
+
+```sh
+sudo pacman -Syu --needed gst-plugins-base gst-plugins-good gst-libav
+```
+
+Ubuntu 24.04, Debian 13 or newer:
+
+```sh
+sudo apt install gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio
+```
+
+Fedora:
+
+```sh
+sudo dnf install gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav
+```
+
+**2. Install MultiStreamer.** This downloads the latest release, checks it and puts it in `~/.local/bin`. You can
+[read the script](../scripts/install.sh) first.
+
+```sh
+curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.sh | sh
+```
+
+**3. Open a new terminal** and check it:
+
+```sh
+multistreamer version
+```
+
+**4. Only for YouTube Music:** install a recent [yt-dlp](https://github.com/yt-dlp/yt-dlp/wiki/Installation) and
+[Deno](https://docs.deno.com/runtime/getting_started/installation/), which yt-dlp needs for YouTube.
+
+## Windows
+
+Use Windows 10 or 11 with [Windows Terminal](https://aka.ms/terminal), which Windows 11 already includes.
+
+**1. Open PowerShell** and paste this. It installs MultiStreamer for your user only, so it needs no administrator rights:
+
+```powershell
+$dir = "$env:LOCALAPPDATA\Programs\MultiStreamer"
+$zip = "$env:TEMP\multistreamer.zip"
+New-Item -ItemType Directory -Force $dir | Out-Null
+Invoke-WebRequest https://github.com/sailoukik/MultiStreamer/releases/latest/download/multistreamer_windows_amd64.zip -OutFile $zip
+Expand-Archive -Force $zip $dir
+$path = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($path -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$path;$dir", "User") }
+```
+
+**2. Open a new terminal** and check it:
+
+```powershell
+multistreamer version
+```
+
+The program is not code-signed, so Windows SmartScreen may warn about it. You can
+[check your download](#check-a-download) before choosing **More info → Run anyway**.
+
+## Update
+
+- **Linux:** run the install command again.
+- **Windows:** close MultiStreamer and run the PowerShell commands again.
+
+Your settings are kept.
+
+## Remove
+
+- **Linux:** `rm ~/.local/bin/multistreamer`. Settings are in `~/.config/multistreamer`, caches in `~/.cache/multistreamer`.
+- **Windows:** delete `%LOCALAPPDATA%\Programs\MultiStreamer`. Settings are in `%APPDATA%\multistreamer`.
+
+## Apple Music
+
+Apple only lets programs in with a developer token, and the downloads do not contain one. To use Apple Music you
+need a subscription and a paid Apple Developer account to make a token. Put it in `config.json` as
+`apple_developer_token`, then run `multistreamer auth login`.
+
+## Check a download
+
+Each release has a `checksums.txt`; the Linux installer checks it for you. For a file you downloaded by hand:
+
+```sh
+sha256sum -c --ignore-missing checksums.txt
+```
+
+```powershell
+# Windows: prints True when the file is intact
+$h = (Get-FileHash multistreamer_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
+(Select-String -Path checksums.txt -SimpleMatch multistreamer_windows_amd64.zip).Line.StartsWith($h)
+```
+
+To check that a file was built from this repository, use the [GitHub CLI](https://cli.github.com/):
+
+```sh
+gh attestation verify multistreamer_linux_amd64.tar.gz --repo sailoukik/MultiStreamer
+```
+
+## Build it yourself
+
+You need Go 1.26 or newer and a C/C++ compiler: on Linux with the GStreamer development files, on Windows
+[MinGW-w64](https://www.mingw-w64.org/). macOS has no download, but local files play there in a build of your own.
+
+```sh
+git clone https://github.com/sailoukik/MultiStreamer
+cd MultiStreamer
+make build          # on Windows: $env:CGO_ENABLED = "1"; go build -o multistreamer.exe .
+./multistreamer --demo
+```
+
+[CONTRIBUTING.md](../CONTRIBUTING.md) has the details.

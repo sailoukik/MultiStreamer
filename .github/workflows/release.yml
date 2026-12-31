@@ -1,9 +1,16 @@
 name: Release
 
+# A "v*" tag builds, tests and publishes the Linux and Windows downloads.
+# Pull requests that touch the release files do the same without publishing.
 on:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - .goreleaser.yml
+      - scripts/install.sh
 
 permissions:
   contents: read
@@ -12,78 +19,18 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
-  # Darwin is built here rather than in the release job below because its
-  # native backends are CGO: a macOS runner is the only place clang and the
-  # macOS SDK are available. The archives are handed to the release job, which
-  # attaches them to the same release via extra_files.
-  darwin:
-    name: build-darwin
-    runs-on: macos-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version-file: go.mod
-          cache: true
-
-      - name: Check token broker configuration
-        env:
-          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
-          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
-        run: |
-          # Without these a build has no developer token and cannot reach Apple Music.
-          [ -n "$MULTISTREAMER_TOKEN_URL" ] || { echo "MULTISTREAMER_TOKEN_URL repository variable is not set"; exit 1; }
-          [ -n "$MULTISTREAMER_CLIENT_KEY" ] || { echo "MULTISTREAMER_CLIENT_KEY secret is not set"; exit 1; }
-
-      - name: Build darwin archives
-        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
-        with:
-          version: '~> v2'
-          args: release --clean --skip=publish
-        env:
-          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
-          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
-          MULTISTREAMER_SKIP_LINUX: '1'
-          MULTISTREAMER_SKIP_WINDOWS: '1'
-          GOTOOLCHAIN: local
-
-      - name: Upload darwin archives
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: darwin-archives
-          path: dist/*.tar.gz
-          if-no-files-found: error
-          # Consumed by the next job; the same bytes ship on the release.
-          retention-days: 1
-
-  release:
-    name: release
-    needs: darwin
+  build:
+    name: build-release
     # Pin ubuntu-24.04: ubuntu-latest (26.04) enables the amd64v3 APT variant,
     # whose CRT/libgcc objects stamp x86-64-v3 (AVX2) onto CGO binaries and
-    # bump required glibc symbols to GLIBC_2.38, breaking older x86_64 CPUs.
+    # bump required glibc symbols, breaking older CPUs and distributions.
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      id-token: write
-      attestations: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
-      - name: Set up Go
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: go.mod
           cache: true
@@ -91,56 +38,104 @@ jobs:
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y --fix-missing libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev g++-mingw-w64-x86-64
 
-      - name: Download darwin archives
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: darwin-archives
-          path: dist-darwin
-
-      - name: Check darwin archives
-        run: |
-          # extra_files globs quietly when nothing matches, so without this the
-          # release would publish with no macOS binaries and no error anywhere.
-          for arch in amd64 arm64; do
-            f="dist-darwin/multistreamer_darwin_${arch}.tar.gz"
-            [ -s "$f" ] || { echo "missing $f"; exit 1; }
-            tar tzf "$f" | grep -qx multistreamer || { echo "$f contains no multistreamer binary"; exit 1; }
-          done
-          ls -l dist-darwin
-
-      - name: Extract CHANGELOG entry
-        id: changelog
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          # Extracts the section for VERSION from CHANGELOG.md without regex interpolation.
-          # Expected format: "## [X.Y.Z] — YYYY-MM-DD" headers.
-          awk -v hdr="## [${VERSION}]" 'index($0, hdr) == 1 {found=1; next} found && index($0, "## [") == 1 {exit} found' CHANGELOG.md > release_notes.md
-          if [ ! -s release_notes.md ]; then
-            echo "No CHANGELOG entry found for version ${VERSION}" > release_notes.md
-          fi
-
-      - name: Check token broker configuration
-        env:
-          MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
-          MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
-        run: |
-          # Without these a build has no developer token and cannot reach Apple Music.
-          [ -n "$MULTISTREAMER_TOKEN_URL" ] || { echo "MULTISTREAMER_TOKEN_URL repository variable is not set"; exit 1; }
-          [ -n "$MULTISTREAMER_CLIENT_KEY" ] || { echo "MULTISTREAMER_CLIENT_KEY secret is not set"; exit 1; }
-
-      - name: Run GoReleaser
+      - name: Build the archives
         uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
         with:
           version: '~> v2'
-          args: release --clean --release-notes=release_notes.md
+          args: release --clean ${{ github.event_name == 'pull_request' && '--snapshot' || '--skip=publish' }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # All optional. Without a token broker, Apple Music needs the user's own developer token.
           MULTISTREAMER_TOKEN_URL: ${{ vars.MULTISTREAMER_TOKEN_URL }}
           MULTISTREAMER_CLIENT_KEY: ${{ secrets.MULTISTREAMER_CLIENT_KEY }}
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
-          MULTISTREAMER_SKIP_DARWIN: '1'
           GOTOOLCHAIN: local
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-files
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/checksums.txt
+          if-no-files-found: error
+          retention-days: 5
+
+  # Installs exactly the packages docs/INSTALL.md lists, then starts the download.
+  try-linux:
+    name: try-${{ matrix.name }}
+    needs: build
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: ubuntu
+            image: ubuntu:24.04
+            install: apt-get update && apt-get install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio gstreamer1.0-tools
+          - name: debian
+            image: debian:13
+            install: apt-get update && apt-get install -y gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio gstreamer1.0-tools
+          - name: fedora
+            image: fedora:latest
+            install: dnf install -y tar gzip gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-plugin-libav gstreamer1
+          - name: arch
+            image: archlinux:latest
+            install: pacman -Syu --noconfirm gstreamer gst-plugins-base gst-plugins-good gst-libav
+    steps:
+      - name: Install the documented packages
+        run: ${{ matrix.install }}
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-files
+
+      - name: Check the archive and start the program
+        run: |
+          sha256sum -c --ignore-missing checksums.txt
+          tar -xzf multistreamer_linux_amd64.tar.gz
+          ./multistreamer version
+          for e in playbin souphttpsrc equalizer-10bands flacparse avdec_aac alsasink pulsesink; do
+            gst-inspect-1.0 --exists "$e" || { echo "missing GStreamer element $e"; exit 1; }
+          done
+
+  try-windows:
+    name: try-windows
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-files
+
+      - name: Check the archive and start the program
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash multistreamer_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
+          if (-not (Select-String -Path checksums.txt -SimpleMatch multistreamer_windows_amd64.zip).Line.StartsWith($h)) { throw "checksum mismatch" }
+          $dir = "$env:LOCALAPPDATA\Programs\MultiStreamer"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Expand-Archive -Force multistreamer_windows_amd64.zip $dir
+          & "$dir\multistreamer.exe" version
+          if ($LASTEXITCODE -ne 0) { throw "multistreamer.exe exited with $LASTEXITCODE" }
+
+  publish:
+    name: publish
+    if: github.event_name == 'push'
+    needs: [try-linux, try-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-files
+          path: dist
 
       - name: Attest release build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -149,4 +144,16 @@ jobs:
             dist/*.tar.gz
             dist/*.zip
             dist/checksums.txt
-            dist-darwin/*.tar.gz
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # The section of CHANGELOG.md headed "## [X.Y.Z] — YYYY-MM-DD".
+          awk -v hdr="## [${VERSION}]" 'index($0, hdr) == 1 {found=1; next} found && index($0, "## [") == 1 {exit} found' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no entry for ${VERSION}"; exit 1; }
+          PRE=""
+          case "$VERSION" in *-*) PRE="--prerelease" ;; esac
+          # shellcheck disable=SC2086
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "MultiStreamer $VERSION" --notes-file notes.md $PRE
