@@ -79,7 +79,7 @@ func closestOptionIdx(similarity float64) int {
 type vibeLinesCacheKey struct {
 	valid       bool
 	w, h        int
-	bearIdx     int
+	guitarIdx   int
 	state       vibeState
 	lastQ       string
 	added       int
@@ -389,13 +389,13 @@ func (v *VibeModel) selectPickerOption(idx int) tea.Cmd {
 }
 
 // similarityBar returns a styled block-progress bar and a label for the similarity value.
-// The bar interpolates from blue (adventurous/different) to purple (similar/focused).
+// The bar interpolates from light orange (adventurous/different) to deep orange (similar/focused).
 func similarityBar(similarity float64, barWidth int) (string, string) {
 	similarity = max(0.0, min(1.0, similarity))
 	barWidth = max(1, barWidth)
 	filled := max(0, min(int(similarity*float64(barWidth)), barWidth))
 
-	// Colour of the filled portion: blue at 0.0 → purple at 1.0
+	// Colour of the filled portion: light orange at 0.0 → deep orange at 1.0
 	barColor := styles.LerpColor(styles.ColorProgress, styles.ColorPrimary, similarity)
 	barStyle := lipgloss.NewStyle().Foreground(barColor)
 	bgStyle := lipgloss.NewStyle().Foreground(styles.ColorSurface)
@@ -424,16 +424,14 @@ func (v *VibeModel) IsAnimating() bool {
 	return v.state == vibeSearching || (v.state == vibeDiscovery && v.discovery.Refilling)
 }
 
-var vibeThinkFrames = [4]string{"ʕ•ᴥ•ʔ", "ʕ·ᴥ·ʔ", "ʕ˘ᴥ˘ʔ", "ʕ^ᴥ^ʔ"}
-
 func (v *VibeModel) Lines(w, h, step int) []string {
 	if h <= 0 {
 		return nil
 	}
 
-	bearIdx := 0
+	guitarIdx := 0
 	if v.state != vibeDiscoveryPicker && v.state != vibeError {
-		bearIdx = (step / 10) % len(vibeThinkFrames)
+		guitarIdx = (step / 10) % len(guitarFrames)
 	}
 
 	canCache := v.state != vibeInputting
@@ -443,7 +441,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 			valid:       true,
 			w:           w,
 			h:           h,
-			bearIdx:     bearIdx,
+			guitarIdx:   guitarIdx,
 			state:       v.state,
 			lastQ:       v.lastQ,
 			added:       v.added,
@@ -466,7 +464,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 	primary := styles.Playing
 	errSt := lipgloss.NewStyle().Foreground(styles.ColorError)
 
-	bear := styles.BearStyle.Render(vibeThinkFrames[bearIdx])
+	guitar := styles.GuitarStyle.Render(guitarFrames[guitarIdx])
 
 	v.input.SetWidth(max(w-4, 10))
 
@@ -514,14 +512,14 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 		labelColor := styles.LerpColor(styles.ColorProgress, styles.ColorPrimary, d.Similarity)
 		labelStyle := lipgloss.NewStyle().Foreground(labelColor)
 
-		bearStatus := bear + " "
+		guitarStatus := guitar + " "
 		switch {
 		case d.Refilling:
-			bearStatus += primary.Render("queuing next…")
+			guitarStatus += primary.Render("queuing next…")
 		case d.Discovered > 0:
-			bearStatus += muted.Render(fmt.Sprintf("listening… · +%d queued", d.Discovered))
+			guitarStatus += muted.Render(fmt.Sprintf("listening… · +%d queued", d.Discovered))
 		default:
-			bearStatus += muted.Render("listening…")
+			guitarStatus += muted.Render("listening…")
 		}
 
 		var modeStr string
@@ -552,7 +550,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 			muted.Render("       ") + labelStyle.Render(simLabel),
 			modeStr,
 			"",
-			bearStatus,
+			guitarStatus,
 			"",
 			keySt.Render("+") + muted.Render(" similar") +
 				"  " + keySt.Render("-") + muted.Render(" diff") +
@@ -565,7 +563,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 			muted.Render("describe your vibe:"),
 			accent.Render("❯ ") + accent.Render(v.input.Placeholder),
 			"",
-			bear + " " + muted.Render("press ") + keySt.Render("v") + muted.Render(" to start"),
+			guitar + " " + muted.Render("press ") + keySt.Render("v") + muted.Render(" to start"),
 			"",
 			keySt.Render(":discover") + muted.Render(" start"),
 		}
@@ -575,7 +573,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 			accent.Render("describe your vibe:"),
 			accent.Render("❯ ") + v.input.View(),
 			"",
-			bear + " " + muted.Render("listening…"),
+			guitar + " " + muted.Render("listening…"),
 			"",
 			keySt.Render("Enter") + muted.Render(" search") +
 				"  " + keySt.Render("esc") + muted.Render(" cancel"),
@@ -585,7 +583,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 		lines = []string{
 			muted.Render(`"` + clip(v.lastQ, 0) + `"`),
 			"",
-			bear + " " + primary.Render("searching…"),
+			guitar + " " + primary.Render("searching…"),
 			"",
 			muted.Render("adding tracks to your queue…"),
 		}
@@ -612,7 +610,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 		lines = []string{
 			muted.Render(`"` + clip(v.lastQ, 0) + `"`),
 			summaryLine,
-			bear + " " + doneText,
+			guitar + " " + doneText,
 			"",
 			keySt.Render("v") + muted.Render(" new vibe") +
 				"  " + keySt.Render("d") + muted.Render(" set metric"),
@@ -622,7 +620,7 @@ func (v *VibeModel) Lines(w, h, step int) []string {
 		lines = []string{
 			muted.Render(`"` + clip(v.lastQ, 0) + `"`),
 			"",
-			styles.BearStyle.Render("ʕ-ᴥ-ʔ") + " " + errSt.Render("no results"),
+			styles.GuitarStyle.Render(guitarIdle) + " " + errSt.Render("no results"),
 			"",
 			keySt.Render("v") + muted.Render(" try again") +
 				"  " + keySt.Render("d") + muted.Render(" set metric"),

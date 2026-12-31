@@ -364,7 +364,7 @@ func TestTopBar_NoHorizontalJitterAcrossAnimationVolumeAndActiveTab(t *testing.T
 		t.Fatalf("unexpected zone count %d", len(baseZones))
 	}
 
-	// Brand (0) + every nav tab (1..8) must never shift horizontally as bear
+	// Brand (0) + every nav tab (1..8) must never shift horizontally as guitar
 	// animation steps advance, playback toggles, volume/bitrate/mem change,
 	// or different tabs become active.
 	tabEnd := len(baseZones) - 1 // last zone is topHitVolume
@@ -468,7 +468,7 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 			m.playerState.Loading = mode.loading
 
 			var baseLines []string
-			var bearStart, brandIdx int
+			var guitarStart, brandIdx int
 			for idx, step := range glowSteps {
 				m.glowStep = step
 				lines := strings.Split(ansi.Strip(m.View().Content), "\n")
@@ -477,31 +477,31 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 				}
 				if idx == 0 {
 					baseLines = lines
-					bearStart = strings.Index(lines[0], "ʕ")
+					guitarStart = strings.Index(lines[0], "◖")
 					brandIdx = strings.Index(lines[0], "MultiStreamer")
-					if bearStart < 0 || brandIdx <= bearStart {
+					if guitarStart < 0 || brandIdx <= guitarStart {
 						t.Fatalf("unexpected header layout in %q", lines[0])
 					}
 					continue
 				}
 
-				// Line 0: only the 5-col bear inside [bearStart:brandIdx] may change.
+				// Line 0: only the 5-col guitar inside [guitarStart:brandIdx] may change.
 				if w := ansi.StringWidth(lines[0]); w != 140 {
 					t.Fatalf("art=%v mode=%s step=%d line[0] width = %d, want 140", artOn, mode.name, step, w)
 				}
-				curBearStart := strings.Index(lines[0], "ʕ")
+				curGuitarStart := strings.Index(lines[0], "◖")
 				curbrandIdx := strings.Index(lines[0], "MultiStreamer")
-				if curBearStart != bearStart || curbrandIdx < 0 {
-					t.Fatalf("art=%v mode=%s step=%d header bear/multistreamer shifted: bear %d->%d, multistreamer %d",
-						artOn, mode.name, step, bearStart, curBearStart, curbrandIdx)
+				if curGuitarStart != guitarStart || curbrandIdx < 0 {
+					t.Fatalf("art=%v mode=%s step=%d header guitar/multistreamer shifted: guitar %d->%d, multistreamer %d",
+						artOn, mode.name, step, guitarStart, curGuitarStart, curbrandIdx)
 				}
-				if got, want := ansi.StringWidth(lines[0][curBearStart:curbrandIdx]), 6; got != want {
-					t.Fatalf("art=%v mode=%s step=%d bear+gap width = %d, want %d (%q)",
-						artOn, mode.name, step, got, want, lines[0][curBearStart:curbrandIdx])
+				if got, want := ansi.StringWidth(lines[0][curGuitarStart:curbrandIdx]), 6; got != want {
+					t.Fatalf("art=%v mode=%s step=%d guitar+gap width = %d, want %d (%q)",
+						artOn, mode.name, step, got, want, lines[0][curGuitarStart:curbrandIdx])
 				}
-				if lines[0][:curBearStart] != baseLines[0][:bearStart] {
+				if lines[0][:curGuitarStart] != baseLines[0][:guitarStart] {
 					t.Fatalf("art=%v mode=%s step=%d header prefix drifted: %q vs %q",
-						artOn, mode.name, step, lines[0][:curBearStart], baseLines[0][:bearStart])
+						artOn, mode.name, step, lines[0][:curGuitarStart], baseLines[0][:guitarStart])
 				}
 				if lines[0][curbrandIdx:] != baseLines[0][brandIdx:] {
 					t.Fatalf("art=%v mode=%s step=%d header after multistreamer shifted:\ngot:  %q\nwant: %q",
@@ -510,7 +510,7 @@ func TestView_StrippedFrameNoHorizontalJitterAcrossGlowSteps(t *testing.T) {
 
 				// Lines 1..height-1 must remain byte-for-byte identical across ticks,
 				// except for:
-				// - the 5-cell Vibe bear eyes on the "press v to start" row
+				// - the 5-cell Vibe guitar on the "press v to start" row
 				// - the 1-cell Braille spinner rune before " Loading" in loading mode
 				// Neither may shift any surrounding text horizontally.
 				for row := 1; row < len(lines); row++ {

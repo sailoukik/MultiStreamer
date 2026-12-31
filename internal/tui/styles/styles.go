@@ -19,33 +19,33 @@ func ThemeGen() uint64 {
 }
 
 // Color variables — all mutable so Apply(Theme) can swap the palette at startup.
-// Initial values match DefaultTheme (Tokyo Night / Catppuccin Mocha blend).
+// Initial values match DefaultTheme (warm orange).
 var (
-	ColorPrimary   = lipgloss.Color("#C678DD")
+	ColorPrimary   = lipgloss.Color("#FF8C32")
 	ColorSecondary = lipgloss.Color("#98C379")
-	ColorMuted     = lipgloss.Color("#5C6370")
-	ColorError     = lipgloss.Color("#E06C75")
-	ColorFg        = lipgloss.Color("#ABB2BF")
-	ColorSubtle    = lipgloss.Color("#61AFEF")
+	ColorMuted     = lipgloss.Color("#7D7064")
+	ColorError     = lipgloss.Color("#F0524F")
+	ColorFg        = lipgloss.Color("#D8CDC0")
+	ColorSubtle    = lipgloss.Color("#56B6C2")
 
-	ColorBg = lipgloss.Color("#1a1b26")
+	ColorBg = lipgloss.Color("#1a1512")
 
-	ColorLove       = lipgloss.Color("#f38ba8")
-	ColorActive     = lipgloss.Color("#a6e3a1")
-	ColorProgress   = lipgloss.Color("#89b4fa")
-	ColorSurface    = lipgloss.Color("#2a2b3d")
-	ColorAccent     = lipgloss.Color("#7aa2f7")
-	ColorAccentWarm = lipgloss.Color("#E5C07B") // amber — labels, search, note animations
-	ColorBear       = lipgloss.Color("#C4A265") // bear mascot body
+	ColorLove       = lipgloss.Color("#ff6b6b")
+	ColorActive     = lipgloss.Color("#a9d468")
+	ColorProgress   = lipgloss.Color("#ff9f43")
+	ColorSurface    = lipgloss.Color("#33291f")
+	ColorAccent     = lipgloss.Color("#ffa94d")
+	ColorAccentWarm = lipgloss.Color("#FFD166") // amber — labels, search, note animations
+	ColorBear       = lipgloss.Color("#FF9F43") // guitar mascot body
 
-	ColorGlow0 = lipgloss.Color("#1e1e2e")
-	ColorGlow1 = lipgloss.Color("#2d2b55")
-	ColorGlow2 = lipgloss.Color("#4a3f8a")
-	ColorGlow3 = lipgloss.Color("#6e57c4")
-	ColorGlow4 = lipgloss.Color("#9d7fea")
-	ColorGlow5 = lipgloss.Color("#bb9af7")
-	ColorGlow6 = lipgloss.Color("#cba6f7")
-	ColorGlow7 = lipgloss.Color("#e0d4ff")
+	ColorGlow0 = lipgloss.Color("#241c16")
+	ColorGlow1 = lipgloss.Color("#43291a")
+	ColorGlow2 = lipgloss.Color("#7a431c")
+	ColorGlow3 = lipgloss.Color("#b85f1b")
+	ColorGlow4 = lipgloss.Color("#e87c22")
+	ColorGlow5 = lipgloss.Color("#ff9a3c")
+	ColorGlow6 = lipgloss.Color("#ffb66b")
+	ColorGlow7 = lipgloss.Color("#ffe3c2")
 )
 
 var (
@@ -170,10 +170,8 @@ var (
 	FavoriteActive = lipgloss.NewStyle().Foreground(ColorLove)
 	DislikeActive  = lipgloss.NewStyle().Foreground(ColorError)
 
-	// Bear mascot styles — updated by Apply().
-	BearStyle  = lipgloss.NewStyle().Foreground(ColorBear)
-	NoteStyle  = lipgloss.NewStyle().Foreground(ColorAccentWarm)
-	SleepStyle = lipgloss.NewStyle().Foreground(ColorAccent).Faint(true)
+	// Guitar mascot styles — updated by Apply().
+	GuitarStyle = lipgloss.NewStyle().Foreground(ColorBear)
 
 	// Card chrome, navigation tabs, and transport pills — updated by Apply().
 	CardBorder         = lipgloss.NewStyle().Foreground(ColorMuted)
@@ -228,11 +226,11 @@ var GlowPalette = []color.Color{
 }
 
 // ProgressGradStops are the colour stops for the progress-bar filled gradient
-// (left → right: blue → lavender → rose pink). Updated by Apply().
+// (left → right: orange → light orange → red). Updated by Apply().
 var ProgressGradStops = []color.Color{
-	ColorProgress, // blue
-	ColorGlow6,    // lavender
-	ColorLove,     // rose pink
+	ColorProgress, // orange
+	ColorGlow6,    // light orange
+	ColorLove,     // red
 }
 
 // Apply replaces every style and color variable with values derived from t.
@@ -252,7 +250,7 @@ func Apply(t Theme) {
 	ColorSurface = lipgloss.Color(t.Surface)
 	ColorAccent = lipgloss.Color(t.Accent)
 	ColorAccentWarm = lipgloss.Color(t.AccentWarm)
-	ColorBear = lipgloss.Color(t.Bear)
+	ColorBear = lipgloss.Color(t.Guitar)
 	ColorGlow0 = lipgloss.Color(t.GlowPalette[0])
 	ColorGlow1 = lipgloss.Color(t.GlowPalette[1])
 	ColorGlow2 = lipgloss.Color(t.GlowPalette[2])
@@ -307,9 +305,7 @@ func Apply(t Theme) {
 	NowPlayingTime = lipgloss.NewStyle().Foreground(ColorProgress)
 	FavoriteActive = lipgloss.NewStyle().Foreground(ColorLove)
 	DislikeActive = lipgloss.NewStyle().Foreground(ColorError)
-	BearStyle = lipgloss.NewStyle().Foreground(ColorBear)
-	NoteStyle = lipgloss.NewStyle().Foreground(ColorAccentWarm)
-	SleepStyle = lipgloss.NewStyle().Foreground(ColorAccent).Faint(true)
+	GuitarStyle = lipgloss.NewStyle().Foreground(ColorBear)
 	CardBorder = lipgloss.NewStyle().Foreground(ColorMuted)
 	CardBorderActive = lipgloss.NewStyle().Foreground(ColorAccent)
 	HeroBorder = lipgloss.NewStyle().Foreground(ColorAccent)
@@ -337,14 +333,14 @@ func NavTabStyles(idx int) (active, key, label, cardBorder, cardTitle lipgloss.S
 
 func rebuildNavTabStyles() {
 	candidates := [NavTabCount]color.Color{
-		ColorPrimary,    // Home: violet/magenta
-		ColorSubtle,     // Library: sky cyan
-		ColorActive,     // Queue: mint green
-		ColorLove,       // Lyrics: rose pink
-		ColorAccentWarm, // Feed: amber gold
-		LerpColor(ColorActive, ColorSubtle, 0.48), // EQ: teal
-		ColorError,  // Search: coral red
-		ColorAccent, // About: indigo/blue
+		ColorPrimary,    // Home: orange
+		ColorSubtle,     // Library: teal
+		ColorActive,     // Queue: green
+		ColorLove,       // Lyrics: coral
+		ColorAccentWarm, // Feed: yellow
+		LerpColor(ColorActive, ColorSubtle, 0.48), // EQ: sea green
+		ColorError,  // Search: red
+		ColorAccent, // About: light orange
 	}
 	// Extra distinct fallbacks for themes where Error==Love (e.g. Nord) or custom monochrome themes.
 	fallbacks := [NavTabCount]color.Color{

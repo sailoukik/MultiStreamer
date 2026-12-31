@@ -31,7 +31,7 @@ internal/tui/
   ├── model.go                        # Bubble Tea v2 model, keymaps, command mode, waitForState()
   ├── art/                            # Dithered Unicode artwork renderer & bounded image decoder
   ├── styles/                         # Built-in & custom JSON theme loader
-  └── views/                          # Search, Library, Queue, Lyrics, Feed, EQ, Vibe, Now Playing, Bear
+  └── views/                          # Search, Library, Queue, Lyrics, Feed, EQ, Vibe, Now Playing, Guitar
 internal/player/
   ├── browserless/                    # Native Apple Music player + StreamServer (authenticated loopback HTTP)
   │   ├── cdm/                        # CGo bridge (cdm_bridge.cpp) to in-process Widevine CDM (Host_11)

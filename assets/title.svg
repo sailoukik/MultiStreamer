@@ -12,7 +12,7 @@
 
   <!--
     Layer 1 — blurred halo (breathing animation).
-    Colour: ColorGlow5 (#bb9af7, bright lavender) — same hue used for the
+    Colour: ColorGlow5 (#ff9a3c, bright orange) — same hue used for the
     "now playing" glow sweep in the TUI.
     Opacity pulses between dim and full to simulate the breathing effect.
   -->
@@ -22,7 +22,7 @@
     font-family="'Courier New', Courier, monospace"
     font-size="46"
     font-weight="bold"
-    fill="#bb9af7"
+    fill="#ff9a3c"
     filter="url(#g)">♪ MultiStreamer<animate
       attributeName="opacity"
       values="0.2;1;0.2"
@@ -32,7 +32,7 @@
 
   <!--
     Layer 2 — additional wider halo for depth.
-    Colour: ColorGlow3 (#6e57c4, deep purple) — gives a two-tone corona.
+    Colour: ColorGlow3 (#b85f1b, deep orange) — gives a two-tone corona.
   -->
   <text
     x="230" y="66"
@@ -40,7 +40,7 @@
     font-family="'Courier New', Courier, monospace"
     font-size="46"
     font-weight="bold"
-    fill="#6e57c4"
+    fill="#b85f1b"
     filter="url(#g)"
     opacity="0.5">♪ MultiStreamer<animate
       attributeName="opacity"
@@ -51,7 +51,7 @@
 
   <!--
     Layer 3 — crisp foreground text.
-    Colour: ColorGlow7 (#e0d4ff, peak brightness) — the brightest tint in
+    Colour: ColorGlow7 (#ffe3c2, peak brightness) — the brightest tint in
     the palette, matching the TUI title at peak glow.
   -->
   <text
@@ -60,5 +60,5 @@
     font-family="'Courier New', Courier, monospace"
     font-size="46"
     font-weight="bold"
-    fill="#e0d4ff">♪ MultiStreamer</text>
+    fill="#ffe3c2">♪ MultiStreamer</text>
 </svg>

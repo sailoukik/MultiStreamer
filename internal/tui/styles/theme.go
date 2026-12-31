@@ -30,8 +30,8 @@ type Theme struct {
 	Accent     string `json:"accent"`
 	AccentWarm string `json:"accent_warm"` // amber — labels, search Tracks header, note animations
 
-	// Bear mascot
-	Bear string `json:"bear"` // bear body colour
+	// Guitar mascot
+	Guitar string `json:"guitar"` // guitar colour
 
 	// Glow animation palette — dark (index 0) → bright (index 7)
 	GlowPalette [8]string `json:"glow_palette"`
@@ -43,31 +43,31 @@ type Theme struct {
 	ModeChipFg    string `json:"mode_chip_fg"` // shared foreground for all mode chips
 }
 
-// DefaultTheme returns the built-in Tokyo Night / Catppuccin Mocha blend.
+// DefaultTheme returns the built-in warm orange palette.
 func DefaultTheme() Theme {
 	return Theme{
-		Primary:    "#C678DD",
+		Primary:    "#FF8C32",
 		Secondary:  "#98C379",
-		Muted:      "#5C6370",
-		Error:      "#E06C75",
-		Fg:         "#ABB2BF",
-		Subtle:     "#61AFEF",
-		Bg:         "#1a1b26",
-		Love:       "#f38ba8",
-		Active:     "#a6e3a1",
-		Progress:   "#89b4fa",
-		Surface:    "#2a2b3d",
-		Accent:     "#7aa2f7",
-		AccentWarm: "#E5C07B",
-		Bear:       "#C4A265",
+		Muted:      "#7D7064",
+		Error:      "#F0524F",
+		Fg:         "#D8CDC0",
+		Subtle:     "#56B6C2",
+		Bg:         "#1a1512",
+		Love:       "#ff6b6b",
+		Active:     "#a9d468",
+		Progress:   "#ff9f43",
+		Surface:    "#33291f",
+		Accent:     "#ffa94d",
+		AccentWarm: "#FFD166",
+		Guitar:     "#FF9F43",
 		GlowPalette: [8]string{
-			"#1e1e2e", "#2d2b55", "#4a3f8a", "#6e57c4",
-			"#9d7fea", "#bb9af7", "#cba6f7", "#e0d4ff",
+			"#241c16", "#43291a", "#7a431c", "#b85f1b",
+			"#e87c22", "#ff9a3c", "#ffb66b", "#ffe3c2",
 		},
 		ModeNormalBg:  "#98C379",
-		ModeSearchBg:  "#61AFEF",
-		ModeCommandBg: "#E5C07B",
-		ModeChipFg:    "#1a1b26",
+		ModeSearchBg:  "#56B6C2",
+		ModeCommandBg: "#FFD166",
+		ModeChipFg:    "#1a1512",
 	}
 }
 
@@ -87,7 +87,7 @@ func DraculaTheme() Theme {
 		Surface:    "#44475a",
 		Accent:     "#bd93f9",
 		AccentWarm: "#f1fa8c",
-		Bear:       "#ffb86c",
+		Guitar:     "#ffb86c",
 		GlowPalette: [8]string{
 			"#282a36", "#383a52", "#44475a", "#6272a4",
 			"#9580ff", "#bd93f9", "#caa9fa", "#e9e0ff",
@@ -115,7 +115,7 @@ func GruvboxTheme() Theme {
 		Surface:    "#3c3836",
 		Accent:     "#458588",
 		AccentWarm: "#d79921",
-		Bear:       "#e8c88b",
+		Guitar:     "#e8c88b",
 		GlowPalette: [8]string{
 			"#282828", "#32302f", "#3c3836", "#504945",
 			"#665c54", "#928374", "#d5c4a1", "#ebdbb2",
@@ -143,7 +143,7 @@ func NordTheme() Theme {
 		Surface:    "#3b4252",
 		Accent:     "#5e81ac",
 		AccentWarm: "#ebcb8b",
-		Bear:       "#d08770",
+		Guitar:     "#d08770",
 		GlowPalette: [8]string{
 			"#2e3440", "#3b4252", "#434c5e", "#4c566a",
 			"#81a1c1", "#88c0d0", "#8fbcbb", "#eceff4",
@@ -265,7 +265,7 @@ func mergeWithDefault(t Theme) Theme {
 	t.Surface = merge(t.Surface, d.Surface)
 	t.Accent = merge(t.Accent, d.Accent)
 	t.AccentWarm = merge(t.AccentWarm, d.AccentWarm)
-	t.Bear = merge(t.Bear, d.Bear)
+	t.Guitar = merge(t.Guitar, d.Guitar)
 	t.ModeNormalBg = merge(t.ModeNormalBg, d.ModeNormalBg)
 	t.ModeSearchBg = merge(t.ModeSearchBg, d.ModeSearchBg)
 	t.ModeCommandBg = merge(t.ModeCommandBg, d.ModeCommandBg)

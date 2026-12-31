@@ -92,7 +92,7 @@ func FormatDuration(d time.Duration) string {
 var wavePattern = [4]string{"╱", "╱", "╲", "╲"}
 
 // RenderProgressBar renders a static flat zigzag (╱╱╲╲) progress bar.
-// The filled portion is coloured with a blue→lavender→pink gradient;
+// The filled portion is coloured with a orange→red gradient;
 // the remaining portion uses the muted surface colour with the same zigzag
 // so the pattern reads as one continuous line.
 func RenderProgressBar(pos, dur time.Duration, width int) string {
