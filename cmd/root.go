@@ -220,6 +220,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 			s.SetLookup(prov.Track)
 		}
 		plyr.LoadTracks(tracks)
+		startMediaControls(plyr)
 		opts.IconPath = iconPath
 		opts.InitialTracks = tracks
 		opts.Backend = "Local mode · playing from " + cfg.MusicDir
