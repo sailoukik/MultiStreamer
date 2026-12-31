@@ -56,7 +56,7 @@ func TestLoadTheme_Custom(t *testing.T) {
 
 	custom := styles.DefaultTheme()
 	custom.Primary = "#ff0000"
-	custom.Bear = "#00ff00"
+	custom.Guitar = "#00ff00"
 
 	data, _ := json.Marshal(custom)
 	if err := os.WriteFile(filepath.Join(themesDir, "mycolor.json"), data, 0o600); err != nil {
@@ -70,8 +70,8 @@ func TestLoadTheme_Custom(t *testing.T) {
 	if theme.Primary != "#ff0000" {
 		t.Errorf("expected Primary #ff0000, got %q", theme.Primary)
 	}
-	if theme.Bear != "#00ff00" {
-		t.Errorf("expected Bear #00ff00, got %q", theme.Bear)
+	if theme.Guitar != "#00ff00" {
+		t.Errorf("expected Guitar #00ff00, got %q", theme.Guitar)
 	}
 }
 

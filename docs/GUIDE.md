@@ -69,7 +69,7 @@ Prefer playing offline? Launch `multistreamer --local` to play local audio files
 ### 🖼️ Terminal UI, Cover Art & Themes
 
 - **Album-art view (`:art`)** — renders track artwork as dithered Unicode sextants (or half-blocks on Terminal.app) in 256+ color terminals
-- **Vim-first UX** — `j`/`k`/`gg`/`G` navigation, `:` command palette with Tab completion, `:debug-logs` viewer, and an animated bear mascot that dances while music plays
+- **Vim-first UX** — `j`/`k`/`gg`/`G` navigation, `:` command palette with Tab completion, `:debug-logs` viewer, and an animated guitar whose strings move while music plays
 - **Built-in & custom themes** — ships with `default`, `dracula`, `gruvbox`, and `nord`, plus hot-customisable JSON palettes
 
 ### 🖥️ System Integration & Scrobbling
@@ -210,7 +210,7 @@ multistreamer version                              # print version info
 
 ## Theming
 
-Built-in themes: `default` (Tokyo Night / Catppuccin), `dracula`, `gruvbox` and `nord`.
+Built-in themes: `default` (orange), `dracula`, `gruvbox` and `nord`.
 
 Set `"theme"` in `~/.config/multistreamer/config.json` (`%APPDATA%\multistreamer\config.json` on Windows):
 
@@ -241,7 +241,7 @@ Create `~/.config/multistreamer/themes/<name>.json` (`%APPDATA%\multistreamer\th
   "surface":      "#44475a",
   "accent":       "#bd93f9",
   "accent_warm":  "#f1fa8c",
-  "bear":         "#ffb86c",
+  "guitar":         "#ffb86c",
   "glow_palette": ["#282a36","#383a52","#44475a","#6272a4","#9580ff","#bd93f9","#caa9fa","#e9e0ff"],
   "mode_normal_bg":  "#50fa7b",
   "mode_search_bg":  "#8be9fd",
@@ -499,7 +499,7 @@ multistreamer/
 │   │   ├── model.go            # Bubble Tea v2 model, keymaps, command mode
 │   │   ├── art/                # Dithered Unicode artwork renderer & bounded image decoder
 │   │   ├── styles/             # Built-in & custom JSON theme loader
-│   │   └── views/              # Search, Library, Queue, Lyrics, Feed, EQ, Now Playing, Vibe, Bear
+│   │   └── views/              # Search, Library, Queue, Lyrics, Feed, EQ, Now Playing, Vibe, Guitar
 │   ├── updater/                # Self-updater (GitHub Releases + SHA-256 verification)
 │   └── vibe/                   # Vibe planner (Ollama / OpenAI-compat / KeywordAgent) & catalog resolver
 ├── flatpak/                    # Flatpak manifest & desktop metadata

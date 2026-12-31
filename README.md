@@ -1,5 +1,7 @@
 # MultiStreamer
 
+<img src="assets/logo.png" width="140" alt="MultiStreamer logo: an orange electric guitar">
+
 One terminal music player for your local lossless library and your streaming services.
 
 [![CI](https://github.com/sailoukik/MultiStreamer/actions/workflows/ci.yml/badge.svg)](https://github.com/sailoukik/MultiStreamer/actions/workflows/ci.yml)

@@ -311,7 +311,7 @@ func (m *Model) borderEdges(slot *cardEdgeEntry, st lipgloss.Style) (string, str
 
 // renderModernLayout composes the responsive multi-card TUI layout:
 //
-//	Row 0:      ʕ•ᴥ•ʔ MultiStreamer ♪  ● Home  l Library  q Queue ...   AAC 256 · ♪ 72%
+//	Row 0:      ◖●══╡ MultiStreamer ♪  ● Home  l Library  q Queue ...   AAC 256 · ♪ 72%
 //	Hero Card:  ╭─ Now Playing · ♪ playing ────────────────────────────────────╮
 //	            │ Cover (optional, left) │ Artist — Title / ╱╲ wave / Controls │
 //	            ╰──────────────────────────────────────────────────────────────╯
@@ -814,12 +814,12 @@ func (m *Model) buildTopBar(w int) (string, []topHitZone) {
 		return m.layoutCache.topBarStr, m.layoutCache.topBarHits
 	}
 
-	bear := padRight(views.BearExpr(m.glowStep, m.playerState.Playing), 5)
+	guitar := padRight(views.GuitarExpr(m.glowStep, m.playerState.Playing), 5)
 	brandText := "MultiStreamer ♪"
 	if w < 52 {
 		brandText = "MultiStreamer"
 	}
-	brand := bear + " " + views.RenderGlowTitle(brandText, m.glowStep)
+	brand := guitar + " " + views.RenderGlowTitle(brandText, m.glowStep)
 
 	staticKey := topBarStaticKey{
 		valid:     true,

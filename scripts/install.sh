@@ -20,13 +20,14 @@ setup_colors() {
     if [ -t 1 ] && command -v tput >/dev/null 2>&1; then
         BOLD="$(tput bold   2>/dev/null || printf '')"
         DIM="$(tput dim     2>/dev/null || printf '')"
-        PURPLE="$(tput setaf 5 2>/dev/null || printf '')"
+        ORANGE="$(tput setaf 3 2>/dev/null || printf '')"
+        [ "$(tput colors 2>/dev/null || echo 0)" -ge 256 ] && ORANGE="$(tput setaf 208)"
         GREEN="$(tput setaf 2 2>/dev/null || printf '')"
         YELLOW="$(tput setaf 3 2>/dev/null || printf '')"
         RED="$(tput setaf 1 2>/dev/null || printf '')"
         RESET="$(tput sgr0  2>/dev/null || printf '')"
     else
-        BOLD="" DIM="" PURPLE="" GREEN="" YELLOW="" RED="" RESET=""
+        BOLD="" DIM="" ORANGE="" GREEN="" YELLOW="" RED="" RESET=""
     fi
 }
 
@@ -34,7 +35,7 @@ setup_colors
 
 # ── helpers ───────────────────────────────────────────────────────────────────
 
-step()    { printf '\n%s==>%s %s%s%s\n'    "${BOLD}${PURPLE}" "${RESET}" "${BOLD}" "$*" "${RESET}"; }
+step()    { printf '\n%s==>%s %s%s%s\n'    "${BOLD}${ORANGE}" "${RESET}" "${BOLD}" "$*" "${RESET}"; }
 info()    { printf '    %s%s%s\n'          "${DIM}" "$*" "${RESET}"; }
 success() { printf '    %s✓%s  %s\n'      "${GREEN}" "${RESET}" "$*"; }
 warn()    { printf '    %s⚠%s  %s\n'      "${YELLOW}" "${RESET}" "$*" >&2; }
@@ -71,7 +72,7 @@ fetch() {
 # ── header ────────────────────────────────────────────────────────────────────
 
 printf '\n'
-printf '%s    ♪  multistreamer installer%s\n' "${BOLD}${PURPLE}" "${RESET}"
+printf '%s    ♪  multistreamer installer%s\n' "${BOLD}${ORANGE}" "${RESET}"
 printf '%s    ────────────────────────────────────────%s\n' "${DIM}" "${RESET}"
 printf '\n'
 info "https://github.com/${REPO}"

@@ -425,7 +425,7 @@ func TestVibe_Lines_BackendEmojiBadge(t *testing.T) {
 	}
 }
 
-func TestVibe_Lines_BearFixedWidthNoCombiningMarks(t *testing.T) {
+func TestVibe_Lines_GuitarFixedWidthNoCombiningMarks(t *testing.T) {
 	checkState := func(name string, setup func(*VibeModel), anchor string) {
 		t.Helper()
 		v := NewVibe()
@@ -447,7 +447,7 @@ func TestVibe_Lines_BearFixedWidthNoCombiningMarks(t *testing.T) {
 					if wantWidth < 0 {
 						wantWidth = w
 					} else if w != wantWidth {
-						t.Fatalf("%s step=%d bear status line width = %d, want constant %d (%q)", name, step, w, wantWidth, plain)
+						t.Fatalf("%s step=%d guitar status line width = %d, want constant %d (%q)", name, step, w, wantWidth, plain)
 					}
 				}
 			}

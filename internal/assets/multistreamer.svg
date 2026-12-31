@@ -1,55 +1,41 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="bg" cx="50%" cy="35%" r="70%">
-      <stop offset="0%" stop-color="#2d2b55"/>
-      <stop offset="100%" stop-color="#1a1b26"/>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%">
+      <stop offset="0%" stop-color="#4a2a14"/>
+      <stop offset="100%" stop-color="#17110d"/>
     </radialGradient>
-    <radialGradient id="head" cx="45%" cy="38%" r="62%">
-      <stop offset="0%" stop-color="#cba6f7"/>
-      <stop offset="100%" stop-color="#9d7fea"/>
-    </radialGradient>
-    <radialGradient id="ear" cx="40%" cy="35%" r="65%">
-      <stop offset="0%" stop-color="#bb9af7"/>
-      <stop offset="100%" stop-color="#9d7fea"/>
-    </radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffb347"/>
+      <stop offset="55%" stop-color="#ff7a1a"/>
+      <stop offset="100%" stop-color="#d9480f"/>
+    </linearGradient>
   </defs>
 
   <!-- Background -->
   <rect width="512" height="512" rx="108" fill="url(#bg)"/>
 
-  <!-- Left ear -->
-  <circle cx="148" cy="184" r="76" fill="url(#ear)"/>
-  <circle cx="148" cy="184" r="47" fill="#6e57c4"/>
-
-  <!-- Right ear -->
-  <circle cx="364" cy="184" r="76" fill="url(#ear)"/>
-  <circle cx="364" cy="184" r="47" fill="#6e57c4"/>
-
-  <!-- Bear head -->
-  <circle cx="256" cy="306" r="184" fill="url(#head)"/>
-
-  <!-- Muzzle -->
-  <ellipse cx="256" cy="362" rx="92" ry="70" fill="#e0d4ff"/>
-
-  <!-- Nose -->
-  <ellipse cx="256" cy="324" rx="34" ry="23" fill="#2d2b55"/>
-
-  <!-- Left eye -->
-  <circle cx="190" cy="270" r="28" fill="#1a1b26"/>
-  <circle cx="199" cy="260" r="10" fill="#e0d4ff"/>
-
-  <!-- Right eye -->
-  <circle cx="322" cy="270" r="28" fill="#1a1b26"/>
-  <circle cx="331" cy="260" r="10" fill="#e0d4ff"/>
-
-  <!-- Music note (eighth note) — top-right corner -->
-  <g fill="#c678dd" transform="translate(312, 38)">
-    <!-- Note head -->
-    <ellipse cx="40" cy="110" rx="33" ry="22" transform="rotate(-18,40,110)"/>
-    <!-- Stem -->
-    <rect x="69" y="14" width="11" height="97" rx="5"/>
-    <!-- Flag -->
-    <path d="M80,14 C110,23 124,50 117,78 C100,55 81,61 80,72 Z"/>
+  <!-- Electric guitar, drawn upright and then tilted -->
+  <g transform="translate(256 256) rotate(40) translate(0 37)">
+    <!-- Body -->
+    <path fill="url(#body)" stroke="#ffd9a8" stroke-width="4" stroke-linejoin="round" d="M-18 12C-32 12 -40 -4 -50 -28C-58 -48 -88 -42 -92 -14C-95 14 -74 34 -76 62C-78 88 -106 104 -106 146C-106 196 -54 216 0 216C58 216 108 192 108 144C108 106 80 90 78 64C76 40 92 20 86 0C80 -20 56 -18 47 0C41 10 32 13 18 12Z"/>
+    <!-- Pickguard -->
+    <path fill="#fff3e0" d="M-20 30C-44 24 -56 8 -66 -8C-72 14 -52 36 -54 64C-56 92 -40 128 -22 134H24C38 146 50 172 66 172C86 166 84 128 66 110C52 96 56 66 58 48C58 34 40 30 20 30Z"/>
+    <!-- Headstock -->
+    <g fill="#ffd9a8"><circle cx="-30.0" cy="-222" r="4.5"/><circle cx="-29.4" cy="-234" r="4.5"/><circle cx="-28.8" cy="-246" r="4.5"/><circle cx="-28.2" cy="-258" r="4.5"/><circle cx="-27.6" cy="-270" r="4.5"/><circle cx="-27.0" cy="-282" r="4.5"/></g>
+    <path fill="#f0b878" d="M-13 -200C-15 -208 -26 -210 -26 -222L-22 -284C-20 -300 16 -304 22 -284C26 -270 12 -262 13 -246L13 -200Z"/>
+    <!-- Neck -->
+    <rect x="-13" y="-204" width="26" height="248" rx="2" fill="#5b3420"/>
+    <g stroke="#d8b48a" stroke-width="2"><path d="M-12 -190H12"/><path d="M-12 -166H12"/><path d="M-12 -143H12"/><path d="M-12 -121H12"/><path d="M-12 -100H12"/><path d="M-12 -80H12"/><path d="M-12 -61H12"/><path d="M-12 -43H12"/><path d="M-12 -26H12"/><path d="M-12 -10H12"/><path d="M-12 5H12"/><path d="M-12 19H12"/></g>
+    <!-- Pickups, bridge and knobs -->
+    <g fill="#2a1b12">
+      <rect x="-22" y="54" width="44" height="13" rx="6"/>
+      <rect x="-22" y="82" width="44" height="13" rx="6"/>
+      <rect x="-22" y="110" width="44" height="13" rx="6"/>
+      <circle cx="46" cy="124" r="8"/>
+      <circle cx="62" cy="148" r="8"/>
+    </g>
+    <rect x="-24" y="150" width="48" height="20" rx="4" fill="#c9c2ba"/>
+    <g stroke="#fff8ee" stroke-width="1.2"><path d="M-8 -205V160"/><path d="M-4.8 -205V160"/><path d="M-1.6 -205V160"/><path d="M1.6 -205V160"/><path d="M4.8 -205V160"/><path d="M8 -205V160"/></g>
   </g>
 </svg>

@@ -33,7 +33,7 @@ multistreamer/
 │   │   ├── model.go            # Bubble Tea v2 root model, keymaps, command palette
 │   │   ├── art/                # Dithered artwork renderer & bounded image decoder
 │   │   ├── styles/             # Lipgloss palettes & JSON custom theme loader
-│   │   └── views/              # Panels (Library, Queue, Search, Lyrics, Feed, EQ, Vibe, Bear)
+│   │   └── views/              # Panels (Library, Queue, Search, Lyrics, Feed, EQ, Vibe, Guitar)
 │   ├── updater/                # GitHub Release self-updater with SHA-256 checksum verification
 │   ├── version/                # Build-injected version metadata
 │   └── vibe/                   # Vibe planner (Ollama / LM Studio / llama.cpp / KeywordAgent)

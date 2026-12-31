@@ -16,5 +16,6 @@ Notable changes to MultiStreamer. The format is based on [Keep a Changelog](http
 - Large, word-synced, clickable lyrics (`y`).
 
 ### Changed
+- New logo, an electric guitar, and an orange default theme. In custom themes, the `bear` color is now `guitar`.
 - The program is now called MultiStreamer everywhere: the command is `multistreamer`, settings are in
   `~/.config/multistreamer`, and environment variables start with `MULTISTREAMER_`.

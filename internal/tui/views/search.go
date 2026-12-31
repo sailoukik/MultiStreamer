@@ -439,7 +439,7 @@ func (m *SearchModel) Update(msg tea.KeyPressMsg) (*SearchModel, tea.Cmd) {
 func sectionColor(label string) color.Color {
 	switch label {
 	case "Albums":
-		return styles.ColorPrimary // violet  #C678DD
+		return styles.ColorPrimary // orange
 	case "Artists":
 		return styles.ColorSubtle // blue  #61AFEF
 	case "Playlists":
