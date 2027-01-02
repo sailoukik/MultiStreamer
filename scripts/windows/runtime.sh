@@ -52,6 +52,7 @@ if [ ! -f "$work/ffmpeg/bin/avcodec-63.dll" ]; then
     --disable-x86asm --disable-avdevice --disable-swscale --enable-shared --disable-static \
     --enable-decoder=aac,aac_latm,alac --enable-parser=aac,aac_latm --extra-ldflags=-static-libgcc > configure.log
   make -j"$(nproc)" install > make.log 2>&1 || { tail -30 make.log; exit 1; }
+  cp "../ffmpeg-$ffmpeg/COPYING.LGPLv2.1" "$work/ffmpeg/" # CI keeps only this folder
 fi
 
 # What compiling needs
@@ -68,7 +69,7 @@ cd "$out/runtime"
 for p in $plugins; do
   cp "$root/lib/gstreamer-1.0/libgst$p.dll" gstreamer-1.0/
 done
-windows=" advapi32 avrt bcrypt dnsapi iphlpapi kernel32 mmdevapi ole32 shell32 shlwapi user32 ws2_32 "
+windows=" advapi32 avrt bcrypt dnsapi iphlpapi kernel32 mmdevapi msvcrt ole32 shell32 shlwapi user32 ws2_32 "
 while :; do
   added=
   for dll in $(find . -name '*.dll' -exec $host-objdump -p {} + | sed -n 's/^\tDLL Name: //p' | sort -u); do
@@ -92,7 +93,7 @@ find . -name '*.dll' -exec $host-strip --strip-unneeded {} +
 # Licences
 cp -r "$root"/share/licenses/* licenses/
 mkdir -p licenses/ffmpeg
-cp "$work/ffmpeg-$ffmpeg/COPYING.LGPLv2.1" licenses/ffmpeg/
+cp "$work/ffmpeg/COPYING.LGPLv2.1" licenses/ffmpeg/
 {
   echo "MultiStreamer plays music with GStreamer and the libraries in this folder. They are"
   echo "separate works under their own licences, mostly the LGPL 2.1 or later (see"
