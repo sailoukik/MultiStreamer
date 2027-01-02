@@ -97,7 +97,7 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
 - Keep the copyright lines in `LICENSE` and `NOTICE`: the MIT license requires them. Nowhere else needs the old name.
 - The program was renamed on 2026-12-31 (module `github.com/sailoukik/MultiStreamer`, binary `multistreamer`), so
   changes from the original project no longer merge cleanly. Port them by hand.
-- The updater, `scripts/install.sh` and `.goreleaser.yml` must point at `sailoukik/MultiStreamer`.
+- The updater, `scripts/install.sh`, `scripts/install.ps1` (plain ASCII, runs in PowerShell 5.1) and `.goreleaser.yml` must point at `sailoukik/MultiStreamer`.
 - To release: set `internal/version/version.go`, add a dated `CHANGELOG.md` section, merge, then push the tag `vX.Y.Z`.
   `release.yml` tries the archives on four Linux systems and Windows before publishing; there is no macOS download.
 - Releases must be numbered above the previous one, or the updater ignores them.

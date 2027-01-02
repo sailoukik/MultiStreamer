@@ -53,26 +53,41 @@ multistreamer version
 
 Use Windows 10 or 11 with [Windows Terminal](https://aka.ms/terminal), which Windows 11 already includes.
 
-**1. Open PowerShell** and paste this. It installs MultiStreamer for your user only, so it needs no administrator rights:
+**1. Open PowerShell** (press the Windows key, type `powershell`, press Enter) and paste this:
 
 ```powershell
-$dir = "$env:LOCALAPPDATA\Programs\MultiStreamer"
-$zip = "$env:TEMP\multistreamer.zip"
-New-Item -ItemType Directory -Force $dir | Out-Null
-Invoke-WebRequest https://github.com/sailoukik/MultiStreamer/releases/latest/download/multistreamer_windows_amd64.zip -OutFile $zip
-Expand-Archive -Force $zip $dir
-$path = [Environment]::GetEnvironmentVariable("Path", "User")
-if ($path -notlike "*$dir*") { [Environment]::SetEnvironmentVariable("Path", "$path;$dir", "User") }
+irm https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.ps1 | iex
 ```
 
-**2. Open a new terminal** and check it:
+The [script](../scripts/install.ps1) downloads the latest version, checks it, and adds a Start menu entry. It installs for
+your user only, so it needs no administrator rights.
+
+**2. Open MultiStreamer** from the Start menu, or type this in a terminal:
 
 ```powershell
-multistreamer version
+multistreamer --local
 ```
 
-The program is not code-signed, so Windows SmartScreen may warn about it. You can
+The first start asks where your music is. Press Enter to use your Music folder.
+
+Windows plays local files (`.flac`, `.mp3`, `.m4a`), with lyrics, search and the equalizer. YouTube Music and Navidrome
+need Linux for now.
+
+### Without the script
+
+Download `multistreamer_windows_amd64.zip` from the
+[latest release](https://github.com/sailoukik/MultiStreamer/releases/latest), extract it, open a terminal in that folder
+and run `.\multistreamer.exe --local`. The program is not code-signed, so Windows SmartScreen may warn about it. You can
 [check your download](#check-a-download) before choosing **More info → Run anyway**.
+
+### Remove it
+
+```powershell
+Remove-Item -Recurse "$env:LOCALAPPDATA\Programs\MultiStreamer"
+Remove-Item "$([Environment]::GetFolderPath('Programs'))\MultiStreamer.lnk"
+```
+
+Your settings stay in `%APPDATA%\multistreamer`; delete that folder too if you don't want them.
 
 ## Update
 

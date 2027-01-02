@@ -18,8 +18,13 @@ source plays at the best quality it offers. Made by [Sai Loukik](https://github.
 curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.sh | sh
 ```
 
-**Windows:** paste the [PowerShell commands](docs/INSTALL.md#windows), or take the zip from the
-[latest release](https://github.com/sailoukik/MultiStreamer/releases/latest).
+**Windows:** paste this into PowerShell, then open MultiStreamer from the Start menu:
+
+```powershell
+irm https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.ps1 | iex
+```
+
+Or take the zip from the [latest release](https://github.com/sailoukik/MultiStreamer/releases/latest).
 
 Then play your music:
 
