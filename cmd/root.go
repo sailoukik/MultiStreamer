@@ -233,7 +233,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		opts.Backend = "Local mode · playing from " + cfg.MusicDir
 		if localProv != nil {
 			opts.ScanNotice = localProv.ScanNotice()
-			opts.OnRefresh = refreshFiles(localProv, plyr)
+			opts.MusicFolder = newMusicFolder(localProv, plyr, cfg)
 		}
 		if useSubsonic || useYouTube {
 			var names []string

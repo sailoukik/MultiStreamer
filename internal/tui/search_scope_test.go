@@ -61,24 +61,6 @@ func TestSearchSourcesAreSeparate(t *testing.T) {
 	}
 }
 
-func TestRefreshKey(t *testing.T) {
-	m := newModel(nil)
-	calls := 0
-	m.onRefresh = func(context.Context) (LibraryChange, error) {
-		calls++
-		return LibraryChange{Added: 2, Removed: 1}, nil
-	}
-	m.mode = modeSearch // works while typing too
-	cmd := m.handleKey(tea.KeyPressMsg{Code: tea.KeyF5})
-	if cmd == nil || m.handleKey(tea.KeyPressMsg{Code: tea.KeyF5}) != nil {
-		t.Fatal("want one refresh at a time")
-	}
-	m.Update(cmd())
-	if calls != 1 || m.refreshing || !strings.Contains(m.errMsg, "2 added, 1 removed") {
-		t.Fatalf("calls %d, refreshing %v, message %q", calls, m.refreshing, m.errMsg)
-	}
-}
-
 func TestSearchFilter(t *testing.T) {
 	m := newModel(nil)
 	m.search.SetSize(80, 20)

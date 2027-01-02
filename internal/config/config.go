@@ -90,6 +90,8 @@ type Config struct {
 	// HybridPlayback substitutes matching lossless files from MusicDir for
 	// tracks in Apple Music queues. Off by default.
 	HybridPlayback bool `json:"hybrid_playback,omitempty"`
+	// Organize keeps the music folder sorted into Artist/Album folders.
+	Organize bool `json:"organize,omitempty"`
 	// DiscordRPC enables Discord Rich Presence (defaults to true).
 	DiscordRPC *bool `json:"discord_rpc,omitempty"`
 	// DiscordClientID overrides the default Discord application client ID.
@@ -245,6 +247,26 @@ func (c *Config) SetSpectrum(on bool) {
 	c.stateMu.Lock()
 	c.Spectrum = on
 	c.stateMu.Unlock()
+}
+
+// GetOrganize reports whether the music folder is kept organized.
+func (c *Config) GetOrganize() bool {
+	if c == nil {
+		return false
+	}
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	return c.Organize
+}
+
+// SetOrganize stores whether the music folder is kept organized.
+func (c *Config) SetOrganize(on bool) {
+	if c == nil {
+		return
+	}
+	c.stateMu.Lock()
+	defer c.stateMu.Unlock()
+	c.Organize = on
 }
 
 // GetExclusive returns the sound card to play to directly, or "".
@@ -623,6 +645,7 @@ func (c *Config) forPersistence() *Config {
 		DesktopNotifications: c.DesktopNotifications,
 		MusicDir:             c.MusicDir,
 		HybridPlayback:       c.HybridPlayback,
+		Organize:             c.Organize,
 		DiscordRPC:           discordCopy,
 		DiscordClientID:      c.DiscordClientID,
 		ListeningHistory:     historyCopy,

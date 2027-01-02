@@ -167,3 +167,14 @@ func TestSkippingStopsWhenNothingPlays(t *testing.T) {
 		t.Errorf("tried %d tracks", n)
 	}
 }
+
+func TestUpdateLibraryFollowsMovedFiles(t *testing.T) {
+	p := newWithEngine(&fakeGST{})
+	t.Cleanup(func() { _ = p.Close() })
+	p.LoadTracks([]provider.Track{{ID: "local:/a"}, {ID: "local:/b"}})
+	now := provider.Track{ID: "local:/x/b"}
+	p.UpdateLibrary([]provider.Track{{ID: "local:/a"}, now}, map[string]provider.Track{"local:/b": now})
+	if q := p.Queue(); len(q) != 2 || q[0].ID != "local:/a" || q[1].ID != now.ID {
+		t.Fatalf("queue = %+v", q)
+	}
+}

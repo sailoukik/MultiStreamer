@@ -66,17 +66,29 @@ type Track struct {
 	// headers. Zero means unknown.
 	SampleRate int
 	BitDepth   int
+	// Bitrate is the average bit rate of a local file in kbps. Zero means unknown.
+	Bitrate int
 }
 
-// LocalQuality returns LocalFormat with bit depth and sample rate when known,
-// such as "FLAC 24/96" or "FLAC 16/44.1".
+// LocalQuality returns LocalFormat with bit depth, sample rate and bit rate when
+// known, such as "FLAC 24/96 · 2903 kbps" or "MP3 · 320 kbps".
 func (t Track) LocalQuality() string {
-	if t.LocalFormat == "" || t.SampleRate <= 0 || t.BitDepth <= 0 {
-		return t.LocalFormat
+	q := t.LocalFormat
+	if q == "" {
+		return ""
 	}
-	khz := strconv.FormatFloat(float64(t.SampleRate)/1000, 'f', -1, 64)
-	return t.LocalFormat + " " + strconv.Itoa(t.BitDepth) + "/" + khz
+	if t.SampleRate > 0 && t.BitDepth > 0 {
+		q += " " + strconv.Itoa(t.BitDepth) + "/" + strconv.FormatFloat(float64(t.SampleRate)/1000, 'f', -1, 64)
+	}
+	if t.Bitrate > 0 {
+		q += " · " + strconv.Itoa(t.Bitrate) + " kbps"
+	}
+	return q
 }
+
+// HiRes reports whether a file is better than CD quality: lossless, with at
+// least 24 bits at 44.1 kHz or more. BitDepth is known for lossless files only.
+func (t Track) HiRes() bool { return t.BitDepth >= 24 && t.SampleRate >= 44100 }
 
 // NormalizeISRC strips hyphens and whitespace from an ISRC and returns the
 // uppercase 12-character alphanumeric code, or "" if s does not look like a

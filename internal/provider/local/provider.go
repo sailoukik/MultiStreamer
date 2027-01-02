@@ -231,6 +231,12 @@ func supportedExtList() string {
 	return strings.Join(slices.Sorted(maps.Keys(supportedExts)), ", ")
 }
 
+// What a file without these tags is listed under.
+const (
+	unknownArtist = "Unknown Artist"
+	unknownAlbum  = "Unknown Album"
+)
+
 // trackFromFile reads metadata from an audio file and returns a Track.
 func trackFromFile(path string) (provider.Track, error) {
 	f, err := openRegularAudioFile(path)
@@ -242,8 +248,8 @@ func trackFromFile(path string) (provider.Track, error) {
 	m, err := safeReadTags(f)
 
 	title := filepath.Base(path)
-	artist := "Unknown Artist"
-	album := "Unknown Album"
+	artist := unknownArtist
+	album := unknownAlbum
 	var genres []string
 	var trackNum, discNum int
 	var isrc, albumArtist string
@@ -285,6 +291,7 @@ func trackFromFile(path string) (provider.Track, error) {
 		LocalFormat: format,
 		SampleRate:  rate,
 		BitDepth:    bits,
+		Bitrate:     readBitrate(f, path, dur),
 	}, nil
 }
 

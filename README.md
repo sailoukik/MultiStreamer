@@ -30,6 +30,62 @@ multistreamer --local --music-dir ~/Music
 New here? The [tutorial](docs/TUTORIAL.md) takes ten minutes. The [guide](docs/GUIDE.md) lists every key, command and
 setting. To build it yourself, see the [install page](docs/INSTALL.md#build-it-yourself).
 
+## Cheatsheet
+
+Press `?` in MultiStreamer to see this list.
+
+| Play | |
+|---|---|
+| `Space` | Play or pause |
+| `n` / `p` | Next or previous song |
+| `←` / `→` | Back or forward 10 seconds |
+| `+` / `-` | Volume |
+| `s` / `r` | Shuffle / repeat |
+| `f` / `x` | Love / suggest less |
+
+| Open | |
+|---|---|
+| `/` | Search |
+| `l` | Library |
+| `q` | Queue |
+| `y` | Lyrics |
+| `e` | Equalizer |
+| `?` | This cheatsheet |
+| `Esc` | Back or close |
+| `:q` | Quit |
+
+| Search and library | |
+|---|---|
+| `Enter` | Play, or open an artist or album |
+| `Tab` | Add to the queue |
+| `Shift+Tab` | Play next |
+| `Ctrl+S` | Search: your files, YouTube Music or everywhere |
+| `Ctrl+F` | Search: only songs, albums, artists or playlists |
+| `P` | Library: play the whole list |
+
+| Queue | |
+|---|---|
+| `Enter` | Play from here |
+| `J` / `K` | Move the song down or up |
+| `d` / `c` | Remove the song / clear the queue |
+
+| Your music folder | |
+|---|---|
+| `F5` | Find new and removed files |
+| `:organize` | Preview sorting into Artist/Album folders |
+| `:organize on` | Sort it now, and new files as they arrive |
+| `:organize off` | Stop sorting new files |
+| `:organize undo` | Put every moved file back |
+
+| Sound | |
+|---|---|
+| `:exclusive on` | Play straight to the DAC (Linux) |
+| `:crossfade 5` | Fade between songs for 5 seconds (Linux) |
+| `:replaygain track` | Play songs equally loud (Linux) |
+| `:spectrum` | Spectrum visualizer (Linux) |
+
+The [guide](docs/GUIDE.md#key-bindings) lists the rest.
+
 ## Status
 
 Early development. Windows plays local files, with lyrics and the equalizer. On Linux it also has:
@@ -46,7 +102,9 @@ Early development. Windows plays local files, with lyrics and the equalizer. On 
 - Apple Music and your own files in one search, library and queue: `multistreamer --hybrid --music-dir ~/Music`.
   Songs you own as lossless files play from disk. Not yet tried with a real account.
 - Working shuffle: every track plays once per pass.
-- Bit depth and sample rate in Now Playing, such as `FLAC 24/96`.
+- A `HI-RES` badge on local files with 24 bits or more, and every file's format, such as `FLAC 24/96 · 2903 kbps`.
+- A tidy music folder: `:organize` shows how your files would be sorted into `Artist/Album` folders, `:organize on` does
+  it and keeps doing it for new files, and `:organize undo` puts them all back.
 - Large lyrics that light up word by word, like in Apple Music: press `y`, and click any word to jump there.
   Large type needs Kitty or Ghostty. Songs without word timings light up line by line.
 - Exclusive output, like WASAPI Exclusive in MusicBee: `:exclusive on` plays straight to your DAC at each file's

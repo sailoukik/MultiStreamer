@@ -39,14 +39,31 @@ type Options struct {
 	// OnRescan triggers a background local-library rescan (used by :rescan).
 	// Returns whether a scan started and an optional status banner message.
 	OnRescan func() (started bool, msg string)
-	// OnRefresh reads the local music folder again. It runs off the event loop.
-	// Hybrid mode leaves it nil and uses OnRescan.
-	OnRefresh func(context.Context) (LibraryChange, error)
+	// MusicFolder refreshes and organizes the local files. Hybrid mode leaves it
+	// nil and uses OnRescan.
+	MusicFolder MusicFolder
+}
+
+// MusicFolder is the user's own music folder. Its methods run off the event loop.
+type MusicFolder interface {
+	// Refresh reads the folder again, and organizes it if that is turned on.
+	Refresh(ctx context.Context) (LibraryChange, error)
+	// Changed reports whether Refresh would find something to organize.
+	Changed(ctx context.Context) bool
+	// Preview describes what organizing would do. It moves nothing.
+	Preview(ctx context.Context) (summary string, details []string, err error)
+	// Undo puts organized files back where they were.
+	Undo(ctx context.Context) (LibraryChange, error)
 }
 
 // LibraryChange is what a refresh of the music folder found.
 type LibraryChange struct {
 	Added, Removed int
+	// Moved holds the files that have a new path, by their old ID.
+	Moved map[string]provider.Track
+	// Clashing files stay because their album folder has a file of that name.
+	// Left is how many files Undo could not put back.
+	Clashing, Left int
 	// Notice names files that were left out, or is empty.
 	Notice string
 }

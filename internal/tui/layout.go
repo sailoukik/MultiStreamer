@@ -463,6 +463,9 @@ func (m *Model) activeFullPanelSpec() (linesFn func(w, h int) []string, title, s
 			title = "Equalizer"
 			suffix = "10-band"
 			tabIdx = styles.NavTabEQIdx
+		case m.keysP:
+			title = "Cheatsheet"
+			tabIdx = styles.NavTabAboutIdx
 		case m.aboutP:
 			title = "About"
 			tabIdx = styles.NavTabAboutIdx
@@ -733,7 +736,7 @@ func (m *Model) navTabSpecs() [8]navTabDef {
 		{key: "F", label: "Feed", shortLabel: "Feed", panelIdx: panelIdxFor(m.feedP)},
 		{key: "e", label: "EQ", shortLabel: "EQ", panelIdx: panelIdxFor(m.eqP)},
 		{key: "/", label: "Search", shortLabel: "Find", panelIdx: -2},
-		{key: "?", label: "About", shortLabel: "?", panelIdx: panelIdxFor(m.aboutP)},
+		{key: "?", label: "Keys", shortLabel: "?", panelIdx: panelIdxFor(m.keysP)},
 	}
 }
 
@@ -1294,6 +1297,9 @@ func (m *Model) renderAlbumMetaText(t *provider.Track, contentW int, truncate, i
 				sb.WriteString(styles.NowPlayingAlbum.Render(" · "))
 			}
 			if output != "" {
+				if t.HiRes() {
+					sb.WriteString(views.HiResBadge() + " ")
+				}
 				sb.WriteString(styles.NowPlayingLabel.Render(output))
 			}
 			if catalog != "" {
@@ -1839,6 +1845,11 @@ func (m *Model) queuePanelLinesCached(w, h int) (raw, padded []string) {
 			durStr = views.FormatDuration(t.Duration)
 			durSpace = len(durStr) + 2
 		}
+		badge := ""
+		if t.HiRes() && w >= 60 {
+			badge = views.HiResBadge()
+			durSpace += lipgloss.Width(badge) + 1
+		}
 		label := t.Artist + " — " + t.Title
 		markerW := 0
 		if i == playingIdx {
@@ -1859,6 +1870,9 @@ func (m *Model) queuePanelLinesCached(w, h int) (raw, padded []string) {
 			} else {
 				row = styles.QueueItemMuted.Render(idx) + styles.QueueItem.Render(trimmed)
 			}
+		}
+		if badge != "" {
+			row += " " + badge
 		}
 		if durStr != "" {
 			pad := max(1, w-lipgloss.Width(row)-len(durStr))
