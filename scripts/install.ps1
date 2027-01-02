@@ -3,7 +3,7 @@
 # Paste this into PowerShell (no administrator rights needed):
 #   irm https://raw.githubusercontent.com/sailoukik/MultiStreamer/main/scripts/install.ps1 | iex
 #
-# To install from files you already downloaded, put multistreamer_windows_amd64.zip and
+# To install from files you already downloaded, put multistreamer_windows_x64.zip and
 # checksums.txt in one folder and set this first:
 #   $env:MULTISTREAMER_FROM = "D:\MultiStreamer"
 #
@@ -14,7 +14,6 @@ function Install-MultiStreamer {
     $ProgressPreference = 'SilentlyContinue' # the progress bar makes downloads in PowerShell 5.1 very slow
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    $zipName = 'multistreamer_windows_amd64.zip'
     $dir = Join-Path $env:LOCALAPPDATA 'Programs\MultiStreamer'
     $exe = Join-Path $dir 'multistreamer.exe'
     $tmp = Join-Path ([IO.Path]::GetTempPath()) ('multistreamer-' + [Guid]::NewGuid())
@@ -26,20 +25,25 @@ function Install-MultiStreamer {
     try {
         if ($env:MULTISTREAMER_FROM) {
             Write-Host "Using the files in $env:MULTISTREAMER_FROM"
-            foreach ($f in $zipName, 'checksums.txt') { Copy-Item (Join-Path $env:MULTISTREAMER_FROM $f) $tmp }
+            Copy-Item (Join-Path $env:MULTISTREAMER_FROM 'checksums.txt') $tmp
         } else {
             Write-Host 'Downloading MultiStreamer...'
             $url = 'https://github.com/sailoukik/MultiStreamer/releases/latest/download'
-            foreach ($f in $zipName, 'checksums.txt') { Invoke-WebRequest "$url/$f" -OutFile (Join-Path $tmp $f) -UseBasicParsing }
+            Invoke-WebRequest "$url/checksums.txt" -OutFile (Join-Path $tmp 'checksums.txt') -UseBasicParsing
         }
-        $zip = Join-Path $tmp $zipName
 
-        $want = ''
+        # Releases up to 2.8.1 use the name ending in amd64.
+        $sums = @{}
         foreach ($line in Get-Content (Join-Path $tmp 'checksums.txt')) {
             $hash, $name = $line -split '\s+', 2
-            if ($name -and $name.TrimStart('*') -eq $zipName) { $want = $hash }
+            if ($name) { $sums[$name.TrimStart('*')] = $hash }
         }
-        if (-not $want) { throw "checksums.txt does not list $zipName. Nothing was installed." }
+        $zipName = @('multistreamer_windows_x64.zip', 'multistreamer_windows_amd64.zip' | Where-Object { $sums[$_] })[0]
+        if (-not $zipName) { throw 'checksums.txt does not list a Windows download. Nothing was installed.' }
+        $want = $sums[$zipName]
+        $zip = Join-Path $tmp $zipName
+        if ($env:MULTISTREAMER_FROM) { Copy-Item (Join-Path $env:MULTISTREAMER_FROM $zipName) $zip }
+        else { Invoke-WebRequest "$url/$zipName" -OutFile $zip -UseBasicParsing }
         if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $want) { throw 'The download is damaged. Nothing was installed, so try again.' }
 
         New-Item -ItemType Directory -Force $dir | Out-Null
@@ -76,6 +80,7 @@ function Install-MultiStreamer {
     Write-Host ''
     Write-Host "$version is installed." -ForegroundColor Green
     Write-Host 'Open MultiStreamer from the Start menu, or type: multistreamer --local'
+    Write-Host 'For YouTube Music as well: winget install yt-dlp.yt-dlp, then in a new window: multistreamer --youtube'
 }
 
 Install-MultiStreamer
