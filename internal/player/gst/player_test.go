@@ -1,4 +1,4 @@
-//go:build linux && cgo
+//go:build linux || (windows && cgo)
 
 package gst
 
@@ -184,7 +184,7 @@ func playToEOS(t *testing.T, path string) time.Duration {
 		}
 	})
 
-	p.PlayURI("file://" + path)
+	p.PlayURI(fileURI(t, path))
 
 	name := filepath.Base(path)
 	select {
@@ -291,7 +291,7 @@ func TestLocalAIFFMissingParserHint(t *testing.T) {
 				default:
 				}
 			})
-			p.PlayURI("file://" + path)
+			p.PlayURI(fileURI(t, path))
 			select {
 			case err := <-errors:
 				if !strings.Contains(err.Error(), aiffParserHelp) {
@@ -347,7 +347,7 @@ func TestStopThenReplayToEOSAndDestroy(t *testing.T) {
 		}
 	})
 
-	p.PlayURI("file://" + path)
+	p.PlayURI(fileURI(t, path))
 	time.Sleep(20 * time.Millisecond)
 	p.Stop()
 	time.Sleep(20 * time.Millisecond)
@@ -357,7 +357,7 @@ func TestStopThenReplayToEOSAndDestroy(t *testing.T) {
 		<-eosCh
 	}
 
-	p.PlayURI("file://" + path)
+	p.PlayURI(fileURI(t, path))
 	select {
 	case <-eosCh:
 	case err := <-errCh:
@@ -505,7 +505,7 @@ func TestSetEqualizerNonFiniteAndNonFinitePCM(t *testing.T) {
 	p.PlayURI("http://example.com/disallowed.aac")
 	p.SetNextURI("rtsp://127.0.0.1/disallowed")
 
-	p.PlayURI("file://" + path)
+	p.PlayURI(fileURI(t, path))
 	select {
 	case <-eosCh:
 	case err := <-errCh:
@@ -595,7 +595,7 @@ func TestSeekRightAfterPlayURI(t *testing.T) {
 		t.Fatalf("New: %v", err)
 	}
 	defer p.Destroy()
-	p.PlayURI("file://" + path)
+	p.PlayURI(fileURI(t, path))
 	p.Seek(20 * time.Second)
 	deadline := time.Now().Add(3 * time.Second)
 	for p.Position() == 0 && time.Now().Before(deadline) {

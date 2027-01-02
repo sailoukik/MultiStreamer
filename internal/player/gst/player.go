@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 // Package gst provides a GStreamer-backed audio player for URI-based streams.
 // It wraps a playbin (or playbin3 fallback) pipeline via CGO, handling HLS
@@ -9,18 +9,20 @@ package gst
 #cgo pkg-config: gstreamer-1.0
 #cgo LDFLAGS: -lm
 #include <gst/gst.h>
-#include <arpa/inet.h>
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
-#include <netinet/in.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef G_OS_WIN32
+#include <arpa/inet.h>
+#include <netinet/in.h>
 #include <sys/socket.h>
 #include <sys/time.h>
 #include <unistd.h>
+#endif
 
 #define MULTISTREAMER_EQ_BANDS 10
 
@@ -397,6 +399,49 @@ static void multistreamer_aac_parse_init(MultiStreamerAacParse* self) {
     gst_element_add_pad(GST_ELEMENT(self), self->srcpad);
 }
 
+static gboolean multistreamer_uri_is_loopback_http(const gchar* uri) {
+    if (!uri || strncmp(uri, "http://", 7) != 0) return FALSE;
+    for (const gchar* q = uri; *q != '\0'; ++q) {
+        if ((unsigned char)*q < 0x20 || (unsigned char)*q == 0x7f) return FALSE;
+    }
+    const gchar* hp = uri + 7;
+    const gchar* auth_end = hp;
+    while (*auth_end != '\0' && *auth_end != '/' && *auth_end != '?' && *auth_end != '#') {
+        if (*auth_end == '@') return FALSE;
+        auth_end++;
+    }
+    size_t auth_len = (size_t)(auth_end - hp);
+    if (auth_len == 0 || auth_len >= 128) return FALSE;
+
+    char hostport[128];
+    memcpy(hostport, hp, auth_len);
+    hostport[auth_len] = '\0';
+
+    char* colon = strchr(hostport, ':');
+    if (colon) {
+        *colon = '\0';
+        const char* port_str = colon + 1;
+        if (port_str[0] == '\0') return FALSE;
+        char* endptr = NULL;
+        errno = 0;
+        long port = strtol(port_str, &endptr, 10);
+        if (errno != 0 || !endptr || *endptr != '\0' || port <= 0 || port > 65535) {
+            return FALSE;
+        }
+    }
+    return strcmp(hostport, "127.0.0.1") == 0 || g_ascii_strcasecmp(hostport, "localhost") == 0;
+}
+
+// multistreamer_uri_is_seekable reports whether a loopback URI is served by a relay that
+// supports byte ranges, marked by a path under /range/.
+static gboolean multistreamer_uri_is_seekable(const gchar* uri) {
+    const gchar* path = strncmp(uri, "http://", 7) == 0 ? strchr(uri + 7, '/') : NULL;
+    return path && g_str_has_prefix(path, "/range/");
+}
+
+// Windows cannot hand a socket to fdsrc. Its streams all come from relays under
+// /range/, which souphttpsrc reads.
+#ifndef G_OS_WIN32
 // ── Embedded GstElement: multistreamer_http_src ─────────────────────────────────────
 // Connects to the local loopback HTTP stream server and streams the response
 // body through coreelements' fdsrc, removing any dependency on souphttpsrc.
@@ -440,46 +485,6 @@ static gchar* multistreamer_http_src_uri_get_uri(GstURIHandler* handler) {
     gchar* r = g_strdup(self->uri);
     GST_OBJECT_UNLOCK(self);
     return r;
-}
-
-static gboolean multistreamer_uri_is_loopback_http(const gchar* uri) {
-    if (!uri || strncmp(uri, "http://", 7) != 0) return FALSE;
-    for (const gchar* q = uri; *q != '\0'; ++q) {
-        if ((unsigned char)*q < 0x20 || (unsigned char)*q == 0x7f) return FALSE;
-    }
-    const gchar* hp = uri + 7;
-    const gchar* auth_end = hp;
-    while (*auth_end != '\0' && *auth_end != '/' && *auth_end != '?' && *auth_end != '#') {
-        if (*auth_end == '@') return FALSE;
-        auth_end++;
-    }
-    size_t auth_len = (size_t)(auth_end - hp);
-    if (auth_len == 0 || auth_len >= 128) return FALSE;
-
-    char hostport[128];
-    memcpy(hostport, hp, auth_len);
-    hostport[auth_len] = '\0';
-
-    char* colon = strchr(hostport, ':');
-    if (colon) {
-        *colon = '\0';
-        const char* port_str = colon + 1;
-        if (port_str[0] == '\0') return FALSE;
-        char* endptr = NULL;
-        errno = 0;
-        long port = strtol(port_str, &endptr, 10);
-        if (errno != 0 || !endptr || *endptr != '\0' || port <= 0 || port > 65535) {
-            return FALSE;
-        }
-    }
-    return strcmp(hostport, "127.0.0.1") == 0 || g_ascii_strcasecmp(hostport, "localhost") == 0;
-}
-
-// multistreamer_uri_is_seekable reports whether a loopback URI is served by a relay that
-// supports byte ranges, marked by a path under /range/.
-static gboolean multistreamer_uri_is_seekable(const gchar* uri) {
-    const gchar* path = strncmp(uri, "http://", 7) == 0 ? strchr(uri + 7, '/') : NULL;
-    return path && g_str_has_prefix(path, "/range/");
 }
 
 static gboolean multistreamer_http_src_uri_set_uri(GstURIHandler* handler, const gchar* uri, GError** error) {
@@ -726,6 +731,8 @@ static void multistreamer_http_src_init(MultiStreamerHttpSrc* self) {
         gst_object_unref(target);
     }
 }
+#endif
+
 // AAC encoder delay: iTunes-encoded AAC starts with 2112 priming samples
 // that ADTS has no field to describe, so the decoder plays them and every
 // gapless join carries ~48 ms of near-silence. HE-AAC decoders add SBR delay
@@ -1207,7 +1214,9 @@ static void multistreamer_gst_init(void) {
     gst_element_register(NULL, "multistreameraacparse", GST_RANK_PRIMARY + 2, multistreamer_aac_parse_get_type());
     // Prefer multistreamerhttpsrc over souphttpsrc for local loopback streams so GStreamer
     // does not dlopen libgstsoup/libsoup/libgnutls/libsqlite3 on the loopback path.
+#ifndef G_OS_WIN32
     gst_element_register(NULL, "multistreamerhttpsrc", GST_RANK_PRIMARY + 1, multistreamer_http_src_get_type());
+#endif
     // Disable remote HTTP sources and adaptive playlist demuxers so GStreamer
     // can never issue outbound network requests or parse nested remote manifests.
     const char* disabled[] = {"hlsdemux", "dashdemux", "mssdemux", "souphttpsrc", "curlhttpsrc", "neonhttpsrc", NULL};
@@ -1367,6 +1376,56 @@ static void on_deep_element_added(GstBin* bin, GstBin* sub_bin, GstElement* elem
     }
 }
 
+#ifdef G_OS_WIN32
+// multistreamer_gst_windows_output builds the WASAPI output. WASAPI has no volume control for
+// a device opened exclusively, which would play at full level, so a volume element of our
+// own always comes first. At 100% it passes samples through unchanged.
+static GstElement* multistreamer_gst_windows_output(const char* device) {
+    GstElement* bin = gst_parse_bin_from_description(
+        "volume name=multistreamer-out-volume ! wasapi2sink name=multistreamer-out", TRUE, NULL);
+    if (!bin || !device) return bin;
+    GstElement* sink = gst_bin_get_by_name(GST_BIN(bin), "multistreamer-out");
+    g_object_set(G_OBJECT(sink), "device", device, "exclusive", TRUE, NULL);
+    gst_object_unref(sink);
+    return bin;
+}
+
+// multistreamer_gst_out_element returns a named part of the current output, or NULL.
+static GstElement* multistreamer_gst_out_element(GstElement* p, const char* name) {
+    GstElement* out = NULL;
+    GstElement* found = NULL;
+    g_object_get(G_OBJECT(p), "audio-sink", &out, NULL);
+    if (out) {
+        if (GST_IS_BIN(out)) found = gst_bin_get_by_name(GST_BIN(out), name);
+        gst_object_unref(out);
+    }
+    return found;
+}
+#endif
+
+// multistreamer_gst_default_output sets up the system's normal output.
+static void multistreamer_gst_default_output(GstElement* p) {
+#ifdef G_OS_WIN32
+    g_object_set(G_OBJECT(p), "audio-sink", multistreamer_gst_windows_output(NULL), NULL);
+#else
+    if (multistreamer_gst_has_element("autoaudiosink")) {
+        g_object_set(G_OBJECT(p), "audio-sink", NULL, NULL);
+        return;
+    }
+    // autoaudiosink ships in gst-plugins-good (libgstautodetect). When
+    // it is absent, explicitly select pipewiresink, pulsesink, or
+    // alsasink (which ships in gst-plugins-base).
+    const char* sinks[] = {"pipewiresink", "pulsesink", "alsasink", NULL};
+    for (int i = 0; sinks[i] != NULL; i++) {
+        GstElement* sink = gst_element_factory_make(sinks[i], "multistreamer-sink");
+        if (sink) {
+            g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
+            break;
+        }
+    }
+#endif
+}
+
 // multistreamer_gst_new creates a playbin pipeline (falling back to playbin3), and
 // attaches a 10-band equalizer audio-filter when gstreamer1.0-plugins-good is
 // installed (an identity filter with embedded biquad DSP otherwise, to carry
@@ -1402,18 +1461,8 @@ static GstElement* multistreamer_gst_new(GstElement** eqOut, MultiStreamerGstSta
                 g_object_set(G_OBJECT(fake), "sync", (gboolean)TRUE, NULL);
                 g_object_set(G_OBJECT(p), "audio-sink", fake, NULL);
             }
-        } else if (!multistreamer_gst_has_element("autoaudiosink")) {
-            // autoaudiosink ships in gst-plugins-good (libgstautodetect). When
-            // it is absent, explicitly select pipewiresink, pulsesink, or
-            // alsasink (which ships in gst-plugins-base).
-            const char* sinks[] = {"pipewiresink", "pulsesink", "alsasink", NULL};
-            for (int i = 0; sinks[i] != NULL; i++) {
-                GstElement* sink = gst_element_factory_make(sinks[i], "multistreamer-sink");
-                if (sink) {
-                    g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
-                    break;
-                }
-            }
+        } else {
+            multistreamer_gst_default_output(p);
         }
         GstElement* filter = NULL;
         if (eqOut) {
@@ -1444,22 +1493,42 @@ static GstElement* multistreamer_gst_new(GstElement** eqOut, MultiStreamerGstSta
     return p;
 }
 
-// multistreamer_gst_set_output stops playback and selects the output: an ALSA device,
-// opened directly, or the normal output when device is empty. It returns
+// multistreamer_gst_set_output stops playback and selects the output: a sound card (an ALSA
+// device, or a WASAPI device ID), opened directly, or the normal output when device is empty. It returns
 // whether the device could be opened. The sound server may need a moment to
 // close it.
 static gboolean multistreamer_gst_set_output(GstElement* p, const char* device) {
     gst_element_set_state(p, GST_STATE_NULL);
     const char* null_env = getenv("MULTISTREAMER_NULL_AUDIO");
     if (null_env && strcmp(null_env, "1") == 0) return TRUE;
+#ifdef G_OS_WIN32
+    gdouble level = 1.0;
+    GstElement* vol = multistreamer_gst_out_element(p, "multistreamer-out-volume");
+    if (vol) {
+        g_object_get(G_OBJECT(vol), "volume", &level, NULL);
+        gst_object_unref(vol);
+    }
+    GstElement* sink = multistreamer_gst_windows_output(device[0] ? device : NULL);
+    if (!sink) return FALSE;
+    gst_object_ref_sink(sink);
+    vol = gst_bin_get_by_name(GST_BIN(sink), "multistreamer-out-volume");
+    g_object_set(G_OBJECT(vol), "volume", level, NULL);
+    gst_object_unref(vol);
     if (device[0] == '\0') {
-        g_object_set(G_OBJECT(p), "audio-sink", NULL, NULL);
+        g_object_set(G_OBJECT(p), "audio-sink", sink, NULL);
+        gst_object_unref(sink);
+        return TRUE;
+    }
+#else
+    if (device[0] == '\0') {
+        multistreamer_gst_default_output(p);
         return TRUE;
     }
     GstElement* sink = gst_element_factory_make("alsasink", "multistreamer-direct");
     if (!sink) return FALSE;
     gst_object_ref_sink(sink);
     g_object_set(G_OBJECT(sink), "device", device, NULL);
+#endif
     gboolean ok = FALSE;
     for (int i = 0; i < 20 && !ok; i++) {
         if (i > 0) g_usleep(100000);
@@ -1528,6 +1597,14 @@ static void multistreamer_gst_seek(GstElement* p, gint64 pos_ns) {
 }
 
 static void multistreamer_gst_set_volume(GstElement* p, gdouble v) {
+#ifdef G_OS_WIN32
+    GstElement* vol = multistreamer_gst_out_element(p, "multistreamer-out-volume");
+    if (vol) {
+        g_object_set(G_OBJECT(vol), "volume", v, NULL);
+        gst_object_unref(vol);
+        return;
+    }
+#endif
     g_object_set(G_OBJECT(p), "volume", v, NULL);
 }
 
@@ -1613,6 +1690,8 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -1655,7 +1734,12 @@ func New() (*Player, error) {
 
 // newWithSink is New with the audio output replaced by a gst-launch bin
 // description. An empty description selects the normal output.
-func initGStreamer() { once.Do(func() { C.multistreamer_gst_init() }) }
+func initGStreamer() {
+	once.Do(func() {
+		useBundledPlugins()
+		C.multistreamer_gst_init()
+	})
+}
 
 func newWithSink(sinkDesc string) (*Player, error) {
 	initGStreamer()
@@ -1690,7 +1774,7 @@ func newWithSink(sinkDesc string) (*Player, error) {
 // handling and ADTS frame parsing have embedded fallbacks (multistreamerhttpsrc and
 // multistreameraacparse) so gstreamer1.0-plugins-good is not required.
 func EnsureAACDecoder() error {
-	once.Do(func() { C.multistreamer_gst_init() })
+	initGStreamer()
 	if C.multistreamer_gst_has_aac_decoder() == 0 {
 		return fmt.Errorf("gst: no GStreamer AAC decoder plugin found — %s", aacDecoderHelp)
 	}
@@ -1698,21 +1782,21 @@ func EnsureAACDecoder() error {
 }
 
 func setElementRank(name string, rank int) {
-	once.Do(func() { C.multistreamer_gst_init() })
+	initGStreamer()
 	cs := C.CString(name)
 	defer C.free(unsafe.Pointer(cs))
 	C.multistreamer_gst_set_element_rank(cs, C.int(rank))
 }
 
 func getElementRank(name string) int {
-	once.Do(func() { C.multistreamer_gst_init() })
+	initGStreamer()
 	cs := C.CString(name)
 	defer C.free(unsafe.Pointer(cs))
 	return int(C.multistreamer_gst_get_element_rank(cs))
 }
 
 func hasElement(name string) bool {
-	once.Do(func() { C.multistreamer_gst_init() })
+	initGStreamer()
 	cs := C.CString(name)
 	defer C.free(unsafe.Pointer(cs))
 	return C.multistreamer_gst_has_element(cs) != 0
@@ -1725,6 +1809,28 @@ func uriIsLoopbackHTTP(uri string) bool {
 	cs := C.CString(uri)
 	defer C.free(unsafe.Pointer(cs))
 	return C.multistreamer_uri_is_loopback_http(cs) != 0
+}
+
+// FileURI returns the file:// URI of an absolute path.
+func FileURI(path string) string {
+	path = filepath.ToSlash(path)
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path // C:/Music becomes file:///C:/Music
+	}
+	return (&url.URL{Scheme: "file", Path: path}).String()
+}
+
+// FilePath returns the path of a file:// URI made by FileURI.
+func FilePath(uri string) (string, bool) {
+	u, err := url.Parse(uri)
+	if err != nil || u.Scheme != "file" {
+		return "", false
+	}
+	path := u.Path
+	if runtime.GOOS == "windows" {
+		path = strings.TrimPrefix(path, "/")
+	}
+	return filepath.FromSlash(path), true
 }
 
 func isAllowedPlayURI(raw string) bool {
@@ -1917,9 +2023,14 @@ func (p *Player) Seek(pos time.Duration) {
 	p.mu.Unlock()
 }
 
-// SetOutput stops playback and selects an ALSA device to play to directly, or
-// the normal output when device is empty.
+// SetOutput stops playback and selects a sound card to play to directly (an ALSA
+// device or a WASAPI device ID), or the normal output when device is empty.
 func (p *Player) SetOutput(device string) error {
+	if device != "" {
+		if err := checkExclusive(device); err != nil {
+			return err
+		}
+	}
 	cs := C.CString(device)
 	defer C.free(unsafe.Pointer(cs))
 	p.mu.Lock()

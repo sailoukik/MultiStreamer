@@ -4,11 +4,13 @@ package local
 
 const platformName = "Windows"
 
-// Media Foundation ships built-in decoders and source handlers for MP3, FLAC,
-// M4A (AAC/ALAC), and WAV (PCM and IEEE float) on Windows 10+.
+// The GStreamer plugins that come with the Windows download play all of these.
 var supportedExts = map[string]bool{
 	".mp3":  true,
 	".flac": true,
 	".m4a":  true,
+	".ogg":  true,
 	".wav":  true,
+	".aiff": true,
+	".aif":  true,
 }

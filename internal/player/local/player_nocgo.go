@@ -1,4 +1,4 @@
-//go:build darwin && !cgo
+//go:build (darwin || windows) && !cgo
 
 package local
 
@@ -15,7 +15,7 @@ import (
 type Player struct{}
 
 func New(_ func(string)) (*Player, error) {
-	return nil, fmt.Errorf("local playback requires CGo on macOS — build with CGO_ENABLED=1")
+	return nil, fmt.Errorf("this build cannot play local files; build with CGO_ENABLED=1")
 }
 
 func (p *Player) Play() error                                                   { return nil }

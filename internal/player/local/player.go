@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 // Package local provides a Player backed by GStreamer for local audio files.
 // It plays file:// URIs directly so no DRM, no WebView, no credentials needed.
@@ -6,8 +6,6 @@ package local
 
 import (
 	"fmt"
-	"net/url"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -67,7 +65,7 @@ type Player struct {
 	skips      int // failed tracks skipped in a row; guarded by mu
 
 	outMu       sync.Mutex // held while the output changes; taken before stageMu
-	exclusive   alsaCard   // the card in direct use; guarded by mu
+	exclusive   soundCard  // the card in direct use; guarded by mu
 	releaseCard func()     // guarded by outMu
 	reserve     func(number int) (release func(), err error)
 }
@@ -263,7 +261,7 @@ func trackURI(t provider.Track) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return (&url.URL{Scheme: "file", Path: filepath.ToSlash(cleanPath)}).String(), nil
+	return gst.FileURI(cleanPath), nil
 }
 
 // nextIdxLocked returns the index that follows the current track when it plays
@@ -872,7 +870,7 @@ func (p *Player) pollState() {
 			pos := p.gst.Position()
 			p.mu.Lock()
 			if p.exclusive.id != "" {
-				p.state.Output = p.exclusive.running()
+				p.state.Output = p.exclusive.running(p.gst)
 			}
 			if p.state.Playing {
 				p.state.Position = pos

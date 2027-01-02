@@ -92,8 +92,8 @@ func TestExclusiveTakesAndReturnsTheCard(t *testing.T) {
 
 func TestCardDetails(t *testing.T) {
 	fakeCards(t)
-	c := alsaCard{id: "DAC"}
-	if got := c.running(); got != "DAC 24/88.2" {
+	c := soundCard{id: "DAC"}
+	if got := c.running(nil); got != "DAC 24/88.2" {
 		t.Errorf("running = %q", got)
 	}
 	if c.hasVolume() {

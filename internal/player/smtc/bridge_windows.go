@@ -3,7 +3,7 @@
 package smtc
 
 /*
-#cgo windows LDFLAGS: -luser32 -lole32 -static -static-libgcc -static-libstdc++
+#cgo windows LDFLAGS: -luser32 -lole32 -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lwinpthread -Wl,-Bdynamic
 #include "smtc_windows.h"
 #include <stdlib.h>
 

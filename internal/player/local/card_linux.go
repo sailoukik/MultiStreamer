@@ -17,9 +17,9 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-// alsaCard is one output of a sound card, named by the card's ID, which unlike
+// soundCard is one output of a sound card, named by the card's ID, which unlike
 // its number survives replugging.
-type alsaCard struct {
+type soundCard struct {
 	id     string
 	device int
 }
@@ -30,9 +30,9 @@ var (
 )
 
 // parseCard reads "JA11" or "JA11,3".
-func parseCard(s string) (alsaCard, error) {
+func parseCard(s string) (soundCard, error) {
 	id, dev, more := strings.Cut(s, ",")
-	c := alsaCard{id: id}
+	c := soundCard{id: id}
 	var err error
 	if more {
 		c.device, err = strconv.Atoi(dev)
@@ -43,19 +43,19 @@ func parseCard(s string) (alsaCard, error) {
 	return c, nil
 }
 
-func (c alsaCard) String() string {
+func (c soundCard) String() string {
 	if c.device == 0 {
 		return c.id
 	}
 	return c.id + "," + strconv.Itoa(c.device)
 }
 
-func (c alsaCard) pcm() string { return fmt.Sprintf("hw:CARD=%s,DEV=%d", c.id, c.device) }
+func (c soundCard) pcm() string { return fmt.Sprintf("hw:CARD=%s,DEV=%d", c.id, c.device) }
 
-func (c alsaCard) dir() string { return filepath.Join(asoundRoot, c.id) }
+func (c soundCard) dir() string { return filepath.Join(asoundRoot, c.id) }
 
 // number returns the card's current number, or an error if it is not connected.
-func (c alsaCard) number() (int, error) {
+func (c soundCard) number() (int, error) {
 	link, err := os.Readlink(c.dir())
 	if err == nil {
 		var n int
@@ -68,7 +68,7 @@ func (c alsaCard) number() (int, error) {
 
 // hasVolume reports whether the card is known to have a volume control of its
 // own, which keeps its level when the sound server lets go of the card.
-func (c alsaCard) hasVolume() bool {
+func (c soundCard) hasVolume() bool {
 	b, _ := os.ReadFile(filepath.Join(c.dir(), "usbmixer"))
 	for line := range strings.Lines(string(b)) {
 		if strings.Contains(line, "Playback Volume") && !strings.Contains(line, "Mic") {
@@ -80,7 +80,7 @@ func (c alsaCard) hasVolume() bool {
 
 // running describes what the hardware is doing now, such as "JA11 24/96", or
 // returns "" when the card is closed.
-func (c alsaCard) running() string {
+func (c soundCard) running(gstEngine) string {
 	b, _ := os.ReadFile(filepath.Join(c.dir(), fmt.Sprintf("pcm%dp", c.device), "sub0", "hw_params"))
 	var bits string
 	var rate float64
@@ -102,7 +102,7 @@ func (c alsaCard) running() string {
 }
 
 // defaultCard returns the card behind the sound server's default output.
-func defaultCard() (alsaCard, error) {
+func defaultCard() (soundCard, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, "wpctl", "inspect", "@DEFAULT_AUDIO_SINK@").Output()
@@ -111,10 +111,10 @@ func defaultCard() (alsaCard, error) {
 			return c, nil
 		}
 	}
-	return alsaCard{}, errors.New("cannot tell which card is in use; name it, as in :exclusive JA11 (names are in /proc/asound/cards)")
+	return soundCard{}, errors.New("cannot tell which card is in use; name it, as in :exclusive JA11 (names are in /proc/asound/cards)")
 }
 
-func cardFromInspect(s string) (alsaCard, bool) {
+func cardFromInspect(s string) (soundCard, bool) {
 	var id, dev string
 	for line := range strings.Lines(s) {
 		k, v, ok := strings.Cut(strings.Trim(line, " *\t\n"), " = ")

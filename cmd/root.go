@@ -195,7 +195,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 				AddSource(string, func(provider.Track) (string, error))
 			})
 			if !ok {
-				return errors.New("--subsonic works only on Linux for now")
+				return errors.New("--subsonic does not work on this system yet")
 			}
 			s.AddSource(subsonic.TrackPrefix, relay.Resolve)
 		}
@@ -205,7 +205,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 				SetFailureReason(func(provider.Track) error)
 			})
 			if !ok {
-				return errors.New("--youtube works only on Linux for now")
+				return errors.New("--youtube does not work on this system yet")
 			}
 			s.AddSource(ytmusic.TrackPrefix, ytRelay.Resolve)
 			s.SetFailureReason(ytRelay.Failure)

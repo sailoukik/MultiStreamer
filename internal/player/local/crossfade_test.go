@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 package local
 
@@ -7,7 +7,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -262,7 +261,7 @@ func TestLevelerCachesResults(t *testing.T) {
 	if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	uri := (&url.URL{Scheme: "file", Path: f}).String()
+	uri := gst.FileURI(f)
 	run := func() (measured int, applied float64) {
 		got := make(chan float64, 1)
 		l := newLeveler(filepath.Join(dir, "cache", "loudness.json"),

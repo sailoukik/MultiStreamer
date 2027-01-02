@@ -5,7 +5,7 @@ package cdm
 /*
 #cgo linux LDFLAGS: -ldl -lstdc++
 #cgo darwin LDFLAGS: -ldl -lc++
-#cgo windows LDFLAGS: -static -static-libgcc -static-libstdc++
+#cgo windows LDFLAGS: -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lwinpthread -Wl,-Bdynamic
 #include "cdm_bridge.h"
 #include <stdlib.h>
 */
