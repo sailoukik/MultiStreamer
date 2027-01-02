@@ -6149,8 +6149,8 @@ func TestHybridStatusHeaderAndRescanCommand(t *testing.T) {
 
 	// Missing callback prints helpful message.
 	_ = plain.executeCommand("rescan")
-	if !strings.Contains(plain.errMsg, "hybrid playback mode") {
-		t.Fatalf("plain :rescan errMsg = %q, want hybrid playback hint", plain.errMsg)
+	if !strings.Contains(plain.errMsg, "no music folder") {
+		t.Fatalf("plain :rescan errMsg = %q, want a hint about the music folder", plain.errMsg)
 	}
 
 	// Empty music_dir updates header and debug logs inline without needing prog.Send.

@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"context"
+
 	tea "charm.land/bubbletea/v2"
 	"github.com/sailoukik/MultiStreamer/internal/player"
 	"github.com/sailoukik/MultiStreamer/internal/provider"
@@ -37,6 +39,16 @@ type Options struct {
 	// OnRescan triggers a background local-library rescan (used by :rescan).
 	// Returns whether a scan started and an optional status banner message.
 	OnRescan func() (started bool, msg string)
+	// OnRefresh reads the local music folder again. It runs off the event loop.
+	// Hybrid mode leaves it nil and uses OnRescan.
+	OnRefresh func(context.Context) (LibraryChange, error)
+}
+
+// LibraryChange is what a refresh of the music folder found.
+type LibraryChange struct {
+	Added, Removed int
+	// Notice names files that were left out, or is empty.
+	Notice string
 }
 
 // InitStatusMsg updates the status text shown on the loading screen.

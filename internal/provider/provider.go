@@ -23,16 +23,19 @@ func (p ArtworkPalette) HasColors() bool {
 
 type Track struct {
 	// Container belongs to this queue entry, even when another entry has the same ID.
-	Container  Container `json:"-"`
-	ID         string
-	CatalogID  string // catalog ID for playback; set for library tracks where ID is "i.XXXXX"
-	Title      string
-	Artist     string
-	Album      string
-	Duration   time.Duration
-	ArtworkURL string
-	PreviewURL string
-	Genres     []string
+	Container Container `json:"-"`
+	ID        string
+	CatalogID string // catalog ID for playback; set for library tracks where ID is "i.XXXXX"
+	Title     string
+	Artist    string
+	Album     string
+	// AlbumArtist is the artist of the whole album, from a local file's tags.
+	// Empty means unknown.
+	AlbumArtist string
+	Duration    time.Duration
+	ArtworkURL  string
+	PreviewURL  string
+	Genres      []string
 	// DiscNumber and TrackNumber give the track's position on its album.
 	// Zero means unknown.
 	DiscNumber  int

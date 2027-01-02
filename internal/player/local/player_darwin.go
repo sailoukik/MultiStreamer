@@ -1073,6 +1073,14 @@ func (p *Player) Close() error {
 	return nil
 }
 
+// UpdateLibrary replaces the tracks queued IDs are looked up in, after the music
+// folder was read again. The queue and playback stay as they are.
+func (p *Player) UpdateLibrary(tracks []provider.Track) {
+	p.mu.Lock()
+	p.allTracks = append([]provider.Track{}, tracks...)
+	p.mu.Unlock()
+}
+
 func (p *Player) LoadTracks(tracks []provider.Track) {
 	p.mu.Lock()
 	p.allTracks = append([]provider.Track{}, tracks...)

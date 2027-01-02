@@ -118,3 +118,18 @@ func TestSingleSourceKeepsItsName(t *testing.T) {
 		t.Fatalf("Name() = %q", got)
 	}
 }
+
+func TestSearchInAsksOnlyThatSource(t *testing.T) {
+	a, _, p := pair()
+	a.err = errors.New("must not matter")
+	r, err := p.SearchIn(t.Context(), "b", "x")
+	if err != nil || len(r.Tracks) != 1 || r.Tracks[0].ID != "b:1" {
+		t.Fatalf("got %+v, %v", r, err)
+	}
+	if _, ok := p.Track("b:1"); !ok {
+		t.Error("the found track cannot be queued: it was not remembered")
+	}
+	if _, err := p.SearchIn(t.Context(), "c", "x"); err == nil {
+		t.Error("an unknown source was accepted")
+	}
+}

@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	scanCacheVersion    = 2
+	scanCacheVersion    = 3
 	maxScanWorkers      = 8
 	maxScanCacheBytes   = 64 << 20 // 64 MiB cap on persisted directory index
 	maxCachedGenreCount = 16
@@ -369,6 +369,7 @@ func sanitizeCachedTrack(path string, t provider.Track) provider.Track {
 	}
 	t.Artist = provider.Clean(capTagString(t.Artist))
 	t.Album = provider.Clean(capTagString(t.Album))
+	t.AlbumArtist = provider.Clean(capTagString(t.AlbumArtist))
 	t.Genres = provider.CleanAll(t.Genres)
 	if len(t.Genres) > maxCachedGenreCount {
 		t.Genres = t.Genres[:maxCachedGenreCount]

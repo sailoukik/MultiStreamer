@@ -186,6 +186,7 @@ Set `"theme": "<name>"` in `config.json` and restart MultiStreamer.
 | `f` | Love / favourite current track |
 | `x` | Suggest Less — dislike/skip track (press again before skip clears) |
 | `/` | Open catalog/library search |
+| `F5` | Refresh the library: find files added to or removed from your music folder |
 | `:` | Open command prompt |
 | `l` | Toggle Library panel |
 | `L` | Reset Library panel to top level and open it |
@@ -207,6 +208,8 @@ Search retains your last query, result list, scroll offset, and open artist view
 | Key | Action |
 |-----|--------|
 | *(type)* | Search tracks, albums, artists, and playlists (400 ms debounce) |
+| `ctrl+s` | Switch the source: your files, each streaming source, or everywhere |
+| `ctrl+f` | Show all results, or only songs, albums, artists or playlists |
 | `↑` / `↓` | Navigate results |
 | `ctrl+↑` / `ctrl+↓` (or `shift+↑` / `shift+↓`) | Jump to previous / next result section |
 | `enter` | Play selected item now |
@@ -284,7 +287,7 @@ Press `:` anywhere to open the command bar. Use `↑`/`↓` (`ctrl+p`/`ctrl+n`) 
 | `:quality <high\|standard\|256\|64>` | Switch Apple Music AAC bitrate (`256` or `64` kbps) |
 | `:art` | Toggle cover-art mode in the Now Playing panel (saved to config) |
 | `:debug-logs` | Toggle the debug log panel |
-| `:rescan` | Rescan local music directory in the background (hybrid mode) |
+| `:refresh` / `:rescan` | Refresh the local music folder in the background (same as `F5`) |
 | `:about` | Open the About & support panel |
 | `:q` / `:quit` | Quit MultiStreamer |
 

@@ -111,6 +111,7 @@ type LibraryModel struct {
 	libraryRequestGeneration uint64
 	libraryRequestSection    librarySection
 	libraryRequestKind       libraryRequestKind
+	refreshing               bool // the running load keeps the user's place
 
 	drillTitle             string
 	drillPlaylist          provider.Playlist
@@ -166,6 +167,58 @@ func (m *LibraryModel) ResetTopLevel() {
 func (m *LibraryModel) InvalidateTracksCache() {
 	m.tracksLoaded = false
 	m.libraryTracksTime = time.Time{}
+}
+
+// Refresh drops what the panel has loaded. An open list of songs, albums or
+// artists is loaded again at once, and keeps the user's place.
+func (m *LibraryModel) Refresh() tea.Cmd {
+	m.InvalidateTracksCache()
+	m.playlistsLoaded = false
+	if m.pane == paneSections || m.selectedSection == sectionPlaylists {
+		return nil
+	}
+	cmd := m.loadLibraryTracks()
+	m.refreshing = true
+	return tea.Batch(m.spinner.Tick, cmd)
+}
+
+// keepPlace runs rebuild, which shows the loaded tracks from the top, then goes
+// back to the open album or artist and the selected entry if they still exist.
+func (m *LibraryModel) keepPlace(rebuild func()) {
+	group := func(item list.Item) string {
+		switch it := item.(type) {
+		case albumItem:
+			return it.group.title + "\x00" + it.group.desc
+		case artistItem: // its description is a track count, which may change
+			return it.group.title
+		case trackListItem:
+			return it.t.ID
+		}
+		return ""
+	}
+	reselect := func(l *list.Model, old list.Item, idx int) bool {
+		items := l.Items()
+		for i, it := range items {
+			if old != nil && group(it) == group(old) {
+				l.Select(i)
+				return true
+			}
+		}
+		l.Select(max(0, min(idx, len(items)-1)))
+		return false
+	}
+	pane, back := m.pane, m.tracksBackPane
+	item, idx := m.list.SelectedItem(), m.list.Index()
+	drillItem, drillIdx := m.drillList.SelectedItem(), m.drillList.Index()
+	rebuild()
+	if m.pane == paneTracks { // Songs
+		reselect(&m.drillList, drillItem, drillIdx)
+		return
+	}
+	if found := reselect(&m.list, item, idx); found && pane == paneTracks && back == paneItems {
+		_, _ = m.openSelectedItem()
+		reselect(&m.drillList, drillItem, drillIdx)
+	}
 }
 
 // Reset clears cached library tracks, playlists, and groups and returns the
@@ -293,13 +346,18 @@ func (m *LibraryModel) Update(msg tea.Msg) (*LibraryModel, tea.Cmd) {
 		if !m.currentLibraryRequest(msg.generation, msg.section, msg.kind) || msg.kind != libraryRequestTracks {
 			return m, nil
 		}
+		defer func() { m.refreshing = false }()
 		m.loading = false
 		m.loadErr = msg.err
 		if msg.err == nil {
 			m.libraryTracks = append([]provider.Track{}, msg.tracks...)
 			m.tracksLoaded = true
 			m.libraryTracksTime = time.Now()
-			m.routeLoadedLibraryTracks()
+			if m.refreshing {
+				m.keepPlace(m.routeLoadedLibraryTracks)
+			} else {
+				m.routeLoadedLibraryTracks()
+			}
 		} else {
 			m.pane = paneItems
 			m.list.SetItems(nil)
@@ -459,6 +517,7 @@ func (m *LibraryModel) invalidateLibraryRequest() {
 	m.libraryRequestGeneration++
 	m.libraryRequestSection = m.selectedSection
 	m.libraryRequestKind = libraryRequestNone
+	m.refreshing = false
 	m.loading = false
 }
 
@@ -807,13 +866,17 @@ func buildLibraryAlbums(tracks []provider.Track) []trackGroup {
 		if title == "" {
 			title = "Unknown Album"
 		}
-		key := track.Artist + "\x00" + title
+		artist := track.Artist
+		if track.AlbumArtist != "" {
+			artist = track.AlbumArtist
+		}
+		key := artist + "\x00" + title
 		if i, ok := index[key]; ok {
 			groups[i].tracks = append(groups[i].tracks, track)
 			continue
 		}
 		index[key] = len(groups)
-		groups = append(groups, trackGroup{title: title, desc: track.Artist, tracks: []provider.Track{track}})
+		groups = append(groups, trackGroup{title: title, desc: artist, tracks: []provider.Track{track}})
 	}
 	// Library songs arrive sorted by title, so put each album back in
 	// disc and track order. The sort is stable, so an album with no numbers

@@ -141,11 +141,7 @@ func flatten[T any](lists [][]T) []T {
 // Name joins the source names. A single source keeps its own name, which other
 // packages use to recognize offline and demo libraries.
 func (p *Provider) Name() string {
-	names := make([]string, len(p.sources))
-	for i, s := range p.sources {
-		names[i] = s.Name()
-	}
-	return strings.Join(names, " + ")
+	return strings.Join(p.SearchSources(), " + ")
 }
 
 // IsAuthenticated reports whether any source is ready to use.
@@ -156,6 +152,30 @@ func (p *Provider) IsAuthenticated() bool {
 		}
 	}
 	return false
+}
+
+// SearchSources names the sources SearchIn can search one at a time.
+func (p *Provider) SearchSources() []string {
+	names := make([]string, len(p.sources))
+	for i, s := range p.sources {
+		names[i] = s.Name()
+	}
+	return names
+}
+
+// SearchIn searches only the named source.
+func (p *Provider) SearchIn(ctx context.Context, source, query string) (*provider.SearchResult, error) {
+	for _, s := range p.sources {
+		if s.Name() != source {
+			continue
+		}
+		r, err := s.Search(ctx, query)
+		if err == nil && r != nil {
+			_, _ = p.remember(r.Tracks, nil)
+		}
+		return r, err
+	}
+	return nil, fmt.Errorf("no music source named %q", provider.Clean(source))
 }
 
 func (p *Provider) Search(ctx context.Context, query string) (*provider.SearchResult, error) {

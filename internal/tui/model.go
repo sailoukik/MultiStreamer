@@ -155,6 +155,7 @@ type artworkPrefetchMsg struct {
 type searchResultMsg struct {
 	result  *provider.SearchResult
 	query   string
+	source  string
 	err     error
 	authGen uint64
 }
@@ -452,6 +453,7 @@ type Model struct {
 	// Search accumulation (mode == modeSearch)
 	searchQuery  string
 	searchCursor int // rune index of the cursor within searchQuery
+	searchScope  int // index into searchScopes
 	searchGen    int // incremented on every keystroke; used to discard stale results
 
 	// Command accumulation (mode == modeCommand)
@@ -515,6 +517,9 @@ type Model struct {
 	onReauth func() tea.Cmd
 	onLogout func()
 	onRescan func() (started bool, msg string)
+	// onRefresh reads the music folder again outside hybrid mode.
+	onRefresh  func(context.Context) (LibraryChange, error)
+	refreshing bool
 
 	// Hybrid local-library status surfaced in the Now Playing header.
 	hybrid hybridStatus
@@ -566,6 +571,7 @@ func New(cfg *config.Config, prov provider.Provider, plyr player.Player, opts Op
 		onReauth:       opts.OnReauth,
 		onLogout:       opts.OnLogout,
 		onRescan:       opts.OnRescan,
+		onRefresh:      opts.OnRefresh,
 		preMuteVol:     -1,
 		artMode:        cfg.GetAlbumArt(),
 		artwork:        artworkCache{rendered: map[art.Size][]string{}},
@@ -1135,7 +1141,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case DebugLogMsg:
 		m.appendLog(string(msg))
 
+	case libraryRefreshedMsg:
+		cmds = append(cmds, m.libraryRefreshed(msg))
+
 	case HybridStatusMsg:
+		if m.hybrid.scanning && !msg.Scanning && msg.Err == "" && m.provider != nil {
+			cmds = append(cmds, m.reloadLibraryViews())
+		}
 		m.hybrid = hybridStatus{
 			enabled:  msg.Enabled,
 			scanning: msg.Scanning,
@@ -1562,17 +1574,17 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.appendLog(fmt.Sprintf("[search] %q…", msg.query))
 		prov := m.provider
-		query := msg.query
+		query, source := msg.query, m.searchSource()
 		authGen := m.authGen
 		return m, func() tea.Msg {
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 			defer cancel()
-			result, err := prov.Search(ctx, query)
-			return searchResultMsg{result: result, query: query, err: err, authGen: authGen}
+			result, err := runSearch(ctx, prov, source, query)
+			return searchResultMsg{result: result, query: query, source: source, err: err, authGen: authGen}
 		}
 
 	case searchResultMsg:
-		if m.loggedOut || msg.authGen != m.authGen || msg.query != m.searchQuery {
+		if m.loggedOut || msg.authGen != m.authGen || msg.query != m.searchQuery || msg.source != m.searchSource() {
 			break
 		}
 		if msg.err != nil {
@@ -1931,6 +1943,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		return tea.Quit
 	}
 
+	if k == "f5" {
+		return m.refreshLibrary()
+	}
+
 	switch m.mode {
 	case modeSearch:
 		return m.handleSearchKey(k, msg)
@@ -2037,6 +2053,11 @@ func (m *Model) handleSearchKey(k string, msg tea.KeyPressMsg) tea.Cmd {
 		if t := m.search.SelectedTrack(); t != nil {
 			return m.startRadioFrom(t)
 		}
+		return nil
+	case "ctrl+s":
+		return m.nextSearchSource()
+	case "ctrl+f":
+		m.search.NextKind()
 		return nil
 	case "up", "down", "pgup", "pgdown",
 		"ctrl+up", "ctrl+down", "shift+up", "shift+down":
@@ -2200,7 +2221,8 @@ var allCommands = []cmdEntry{
 	{"logout", "logout", "Log out and clear saved Apple Music user token"},
 	{"about", "about", "Show information about MultiStreamer"},
 	{"debug-logs", "debug-logs", "Toggle debug log panel"},
-	{"rescan", "rescan", "Rescan local music directory in hybrid playback mode"},
+	{"refresh", "refresh", "Refresh the library: find files added to your music folder (F5)"},
+	{"rescan", "rescan", "Same as :refresh"},
 	{"q", "q", "Quit MultiStreamer"},
 	{"quit", "quit", "Quit MultiStreamer"},
 }
@@ -2644,32 +2666,8 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 		m.errExpiry = time.Now().Add(4 * time.Second)
 		return m.detectVibePlannerCmd()
 
-	case cmd == "rescan":
-		if m.onRescan == nil {
-			m.errMsg = "rescan is only available in hybrid playback mode"
-			m.errExpiry = time.Now().Add(4 * time.Second)
-			return nil
-		}
-		started, msg := m.onRescan()
-		if started {
-			m.hybrid.enabled = true
-			m.hybrid.scanning = true
-			m.hybrid.err = ""
-		} else if strings.Contains(msg, "music_dir is not set") {
-			m.hybrid.enabled = true
-			m.hybrid.scanning = false
-			m.hybrid.err = "no dir"
-			m.appendLog("[hybrid] " + msg)
-		}
-		if msg != "" {
-			if started {
-				m.errMsg = "✓ " + msg
-			} else {
-				m.errMsg = msg
-			}
-			m.errExpiry = time.Now().Add(4 * time.Second)
-		}
-		return nil
+	case cmd == "rescan", cmd == "refresh":
+		return m.refreshLibrary()
 
 	case strings.HasPrefix(cmd, "save "), strings.HasPrefix(cmd, "save-playlist "):
 		name := cmd
@@ -4948,16 +4946,16 @@ func (m *Model) searchLines(contentW, h int) []string {
 	inputLine := accent.Render("/") + "  " + before + cursor + after
 	sep := muted.Render(strings.Repeat("─", max(1, contentW)))
 
-	// Reserve input(1) + sep(1) = 2 lines; search actions live in statusLines.
-	listH := max(1, h-2)
+	// Reserve input, tabs and separator; search actions live in statusLines.
+	listH := max(1, h-3)
 	m.search.SetSize(contentW, listH)
 	listView := m.search.View()
 	if listView == "" && !m.search.Loading() && m.searchQuery != "" {
-		listView = "  " + muted.Render("no results")
+		listView = "  " + muted.Render(m.search.EmptyText())
 	}
 
 	listLines := toLines(listView, listH)
-	result := append([]string{inputLine, sep}, listLines...)
+	result := append([]string{inputLine, m.searchTabs(contentW), sep}, listLines...)
 	for len(result) < h {
 		result = append(result, "")
 	}
@@ -5049,7 +5047,11 @@ func (m *Model) statusLinesCached(w int) (raw, padded []string) {
 		if searchMulti {
 			parts = append(parts, accent.Render("ctrl+↑/↓")+muted.Render(" section"))
 		}
+		if len(m.searchScopes()) > 0 {
+			parts = append(parts, accent.Render("Ctrl+S")+muted.Render(" source"))
+		}
 		parts = append(parts,
+			accent.Render("Ctrl+F")+muted.Render(" filter"),
 			accent.Render("Ctrl+U")+muted.Render(" clear"),
 			accent.Render("Esc")+muted.Render(searchEsc),
 		)
@@ -5094,6 +5096,7 @@ func (m *Model) statusLinesCached(w int) (raw, padded []string) {
 			parts = append(parts,
 				accent.Render("Tab")+muted.Render(" queue"),
 				accent.Render("Shift+Tab")+muted.Render(" next"),
+				accent.Render("F5")+muted.Render(" refresh"),
 				accent.Render("esc")+muted.Render(" back/close"),
 			)
 		case m.activePanel >= 0 && m.panels[m.activePanel] == m.lyricsP:

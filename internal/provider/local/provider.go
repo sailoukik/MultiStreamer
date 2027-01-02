@@ -246,7 +246,7 @@ func trackFromFile(path string) (provider.Track, error) {
 	album := "Unknown Album"
 	var genres []string
 	var trackNum, discNum int
-	var isrc string
+	var isrc, albumArtist string
 
 	if err == nil {
 		if m.Title() != "" {
@@ -264,6 +264,7 @@ func trackFromFile(path string) (provider.Track, error) {
 		trackNum, _ = m.Track()
 		discNum, _ = m.Disc()
 		isrc = extractISRC(m.Raw())
+		albumArtist = m.AlbumArtist()
 	}
 
 	dur, format := readFileInfo(f, path)
@@ -274,6 +275,7 @@ func trackFromFile(path string) (provider.Track, error) {
 		Title:       provider.Clean(capTagString(title)),
 		Artist:      provider.Clean(capTagString(artist)),
 		Album:       provider.Clean(capTagString(album)),
+		AlbumArtist: provider.Clean(capTagString(albumArtist)),
 		Duration:    dur,
 		Genres:      provider.CleanAll(genres),
 		DiscNumber:  discNum,
@@ -645,30 +647,6 @@ func (p *Provider) GetLibraryTracks(_ context.Context) ([]provider.Track, error)
 	return slices.Clone(p.all()), nil
 }
 
-func (p *Provider) Search(_ context.Context, query string) (*provider.SearchResult, error) {
-	q := strings.ToLower(query)
-	var tracks []provider.Track
-	var albums []provider.Album
-	seen := map[string]bool{}
-
-	for _, t := range p.all() {
-		if strings.Contains(strings.ToLower(t.Title), q) ||
-			strings.Contains(strings.ToLower(t.Artist), q) ||
-			strings.Contains(strings.ToLower(t.Album), q) {
-			tracks = append(tracks, t)
-			if !seen[t.Album] {
-				seen[t.Album] = true
-				albums = append(albums, provider.Album{
-					ID:     "local-album:" + t.Album,
-					Title:  t.Album,
-					Artist: t.Artist,
-				})
-			}
-		}
-	}
-	return &provider.SearchResult{Tracks: tracks, Albums: albums}, nil
-}
-
 func (p *Provider) GetLibraryPlaylists(_ context.Context) ([]provider.Playlist, error) {
 	return nil, nil
 }
@@ -677,27 +655,11 @@ func (p *Provider) GetPlaylistTracks(_ context.Context, _ string) ([]provider.Tr
 	return nil, nil
 }
 
-func (p *Provider) GetAlbumTracks(_ context.Context, albumID string) ([]provider.Track, error) {
-	albumID = strings.TrimPrefix(albumID, "local-album:")
-	var out []provider.Track
-	for _, t := range p.all() {
-		if t.Album == albumID {
-			out = append(out, t)
-		}
-	}
-	return out, nil
-}
-
 func (p *Provider) GetLibraryAlbumTracks(ctx context.Context, albumID string) ([]provider.Track, error) {
 	return p.GetAlbumTracks(ctx, albumID)
 }
 
 func (p *Provider) GetCatalogPlaylistTracks(_ context.Context, _ string) ([]provider.Track, error) {
-	return nil, nil
-}
-
-// GetArtistAlbums returns nothing: local search returns no artists to open.
-func (p *Provider) GetArtistAlbums(_ context.Context, _ string) ([]provider.Album, error) {
 	return nil, nil
 }
 
