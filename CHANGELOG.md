@@ -4,13 +4,21 @@ Notable changes to MultiStreamer. The format is based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.8.0] — 2027-01-02
+
 ### Added
 - Separate searches: with several sources, a search starts in your own files, and `ctrl+s` switches to YouTube
   Music (or another source) or to everywhere.
 - Artist and album search for local files. `ctrl+f` limits any search to songs, albums, artists or playlists.
+- A tidy music folder. `:organize` shows how your files would be sorted into `Artist/Album` folders, `:organize on`
+  sorts them and every file you add later, and `:organize undo` puts all of them back. It is off until you turn it on,
+  never overwrites or deletes a file, and keeps file names. Not in Apple Music mode yet.
+- A `HI-RES` badge on local files with 24 bits or more, and the sample rate and bit rate of every local file.
+- A cheatsheet: press `?`, or see the README.
 - `F5` (or `:refresh`) finds files added to or removed from the music folder, without a restart.
 
 ### Changed
+- `?` opens the cheatsheet. The About page is now at `:about`.
 - Albums with the same title by different artists are no longer mixed in local search, and album artist tags keep
   songs with guests on their album.
 - The first start after updating reads the tags of all local files again.
