@@ -6,27 +6,16 @@ import (
 	"fmt"
 
 	"github.com/sailoukik/MultiStreamer/internal/player/browserless"
-	"github.com/sailoukik/MultiStreamer/internal/player/smtc"
 )
 
 func browserlessBackendLabel(audioBitrateKbps int) string {
 	return fmt.Sprintf("Browserless (In-Process Widevine + Media Foundation) · %d kbps AAC", audioBitrateKbps)
 }
 
-// setupBrowserlessPlatform publishes playback to the System Media Transport
-// Controls, which the media keys, the volume flyout and widgets such as YASB
-// use. SMTC is optional: when it cannot start, MultiStreamer logs why and plays on.
+// setupBrowserlessPlatform publishes playback to the media keys. When that
+// cannot start, MultiStreamer logs why and plays on.
 func setupBrowserlessPlatform(p *browserless.Player, log func(string)) {
-	srv, err := smtc.NewServer(p, log)
-	if err != nil {
+	if err := serveSMTC(p, log); err != nil {
 		log("[smtc] media keys and the now-playing widget are unavailable: " + err.Error())
-		return
 	}
-	updates := p.Subscribe()
-	go func() {
-		defer func() { _ = srv.Close() }()
-		for st := range updates {
-			srv.Update(st)
-		}
-	}()
 }
