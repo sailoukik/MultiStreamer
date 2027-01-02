@@ -249,7 +249,7 @@ var rename = os.Rename
 func CheckAndUpdate(current string, noUpdate bool, log func(string)) string {
 	if runtime.GOOS == "windows" {
 		if exe, err := selfPath(); err == nil {
-			removeAside(exe)
+			removeAsides(exe)
 		}
 	}
 	if noUpdate {
@@ -368,6 +368,17 @@ func update(api, current string, install bool, log func(string)) Result {
 	}
 
 	log("Installing update…")
+
+	if runtime.GOOS == "windows" {
+		err := installFolder(exe, archivePath)
+		_ = os.RemoveAll(tmpDir)
+		if err != nil {
+			log(fmt.Sprintf("Update failed: %v", err))
+			return res
+		}
+		log(fmt.Sprintf("Updated to %s — restarting…", rel.TagName))
+		return Result{Outcome: OutcomeInstalled, Tag: rel.TagName, Exe: exe}
+	}
 
 	newBin := filepath.Join(tmpDir, binaryName)
 	if err := extractBinary(archivePath, binaryName, newBin); err != nil {
@@ -545,7 +556,9 @@ func verifyChecksums(archivePath, assetName, checksumURL, sigURL string) error {
 // holding MultiStreamer everywhere else.
 func releaseAsset(goos, goarch string) (archive, binary string) {
 	if goos == "windows" {
-		return fmt.Sprintf("multistreamer_%s_%s.zip", goos, goarch), "multistreamer.exe"
+		// Not "amd64": up to 2.8.1 the updater replaced only the program with that
+		// one, which cannot start without the libraries it now comes with.
+		return strings.Replace(fmt.Sprintf("multistreamer_%s_%s.zip", goos, goarch), "amd64", "x64", 1), "multistreamer.exe"
 	}
 	return fmt.Sprintf("multistreamer_%s_%s.tar.gz", goos, goarch), "multistreamer"
 }
