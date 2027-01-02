@@ -58,10 +58,10 @@ var cheatsheet = []shortcutGroup{
 		{":organize undo", "Put every moved file back"},
 	}},
 	{"Sound", []shortcut{
-		{":exclusive on", "Play straight to the DAC (Linux)"},
-		{":crossfade 5", "Fade between songs for 5 seconds (Linux)"},
-		{":replaygain track", "Play songs equally loud (Linux)"},
-		{":spectrum", "Spectrum visualizer (Linux)"},
+		{":exclusive on", "Play straight to the DAC"},
+		{":crossfade 5", "Fade between songs for 5 seconds"},
+		{":replaygain track", "Play songs equally loud"},
+		{":spectrum", "Spectrum visualizer"},
 	}},
 }
 

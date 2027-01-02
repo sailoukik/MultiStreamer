@@ -6239,3 +6239,10 @@ func TestQueueSyncMsg_UpdatesQueueFromExternalIPC(t *testing.T) {
 		t.Fatalf("empty QueueSyncMsg did not clear queue: len=%d offset=%d", len(m.queueTracks), m.queueMiniOffset)
 	}
 }
+
+func TestVolumeKeyBeforeThePlayerReportsItsState(t *testing.T) {
+	m := New(&config.Config{}, nil, newMockPlayer(), Options{})
+	if msg, ok := m.adjustVolume(-0.05)().(saveVolumeMsg); !ok || msg.vol != 0.95 {
+		t.Errorf("one step down from a fresh start gave %+v, want 0.95", msg)
+	}
+}
