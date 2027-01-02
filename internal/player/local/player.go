@@ -160,6 +160,7 @@ func (p *Player) resolve(t provider.Track) (string, error) {
 func newWithEngine(engine gstEngine) *Player {
 	p := &Player{
 		gst:        engine,
+		state:      player.State{Volume: 1},
 		done:       make(chan struct{}),
 		pollWakeCh: make(chan struct{}, 1),
 		reserve:    reserveCard,
@@ -521,6 +522,10 @@ func (p *Player) Seek(pos time.Duration) error {
 
 func (p *Player) SetVolume(v float64) error {
 	p.gst.SetVolume(v)
+	p.mu.Lock()
+	p.state.Volume = v
+	p.mu.Unlock()
+	p.broadcast(p.currentState()) // with the position, or the time shown jumps
 	return nil
 }
 

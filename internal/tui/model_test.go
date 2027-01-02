@@ -4615,6 +4615,13 @@ func TestEqualizerKeyPriority(t *testing.T) {
 		t.Error("player seek was incorrectly called when pressing right key in equalizer")
 	}
 
+	// "l" also moves to the next band, and does not open the library.
+	m2, _ = m.Update(tea.KeyPressMsg{Text: "l"})
+	m = m2.(*Model)
+	if m.eqP.m.Cursor() != 2 || m.activePanel != eqIdx {
+		t.Errorf("after l: cursor %d, panel %d; want 2 and %d", m.eqP.m.Cursor(), m.activePanel, eqIdx)
+	}
+
 	// Reset mock player call tracking
 	plyr.seekCalled = false
 
