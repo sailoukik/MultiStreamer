@@ -182,11 +182,11 @@ jobs:
       - name: Test
         run: go test -mod=readonly ./...
 
-      # Downloads the latest published release, like a user does. Runs twice to cover updating.
+      # Downloads the latest published release, like a user does. Repeats to cover updating.
       - name: Installer
         shell: powershell
         run: |
-          foreach ($i in 1, 2) { Get-Content -Raw scripts/install.ps1 | Invoke-Expression }
+          foreach ($i in 1..5) { Get-Content -Raw scripts/install.ps1 | Invoke-Expression }
           multistreamer version
           if ($LASTEXITCODE -ne 0) { throw "multistreamer exited with $LASTEXITCODE" }
           $dir = "$env:LOCALAPPDATA\Programs\MultiStreamer"

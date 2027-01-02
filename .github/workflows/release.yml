@@ -117,7 +117,7 @@ jobs:
         run: |
           $env:MULTISTREAMER_FROM = $PWD.Path
           Get-Content -Raw scripts/install.ps1 | Invoke-Expression
-          $v = multistreamer version | Select-Object -First 1
+          $v = @(multistreamer version)[0]
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $v -ne "MultiStreamer $($env:GITHUB_REF_NAME.TrimStart('v'))") { throw "installed the wrong version: $v" }
 
       - name: Check the archive and start the program

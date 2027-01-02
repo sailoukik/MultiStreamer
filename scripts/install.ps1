@@ -48,7 +48,8 @@ function Install-MultiStreamer {
         Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue
     }
 
-    $version = & $exe version | Select-Object -First 1
+    # Not "| Select-Object -First 1": that can end the program early, with exit code -1.
+    $version = @(& $exe version)[0]
     if ($LASTEXITCODE -ne 0) { throw "multistreamer.exe did not start (code $LASTEXITCODE)." }
 
     # For this window and for new ones.
