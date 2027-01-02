@@ -84,16 +84,16 @@ Press `?` in MultiStreamer to see this list.
 
 | Sound | |
 |---|---|
-| `:exclusive on` | Play straight to the DAC (Linux) |
-| `:crossfade 5` | Fade between songs for 5 seconds (Linux) |
-| `:replaygain track` | Play songs equally loud (Linux) |
-| `:spectrum` | Spectrum visualizer (Linux) |
+| `:exclusive on` | Play straight to the DAC |
+| `:crossfade 5` | Fade between songs for 5 seconds |
+| `:replaygain track` | Play songs equally loud |
+| `:spectrum` | Spectrum visualizer |
 
 The [guide](docs/GUIDE.md#key-bindings) lists the rest.
 
 ## Status
 
-Early development. Windows plays local files, with lyrics and the equalizer. On Linux it also has:
+Early development. Linux and Windows have the same features, except where noted:
 
 - Navidrome and Subsonic servers, in the same search and queue as local files.
 - YouTube Music without an account, in the same search and queue as local files.
@@ -111,12 +111,12 @@ Early development. Windows plays local files, with lyrics and the equalizer. On 
 - A tidy music folder: `:organize` shows how your files would be sorted into `Artist/Album` folders, `:organize on` does
   it and keeps doing it for new files, and `:organize undo` puts them all back.
 - Large lyrics that light up word by word, like in Apple Music: press `y`, and click any word to jump there.
-  Large type needs Kitty or Ghostty. Songs without word timings light up line by line.
+  Large type needs Kitty or Ghostty, so Windows shows them in the normal size. Songs without word timings light up line by line.
 - Exclusive output, like WASAPI Exclusive in MusicBee: `:exclusive on` plays straight to your DAC at each file's
-  own sample rate, and Now Playing shows what the DAC really runs at. Linux only, not with Apple Music.
+  own sample rate, and Now Playing shows what the DAC really runs at. Not with Apple Music.
 
 With ReplayGain and crossfade off, a flat equalizer and full volume, the player does not alter your samples.
-PipeWire may still resample them if your device runs at a different rate; `:exclusive on` avoids that.
+PipeWire or Windows may still resample them if your device runs at a different rate; `:exclusive on` avoids that.
 While it is on, no other program can use the DAC, crossfade rests, and the system volume keys do not work: use
 MultiStreamer's volume, where 100% leaves the samples unaltered. `:exclusive off` gives the DAC back.
 
@@ -124,8 +124,8 @@ MultiStreamer's volume, where 100% leaves the samples unaltered. `:exclusive off
 |---|---|
 | Local files (FLAC, ALAC, WAV, MP3 and more) | Works |
 | Apple Music | Works; needs a subscription and an Apple developer token |
-| Navidrome / Subsonic | Works on Linux; streams your original files, never transcoded |
-| YouTube Music | Works on Linux without an account; about 130 kbps Opus; needs yt-dlp |
+| Navidrome / Subsonic | Works; streams your original files, never transcoded |
+| YouTube Music | Works without an account; about 130 kbps Opus; needs yt-dlp |
 | Spotify | Planned |
 
 See [ROADMAP.md](ROADMAP.md) for the order of work.

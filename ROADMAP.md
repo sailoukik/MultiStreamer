@@ -26,22 +26,25 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
   Vibe Mode's local index, which MultiStreamer never builds because it checks for the wrong provider name.
 
 - [x] **M9: YouTube Music without an account.** `--youtube` puts YouTube Music and local files in one
-  search and queue. yt-dlp fetches the audio. Linux only so far.
+  search and queue. yt-dlp fetches the audio.
 - [x] **M10: Exclusive output.** `:exclusive on` bypasses PipeWire and plays to the DAC at each track's
-  own rate. Linux only.
+  own rate.
 - [x] **M11: Large lyrics.** Word-by-word highlighting in large type, and seeking by clicking a word or line.
   Large type needs Kitty or Ghostty, and fontconfig; other terminals show the same lyrics in their own font.
 - [x] **M12: A tidy library (2.8.0).** Separate searches per source, local artist and album search, `F5` to refresh,
   `:organize` for Artist/Album folders, quality badges, and a cheatsheet.
+- [x] **M13: Windows catches up (2.9.0).** Windows uses the same GStreamer engine as Linux, which comes with the
+  download: gapless, crossfade, ReplayGain, spectrum, exclusive output, YouTube Music and Navidrome.
 
 ## Known limits
 
+- Exclusive output on Windows has not been tried on real hardware yet.
+- Large lyrics need a terminal with the Kitty graphics protocol, and no common Windows terminal has all of it.
 - Not every song has word timings on LRCLIB. Without them, whole lines light up.
 - YouTube Music is lossy: about 130 kbps Opus without an account. It depends on yt-dlp, which stops
   working from time to time when YouTube changes, until yt-dlp is updated.
 - Apple Music streams through MultiStreamer are AAC, up to 256 kbps. Lossless is not available.
-- Apple Music needs a developer token. MultiStreamer release builds embed one; your own builds
-  need their own.
+- Apple Music needs a developer token from a paid Apple Developer account. The downloads do not contain one.
 
 ## Later
 

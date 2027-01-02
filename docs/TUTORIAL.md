@@ -71,9 +71,9 @@ Press `y`. The lyrics follow the song, word by word when timings exist for it. C
 there. In the Kitty and Ghostty terminals the lyrics are shown in large type. They come from
 [LRCLIB](https://lrclib.net), so some songs have none.
 
-## 6. YouTube Music (Linux)
+## 6. YouTube Music
 
-With [yt-dlp and Deno](INSTALL.md#linux) installed:
+With yt-dlp and Deno installed (see [Linux](INSTALL.md#linux) or [Windows](INSTALL.md#windows)):
 
 ```sh
 multistreamer --youtube
@@ -83,7 +83,7 @@ No account is needed. Songs from YouTube Music and your own folder share one sea
 refused, update yt-dlp first. YouTube does not offer or approve this kind of access and its terms restrict it, so
 whether to use it is your decision.
 
-## 7. Your own server (Linux)
+## 7. Your own server
 
 For [Navidrome](https://www.navidrome.org/) or another Subsonic server, log in once, then start:
 
@@ -94,7 +94,7 @@ multistreamer --subsonic
 
 You can combine the sources: `multistreamer --youtube --subsonic`.
 
-## 8. Better sound (Linux)
+## 8. Better sound
 
 Press `:`, type a command and press Enter. MultiStreamer remembers each setting.
 
@@ -119,6 +119,7 @@ Press `:`, type a command and press Enter. MultiStreamer remembers each setting.
 | Linux: an error about `libgst…` | Install the GStreamer packages from the [install page](INSTALL.md#linux) |
 | No sound | Check that the volume is not 0 with `:vol`, and that your system uses the right output |
 | Strange symbols | Use a font with symbols, such as [JetBrains Mono Nerd Font](https://www.nerdfonts.com/) |
+| Is something missing? | `multistreamer doctor` checks the sound engine, the sound devices on Windows, and yt-dlp |
 | Anything else | `:debug-logs` shows what happened; [open an issue](https://github.com/sailoukik/MultiStreamer/issues) with it |
 
 The [guide](GUIDE.md) lists every key, command and setting.

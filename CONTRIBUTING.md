@@ -91,15 +91,10 @@ go test ./...
 
 ### Windows
 
-Install Go 1.26+ and **MinGW-w64** (`x86_64-w64-mingw32-gcc` / `g++`) so `CGO_ENABLED=1` compiles the C++ Widevine CDM bridge, Media Foundation / `waveOut` sinks, and SMTC integration:
+The Windows version is C and C++ as well as Go, and is built on Linux: see [Build it yourself](docs/INSTALL.md#build-it-yourself).
+CI builds the native tests the same way and runs them on Windows. On Windows itself, these checks work without a C compiler:
 
 ```powershell
-# Full native build & tests (with MinGW-w64 on PATH)
-$env:CGO_ENABLED = "1"
-go build -o multistreamer.exe .
-go test ./...
-
-# Pure-Go checks (works without MinGW)
 $env:CGO_ENABLED = "0"
 go test ./...
 ```
