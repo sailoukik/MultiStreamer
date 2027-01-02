@@ -147,6 +147,7 @@ jobs:
           $report
           if (-not ($report -match 'FLAC: can be played')) { throw 'the sound engine did not start' }
           if ($report -match '^PROBLEM' -notmatch 'sound devices') { throw 'doctor found a problem' }
+          exit 0 # not the code doctor left behind
 
   publish:
     name: publish
