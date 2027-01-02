@@ -37,3 +37,6 @@ Thumbs.db
 # Cloudflare Wrangler
 .wrangler/
 worker/.wrangler/
+
+# Windows libraries (scripts/windows/runtime.sh)
+/build/
