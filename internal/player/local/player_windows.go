@@ -103,6 +103,18 @@ func newPlayer() *Player {
 	}
 }
 
+// UpdateLibrary replaces the tracks queued IDs are looked up in, after the music
+// folder was read again. The queue and playback stay as they are.
+func (p *Player) UpdateLibrary(tracks []provider.Track) {
+	library := make(map[string]provider.Track, len(tracks))
+	for _, t := range tracks {
+		library[t.ID] = t
+	}
+	p.mu.Lock()
+	p.library = library
+	p.mu.Unlock()
+}
+
 // LoadTracks registers the scanned library and queues all of it without
 // starting playback. Anything loaded before is stopped.
 func (p *Player) LoadTracks(tracks []provider.Track) {

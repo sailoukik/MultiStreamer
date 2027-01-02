@@ -112,11 +112,48 @@ type SearchModel struct {
 	height   int
 	loading  bool
 	err      error
+	kind     SearchKind  // which kind of result is listed
 	artist   *artistView // non-nil while an artist's albums are shown
 }
 
 func NewSearch(prov provider.Provider) *SearchModel {
 	return &SearchModel{provider: prov}
+}
+
+// SearchKind is the kind of result the list is limited to.
+type SearchKind int
+
+const (
+	SearchAll SearchKind = iota
+	SearchSongs
+	SearchAlbums
+	SearchArtists
+	SearchPlaylists
+	SearchKindCount
+)
+
+func (k SearchKind) String() string {
+	return [...]string{"All", "Songs", "Albums", "Artists", "Playlists"}[k]
+}
+
+// Kind returns the kind of result being listed.
+func (m *SearchModel) Kind() SearchKind { return m.kind }
+
+// NextKind lists the next kind of result, from the top.
+func (m *SearchModel) NextKind() {
+	m.kind = (m.kind + 1) % SearchKindCount
+	m.artist = nil
+	m.rebuildRows()
+	m.cursor = m.advance(-1, 1)
+	m.scroll = 0
+}
+
+// EmptyText says that nothing of the listed kind was found.
+func (m *SearchModel) EmptyText() string {
+	if m.kind == SearchAll {
+		return "no results"
+	}
+	return "no " + strings.ToLower(m.kind.String()) + " found"
 }
 
 func (m *SearchModel) Init() tea.Cmd { return nil }
@@ -169,27 +206,28 @@ func (m *SearchModel) rebuildRows() {
 	if m.results == nil {
 		return
 	}
-	if len(m.results.Tracks) > 0 {
+	show := func(k SearchKind) bool { return m.kind == SearchAll || m.kind == k }
+	if show(SearchSongs) && len(m.results.Tracks) > 0 {
 		m.rows = append(m.rows, searchRow{header: true, label: "Tracks"})
 		for i := range m.results.Tracks {
 			t := &m.results.Tracks[i]
 			m.rows = append(m.rows, searchRow{track: t})
 		}
 	}
-	if len(m.results.Albums) > 0 {
+	if show(SearchAlbums) && len(m.results.Albums) > 0 {
 		m.rows = append(m.rows, searchRow{header: true, label: "Albums"})
 		for i := range m.results.Albums {
 			a := &m.results.Albums[i]
 			m.rows = append(m.rows, searchRow{album: a})
 		}
 	}
-	if len(m.results.Artists) > 0 {
+	if show(SearchArtists) && len(m.results.Artists) > 0 {
 		m.rows = append(m.rows, searchRow{header: true, label: "Artists"})
 		for i := range m.results.Artists {
 			m.rows = append(m.rows, searchRow{artist: &m.results.Artists[i]})
 		}
 	}
-	if len(m.results.Playlists) > 0 {
+	if show(SearchPlaylists) && len(m.results.Playlists) > 0 {
 		m.rows = append(m.rows, searchRow{header: true, label: "Playlists"})
 		for i := range m.results.Playlists {
 			p := &m.results.Playlists[i]

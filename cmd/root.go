@@ -150,7 +150,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 			}
 			sources = append(sources, multi.Source{
 				Provider: localProv,
-				Owns:     multi.HasPrefix("local:", "local-album:"),
+				Owns:     multi.HasPrefix(localProvider.Prefixes()...),
 			})
 		}
 		var relay *subsonic.Relay
@@ -233,6 +233,7 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		opts.Backend = "Local mode · playing from " + cfg.MusicDir
 		if localProv != nil {
 			opts.ScanNotice = localProv.ScanNotice()
+			opts.OnRefresh = refreshFiles(localProv, plyr)
 		}
 		if useSubsonic || useYouTube {
 			var names []string
