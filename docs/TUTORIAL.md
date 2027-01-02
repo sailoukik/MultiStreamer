@@ -32,6 +32,8 @@ takes longer with a large library.
 2. Press Enter on a song to play it, or Tab to add it to the queue.
 3. Press `P` to play the whole list you are looking at.
 
+Added new files to the folder? Press F5 and they show up, without a restart.
+
 ## 3. Search
 
 Press `/` and type. Then:
@@ -40,6 +42,8 @@ Press `/` and type. Then:
 - Tab adds it to the end of the queue.
 - Shift+Tab plays it next.
 - Esc closes the search and keeps your results.
+- Ctrl+F shows only songs, albums, artists or playlists. Press Enter on an artist to see their albums.
+- Ctrl+S chooses where to search, if you have more than one source: your own files, YouTube Music, or everywhere.
 
 ## 4. Control the music
 

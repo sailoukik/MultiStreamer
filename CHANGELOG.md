@@ -4,6 +4,17 @@ Notable changes to MultiStreamer. The format is based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+### Added
+- Separate searches: with several sources, a search starts in your own files, and `ctrl+s` switches to YouTube
+  Music (or another source) or to everywhere.
+- Artist and album search for local files. `ctrl+f` limits any search to songs, albums, artists or playlists.
+- `F5` (or `:refresh`) finds files added to or removed from the music folder, without a restart.
+
+### Changed
+- Albums with the same title by different artists are no longer mixed in local search, and album artist tags keep
+  songs with guests on their album.
+- The first start after updating reads the tags of all local files again.
+
 ## [2.7.0] — 2026-12-31
 
 The first MultiStreamer release, for Linux and Windows. [Install it](https://github.com/sailoukik/MultiStreamer/blob/main/docs/INSTALL.md),
