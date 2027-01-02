@@ -11,6 +11,7 @@ on:
       - .github/workflows/release.yml
       - .goreleaser.yml
       - scripts/install.sh
+      - scripts/install.ps1
 
 permissions:
   contents: read
@@ -105,9 +106,19 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: release-files
+
+      - name: Install with the script
+        shell: powershell
+        run: |
+          $env:MULTISTREAMER_FROM = $PWD.Path
+          Get-Content -Raw scripts/install.ps1 | Invoke-Expression
+          $v = @(multistreamer version)[0]
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $v -ne "MultiStreamer $($env:GITHUB_REF_NAME.TrimStart('v'))") { throw "installed the wrong version: $v" }
 
       - name: Check the archive and start the program
         shell: pwsh

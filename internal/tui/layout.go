@@ -1680,7 +1680,7 @@ func (m *Model) buildHeroTextContent(contentW, h, screenX0 int) ([]string, heroH
 			lines[mid] = centerStr(muted.Render("silence is not a vibe"), contentW)
 		}
 		if h >= 5 {
-			lines[min(h-1, mid+2)] = centerStr(muted.Render("made with ❤️ by Sai Loukik · press ? for about"), contentW)
+			lines[min(h-1, mid+2)] = centerStr(muted.Render("made with ❤️ by Sai Loukik · press ? for keys"), contentW)
 		}
 		if m.errMsg != "" {
 			lines[max(0, mid-2)] = m.statusLine(contentW)

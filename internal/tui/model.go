@@ -3706,9 +3706,11 @@ func (m *Model) handleNormalKey(msg tea.KeyPressMsg, k string) tea.Cmd {
 		}
 	}
 
-	// Panel nav keys toggle their panel (always checked first).
+	// Panel nav keys toggle their panel (always checked first), except that l
+	// moves to the next band in the equalizer.
+	inEQ := m.activePanel >= 0 && m.panels[m.activePanel] == m.eqP
 	for i, p := range m.panels {
-		if k == p.NavKey() {
+		if k == p.NavKey() && (!inEQ || k != "l") {
 			if m.activePanel == i {
 				m.activePanel = -1 // toggle off
 				m.lastKey = ""

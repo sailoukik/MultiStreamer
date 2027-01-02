@@ -182,6 +182,26 @@ jobs:
       - name: Test
         run: go test -mod=readonly ./...
 
+      # Downloads the latest published release, like a user does. Repeats to cover updating.
+      - name: Installer
+        shell: powershell
+        run: |
+          foreach ($i in 1..5) { Get-Content -Raw scripts/install.ps1 | Invoke-Expression }
+          multistreamer version
+          if ($LASTEXITCODE -ne 0) { throw "multistreamer exited with $LASTEXITCODE" }
+          $dir = "$env:LOCALAPPDATA\Programs\MultiStreamer"
+          if (@([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -eq $dir }).Count -ne 1) { throw 'the user Path should list the folder once' }
+          $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut("$([Environment]::GetFolderPath('Programs'))\MultiStreamer.lnk")
+          "$($lnk.TargetPath) $($lnk.Arguments)"
+          if ($lnk.Arguments -notlike '*--local') { throw 'no Start menu entry' }
+          # A file that does not match its checksum must not be installed.
+          $env:MULTISTREAMER_FROM = New-Item -ItemType Directory -Force "$env:TEMP\bad"
+          Set-Content "$env:TEMP\bad\multistreamer_windows_amd64.zip" 'x'
+          Set-Content "$env:TEMP\bad\checksums.txt" ('0' * 64 + '  multistreamer_windows_amd64.zip')
+          $refused = $false
+          try { Get-Content -Raw scripts/install.ps1 | Invoke-Expression } catch { $refused = "$_" -like '*damaged*' }
+          if (-not $refused) { throw 'a damaged download was accepted' }
+
       # The browserless engine on Windows is native code (a C++ CDM bridge and a
       # Media Foundation/waveOut sink), so build and test it the way the release
       # does: cgo with the MinGW toolchain preinstalled on the runner.

@@ -167,3 +167,28 @@ func TestLinuxCloseClosesSubscriptions(t *testing.T) {
 		t.Fatal("timed out waiting for closed subscription channel")
 	}
 }
+
+// The interface adds to the reported volume when + or - is pressed.
+func TestLinuxVolumeIsReported(t *testing.T) {
+	p := newWithEngine(&fakeGST{})
+	defer func() { _ = p.Close() }()
+
+	if st, _ := p.GetState(); st.Volume != 1 {
+		t.Fatalf("volume at start = %v, want 1", st.Volume)
+	}
+	states := p.Subscribe()
+	if err := p.SetVolume(0.8); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := p.GetState(); st.Volume != 0.8 {
+		t.Errorf("volume = %v, want 0.8", st.Volume)
+	}
+	select {
+	case s := <-states:
+		if s.Volume != 0.8 {
+			t.Errorf("announced volume = %v, want 0.8", s.Volume)
+		}
+	case <-time.After(2 * time.Second):
+		t.Error("the new volume was not announced")
+	}
+}

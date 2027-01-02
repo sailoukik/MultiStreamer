@@ -4,6 +4,21 @@ Notable changes to MultiStreamer. The format is based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.8.1] — 2027-01-02
+
+### Added
+- A Windows installer: one line in PowerShell downloads and checks MultiStreamer and adds it to the Start menu. See
+  [INSTALL.md](https://github.com/sailoukik/MultiStreamer/blob/main/docs/INSTALL.md#windows).
+
+### Changed
+- When `--local` asks for your music folder, Enter picks your Music folder, and a folder that does not exist is asked
+  for again instead of being saved.
+
+### Fixed
+- Volume with local files, YouTube Music and Navidrome on Linux. It always showed 0%, so `+` set it to 5% and `-` muted it.
+- `l` moves to the next band in the equalizer instead of opening the library.
+- The start screen says that `?` shows the keys.
+
 ## [2.8.0] — 2027-01-02
 
 ### Added

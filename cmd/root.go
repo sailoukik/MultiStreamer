@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
@@ -127,17 +126,15 @@ func runTUI(_ *cobra.Command, _ []string) error {
 		// If musicDir is still empty, prompt the user on the command line
 		// before launching the TUI.
 		if cfg.MusicDir == "" && !useSubsonic && !useYouTube {
-			fmt.Print("Enter path to your music directory: ")
-			dir, _ := bufio.NewReader(os.Stdin).ReadString('\n')
-			dir = strings.TrimSpace(dir)
-			if dir == "" {
-				return fmt.Errorf("no music directory provided")
+			dir, err := askMusicDir(os.Stdin, os.Stdout, defaultMusicDir())
+			if err != nil {
+				return err
 			}
 			cfg.MusicDir = dir
 			if saveErr := cfg.Save(cfgFile); saveErr != nil && debug {
 				fmt.Fprintf(os.Stderr, "debug: saving music dir: %v\n", saveErr)
 			}
-			fmt.Println("Music directory saved. You can change it anytime in Settings.")
+			fmt.Println("Saved. Start with --music-dir to use another folder.")
 		}
 
 		iconPath := assets.InstallIcon()
