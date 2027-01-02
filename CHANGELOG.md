@@ -4,6 +4,25 @@ Notable changes to MultiStreamer. The format is based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [2.9.0] — 2027-01-02
+
+### Added
+- Windows now has the features of the Linux version: YouTube Music, Navidrome and Subsonic, gapless playback, crossfade,
+  ReplayGain with loudness measurement, the spectrum, and OGG and AIFF files. It uses the same sound engine, which
+  comes with the download.
+- `:exclusive on` on Windows plays straight to your DAC at each file's own sample rate. It has not been tried on
+  real hardware yet, so start with a low volume.
+- Media keys and the Windows volume panel control local playback, not only Apple Music.
+- `multistreamer doctor` checks the sound engine, your sound devices and yt-dlp.
+
+### Changed
+- The Windows download holds several files, and updates replace all of them together. **Coming from 2.8.1 or older on
+  Windows, run the [install command](https://github.com/sailoukik/MultiStreamer/blob/main/docs/INSTALL.md#windows) once
+  more**, because those versions cannot update to this one by themselves.
+
+### Fixed
+- Pressing `+` or `-` before playing anything on a fresh install no longer drops the volume from 100% to 5% or 0%.
+
 ## [2.8.1] — 2027-01-02
 
 ### Added

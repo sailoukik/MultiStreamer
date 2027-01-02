@@ -71,7 +71,7 @@ func (m *Model) exclusiveChanged(msg exclusiveMsg) tea.Cmd {
 	case msg.card == "":
 		m.errMsg = "exclusive output is off"
 	case msg.lowered:
-		m.errMsg = fmt.Sprintf("playing directly to %s; it has no volume control, so MultiStreamer is now at %.0f%%", msg.card, safeVolume*100)
+		m.errMsg = fmt.Sprintf("playing directly to %s; the system volume does not apply to it, so MultiStreamer is now at %.0f%%", msg.card, safeVolume*100)
 	default:
 		m.errMsg = "playing directly to " + msg.card
 	}

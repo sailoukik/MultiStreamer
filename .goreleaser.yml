@@ -40,10 +40,9 @@ builds:
 
   - id: multistreamer-windows
     binary: multistreamer
-    # Cross-compiled by the Linux release job with MinGW: the native browserless
-    # engine is a C++ CDM bridge plus a Media Foundation sink, so this is a cgo
-    # build. The runtime is linked statically (see the #cgo directives), leaving
-    # multistreamer.exe with imports only of DLLs every Windows install has.
+    # Cross-compiled by the Linux release job with MinGW, against the GStreamer
+    # that scripts/windows/runtime.sh prepares in build/windows. The archive
+    # carries the same libraries, because the program cannot start without them.
     flags:
       - -mod=readonly
     ldflags:
@@ -57,6 +56,7 @@ builds:
       - CGO_ENABLED=1
       - CC=x86_64-w64-mingw32-gcc
       - CXX=x86_64-w64-mingw32-g++
+      - PKG_CONFIG_LIBDIR={{ .Env.GITHUB_WORKSPACE }}/build/windows/sdk/lib/pkgconfig
       - GOTOOLCHAIN=local
     goos:
       - windows
@@ -85,7 +85,9 @@ archives:
   - id: multistreamer-windows
     ids:
       - multistreamer-windows
-    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+    # Not "amd64": up to 2.8.1 the updater replaces only the program when it finds
+    # that name, which would leave it without its libraries.
+    name_template: "{{ .ProjectName }}_{{ .Os }}_x64"
     formats:
       - zip
     files:
@@ -93,6 +95,12 @@ archives:
       - NOTICE
       - README*
       - CHANGELOG*
+      # "**/*" leaves out the files at the top.
+      - src: build/windows/runtime/*.dll
+        dst: .
+        strip_parent: true
+      - src: build/windows/runtime/**/*
+        dst: .
 
 checksum:
   name_template: "checksums.txt"

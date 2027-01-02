@@ -12,6 +12,7 @@ on:
       - .goreleaser.yml
       - scripts/install.sh
       - scripts/install.ps1
+      - scripts/windows/**
 
 permissions:
   contents: read
@@ -38,6 +39,17 @@ jobs:
 
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y --fix-missing libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev g++-mingw-w64-x86-64
+
+      - name: Cache the Windows libraries
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            build/windows/work/dl
+            build/windows/work/ffmpeg
+          key: windows-runtime-${{ hashFiles('scripts/windows/*') }}
+
+      - name: Prepare GStreamer for Windows
+        run: scripts/windows/runtime.sh build/windows
 
       - name: Build the archives
         uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
@@ -123,13 +135,19 @@ jobs:
       - name: Check the archive and start the program
         shell: pwsh
         run: |
-          $h = (Get-FileHash multistreamer_windows_amd64.zip -Algorithm SHA256).Hash.ToLower()
-          if (-not (Select-String -Path checksums.txt -SimpleMatch multistreamer_windows_amd64.zip).Line.StartsWith($h)) { throw "checksum mismatch" }
+          $h = (Get-FileHash multistreamer_windows_x64.zip -Algorithm SHA256).Hash.ToLower()
+          if (-not (Select-String -Path checksums.txt -SimpleMatch multistreamer_windows_x64.zip).Line.StartsWith($h)) { throw "checksum mismatch" }
           $dir = "$env:LOCALAPPDATA\Programs\MultiStreamer"
           New-Item -ItemType Directory -Force $dir | Out-Null
-          Expand-Archive -Force multistreamer_windows_amd64.zip $dir
+          Expand-Archive -Force multistreamer_windows_x64.zip $dir
           & "$dir\multistreamer.exe" version
           if ($LASTEXITCODE -ne 0) { throw "multistreamer.exe exited with $LASTEXITCODE" }
+          # The runner has no sound device, so that is the one problem allowed here.
+          $report = & "$dir\multistreamer.exe" doctor
+          $report
+          if (-not ($report -match 'FLAC: can be played')) { throw 'the sound engine did not start' }
+          if ($report -match '^PROBLEM' -notmatch 'sound devices') { throw 'doctor found a problem' }
+          exit 0 # not the code doctor left behind
 
   publish:
     name: publish

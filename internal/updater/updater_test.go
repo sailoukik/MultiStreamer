@@ -236,7 +236,7 @@ func TestReleaseAsset(t *testing.T) {
 	}{
 		{"linux", "amd64", "multistreamer_linux_amd64.tar.gz", "multistreamer"},
 		{"darwin", "arm64", "multistreamer_darwin_arm64.tar.gz", "multistreamer"},
-		{"windows", "amd64", "multistreamer_windows_amd64.zip", "multistreamer.exe"},
+		{"windows", "amd64", "multistreamer_windows_x64.zip", "multistreamer.exe"},
 	}
 	for _, tc := range cases {
 		archive, binary := releaseAsset(tc.goos, tc.goarch)
@@ -401,7 +401,9 @@ func failRename(t *testing.T, match func(src string) bool) {
 	t.Cleanup(func() { rename = orig })
 }
 
-func isStaged(src string) bool { return strings.HasSuffix(src, ".new") }
+func isStaged(src string) bool {
+	return strings.HasSuffix(src, ".new") || strings.HasPrefix(filepath.Base(filepath.Dir(src)), "update-")
+}
 
 func isAside(src string) bool { return strings.Contains(filepath.Base(src), asideInfix) }
 
@@ -555,8 +557,13 @@ func TestUpdate_InstallsOverTheRunningBinary(t *testing.T) {
 	}
 	// Neither the staged binary nor, on Windows, the one moved aside - which
 	// nothing runs here - is left beside it.
-	if names := dirNames(t, filepath.Dir(exe)); !slices.Equal(names, []string{filepath.Base(exe)}) {
-		t.Errorf("files beside the installed binary = %v, want only %s", names, filepath.Base(exe))
+	// A Windows install takes the whole archive, which here includes a README.
+	wantNames := []string{filepath.Base(exe)}
+	if runtime.GOOS == "windows" {
+		wantNames = []string{"README.md", filepath.Base(exe)}
+	}
+	if names := dirNames(t, filepath.Dir(exe)); !slices.Equal(names, wantNames) {
+		t.Errorf("files beside the installed binary = %v, want %v", names, wantNames)
 	}
 }
 

@@ -1,11 +1,10 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 package gst
 
 import (
 	"encoding/binary"
 	"math"
-	"net/url"
 	"os"
 	"path/filepath"
 	"testing"
@@ -17,7 +16,7 @@ import (
 func capture(t *testing.T, format string, rgMode int, first, next string) []byte {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "out.raw")
-	p, err := newWithSink("audioconvert dithering=none ! audio/x-raw,format=" + format + " ! filesink location=" + out)
+	p, err := newWithSink("audioconvert dithering=none ! audio/x-raw,format=" + format + " ! filesink location=" + filepath.ToSlash(out))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +50,7 @@ func fileURI(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return (&url.URL{Scheme: "file", Path: abs}).String()
+	return FileURI(abs)
 }
 
 func floats(b []byte) []float32 {

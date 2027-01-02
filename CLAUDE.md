@@ -8,7 +8,8 @@ at the best quality its source offers. Linux is the main target; CI also covers 
 
 Done: M0 (foundation), M1 (local playback quality), M2 (one library, many sources),
 M3 (Navidrome / Subsonic), M4 (spectrum visualizer), M5 (crossfade and loudness), M9 (YouTube Music), M10 (exclusive output),
-M11 (large word-synced lyrics). In progress: **M7 (Apple Music with local files)**, which still needs a
+M11 (large word-synced lyrics),
+M12 (tidy library), M13 (Windows uses the same engine). In progress: **M7 (Apple Music with local files)**, which still needs a
 trial with a real account. M6 (Spotify) is postponed. Plan: `ROADMAP.md`.
 Update this section and the roadmap when a milestone is finished.
 
@@ -64,7 +65,7 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
   paths, so they must never reach Apple; `browserless/own_files_test.go` checks the requests.
 - `internal/player/player.go`: `Player` interface (transport, queue, EQ). Implementations:
   `browserless` (Apple Music), `local`, `demo`.
-- `internal/player/gst/player.go`: Linux GStreamer pipeline, mostly C in the cgo preamble.
+- `internal/player/gst/player.go`: GStreamer pipeline for Linux and Windows, mostly C in the cgo preamble.
   `SetNextURI` + `OnStreamStart` give gapless changes. ReplayGain runs in the audio filter, in
   32-bit float; with it off, samples pass through unchanged. `output_test.go` checks the exact
   output samples, so extend it when touching the filter chain.
@@ -72,14 +73,18 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
   remote streams must go through a local proxy.
 - `internal/player/local/player.go`: call `stageNext` after any change to the queue, position or
   repeat mode, so the engine always holds the right next track. New sources plug in with
-  `AddSource(prefix, resolver)`, which turns a track into a playable URI (Linux only so far).
+  `AddSource(prefix, resolver)`, which turns a track into a playable URI.
 - `internal/player/local/crossfade.go`: runs two engines and swaps them at each crossfade; callbacks of
   the engine that is not current are ignored. The fades themselves run inside the engine, by stream
   position. Settings must reach both engines: extend `configure` when adding one.
-- `internal/player/local/exclusive.go`, `alsa.go`: `:exclusive`. Reserves the card over D-Bus
+- `internal/player/local/exclusive.go`, `card_linux.go`, `card_windows.go`: `:exclusive`. On Linux it reserves the card over D-Bus
   (`org.freedesktop.ReserveDevice1`), then the engine uses `alsasink` on `hw:`. Only one engine can hold the
   card, so nothing may stage a crossfade meanwhile. PipeWire's volume no longer applies: a card without its own
   volume control must be turned down before it opens. Never test this on a card the user is listening to.
+- Windows: `scripts/windows/runtime.sh` prepares the GStreamer that the download carries, pinned in `packages.lock`.
+  Output goes through our own `volume` element before `wasapi2sink`, which has no volume in exclusive mode and would
+  play at full level. `wasapi2sink` also falls back to shared mode silently, so `exclusive_windows.go` asks WASAPI first.
+  A new plugin must be added to the script's list. Files and updates are replaced as a set (`updater/folder.go`).
 - `internal/loudness` (BS.1770 meter), `gst/measure.go` (decodes a file for it) and
   `local/leveler.go` (background queue, cached in `multistreamer/loudness.json`). File tags win over measurements.
 - `internal/spectrum`: FFT and bar levels. The engine taps samples after the filter and picks those at
@@ -99,7 +104,7 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
   changes from the original project no longer merge cleanly. Port them by hand.
 - The updater, `scripts/install.sh`, `scripts/install.ps1` (plain ASCII, runs in PowerShell 5.1) and `.goreleaser.yml` must point at `sailoukik/MultiStreamer`.
 - To release: set `internal/version/version.go`, add a dated `CHANGELOG.md` section, merge, then push the tag `vX.Y.Z`.
-  `release.yml` tries the archives on four Linux systems and Windows before publishing; there is no macOS download.
+  The Windows zip is named `x64`, not `amd64`, or updaters up to 2.8.1 would break their install. `release.yml` tries the archives on four Linux systems and Windows before publishing; there is no macOS download.
 - Releases must be numbered above the previous one, or the updater ignores them.
 - `gh` commands: pass `--repo sailoukik/MultiStreamer` when opening pull requests, because `gh`
   can target the parent repository of a fork.

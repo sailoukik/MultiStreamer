@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 package gst
 
@@ -33,7 +33,7 @@ func toneWAV(t *testing.T, amp float64, rate, frames int) string {
 func render(t *testing.T, prepare func(*Player), play func(*Player)) []float32 {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "out.raw")
-	p, err := newWithSink("audioconvert dithering=none ! audio/x-raw,format=F32LE ! filesink location=" + out)
+	p, err := newWithSink("audioconvert dithering=none ! audio/x-raw,format=F32LE ! filesink location=" + filepath.ToSlash(out))
 	if err != nil {
 		t.Fatal(err)
 	}

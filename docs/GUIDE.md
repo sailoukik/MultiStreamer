@@ -394,7 +394,7 @@ Configuration is stored as JSON at `~/.config/multistreamer/config.json` on Linu
 |----------|-----------------------|-------------------------|
 | **Linux** | In-process Widevine CDM + GStreamer (`playbin` + `equalizer-10bands`) | `.mp3`, `.flac`, `.m4a`, `.ogg`, `.wav`, `.aiff`, `.aif` |
 | **macOS** | In-process Widevine CDM + Core Audio (`AudioFileStream` + `AudioQueue`, 32-bit float PCM) | `.mp3`, `.flac`, `.m4a`, `.wav`, `.aiff`, `.aif` (`ExtAudioFile` + biquad EQ) |
-| **Windows** | In-process Widevine CDM + Media Foundation + `waveOut` (10-band biquad EQ) | `.mp3`, `.flac`, `.m4a` (Media Foundation + `waveOut` + biquad EQ) |
+| **Windows** | In-process Widevine CDM + Media Foundation + `waveOut` (10-band biquad EQ) | `.mp3`, `.flac`, `.m4a`, `.ogg`, `.wav`, `.aiff` (bundled GStreamer + WASAPI) |
 
 Widevine CDM resolution order: `MULTISTREAMER_CDM_PATH` → standard browser install paths (Chrome, Chromium, Brave, Edge, Firefox) → standalone official CDM auto-downloaded to `~/.cache/multistreamer/cdm` (Linux), `~/Library/Caches/multistreamer/cdm` (macOS), or `%LOCALAPPDATA%\multistreamer\cdm` (Windows).
 
@@ -403,7 +403,7 @@ Widevine CDM resolution order: `MULTISTREAMER_CDM_PATH` → standard browser ins
 When `hybrid_playback` is enabled, MultiStreamer indexes local lossless files under `music_dir` and plays them natively whenever an Apple Music queue track matches by **ISRC** or unambiguously by `(artist, album, title, track_number, duration ±2s)` (plus `disc_number` when tagged). Unmatched tracks continue streaming from Apple Music without interruption.
 
 - **Enable by default vs. per-run:** set `"hybrid_playback": true` together with `"music_dir"` in `config.json` to enable hybrid playback on every launch. Passing `--hybrid` on the command line enables it for the current session only (unlike `--music-dir <path>`, which persists `music_dir` to `config.json`).
-- **Supported files (no Apple Music cache):** MultiStreamer indexes standalone, DRM-free **`.flac`**, **ALAC `.m4a`**, **`.wav`**, and (on Linux/macOS) **`.aiff`/`.aif`** files (lossy `.mp3`/`.m4a`/`.ogg` files are skipped in hybrid mode). Apple Music's native offline download bundles (`.movpkg` directories containing FairPlay-encrypted `.frag` / `.m3u8` segments) cannot be read or decrypted locally.
+- **Supported files (no Apple Music cache):** MultiStreamer indexes standalone, DRM-free **`.flac`**, **ALAC `.m4a`**, **`.wav`**, and **`.aiff`/`.aif`** files (lossy `.mp3`/`.m4a`/`.ogg` files are skipped in hybrid mode). Apple Music's native offline download bundles (`.movpkg` directories containing FairPlay-encrypted `.frag` / `.m3u8` segments) cannot be read or decrypted locally.
 - **Directory layout:** any folder structure works — scanning walks `music_dir` recursively and matches purely on embedded audio tags (`ISRC` first, then metadata) rather than folder or file names. Symlinked directories/files pointing outside `music_dir` and non-regular paths are skipped.
 - **Scanning, progress & `:rescan`:** `music_dir` is scanned asynchronously on startup using an incremental metadata cache on disk, and can be re-indexed live without interrupting playback or your active queue/radio via `:rescan`. The **Now Playing** header shows live hybrid status (`hybrid: scanning…`, `hybrid: <N> tracks`, `hybrid: rescanning (<N>)`, `hybrid: no dir`, or `hybrid: scan failed`), and `:debug-logs` records `[hybrid] scanning <dir>…`, 30s walk/tag progress heartbeats, `[hybrid] indexed N lossless local track(s) in <dir>`, and `[hybrid] playing local <FORMAT>: <file>` (alongside the format badge switching to `FLAC`, `ALAC`, `WAV`, or `AIFF` on substitution).
 
@@ -428,7 +428,7 @@ multistreamer/
 │   ├── player/
 │   │   ├── browserless/        # In-process Widevine CDM bridge, fMP4 decryptor, HLS streamer & native sinks
 │   │   ├── demo/               # Credential-free fake player for --demo
-│   │   ├── gst/                # Linux GStreamer pipeline & custom ADTS parser
+│   │   ├── gst/                # GStreamer pipeline for Linux and Windows & custom ADTS parser
 │   │   ├── local/              # Local audio player (GStreamer / Core Audio / Media Foundation)
 │   │   ├── mpris/              # Linux MPRIS D-Bus server & external player bridge
 │   │   └── smtc/               # Windows System Media Transport Controls bridge

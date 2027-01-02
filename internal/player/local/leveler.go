@@ -1,14 +1,15 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 package local
 
 import (
 	"context"
 	"encoding/json"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
+
+	"github.com/sailoukik/MultiStreamer/internal/player/gst"
 )
 
 // levelAhead is how many queued tracks are measured in advance.
@@ -102,23 +103,23 @@ func (l *leveler) run(ctx context.Context) {
 }
 
 func (l *leveler) handle(ctx context.Context, uri string) {
-	u, err := url.Parse(uri)
-	if err != nil || u.Scheme != "file" {
+	path, ok := gst.FilePath(uri)
+	if !ok {
 		return
 	}
-	info, err := os.Stat(u.Path)
+	info, err := os.Stat(path)
 	if err != nil {
 		return
 	}
 	e := levelEntry{Size: info.Size(), ModNano: info.ModTime().UnixNano()}
 	same := func(o levelEntry) bool { return o.Size == e.Size && o.ModNano == e.ModNano }
-	if old, ok := l.seen[u.Path]; ok && same(old) {
+	if old, ok := l.seen[path]; ok && same(old) {
 		return
 	}
 	if l.cache == nil {
 		l.load()
 	}
-	if old, ok := l.cache[u.Path]; ok && same(old) {
+	if old, ok := l.cache[path]; ok && same(old) {
 		e = old
 	} else {
 		gain, peak, ok, err := l.measure(ctx, uri)
@@ -130,11 +131,11 @@ func (l *leveler) handle(ctx context.Context, uri string) {
 			if !ok {
 				e.Gain, e.Peak = 0, 0
 			}
-			l.cache[u.Path] = e
+			l.cache[path] = e
 			l.dirty = true
 		}
 	}
-	l.seen[u.Path] = e
+	l.seen[path] = e
 	if e.Measured {
 		l.apply(uri, e.Gain, e.Peak)
 	}

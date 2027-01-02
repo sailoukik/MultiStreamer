@@ -154,8 +154,57 @@ jobs:
       - name: Test release build mode
         run: CGO_ENABLED=0 go test -mod=readonly ./...
 
+  build-windows:
+    name: build-windows
+    runs-on: ubuntu-24.04 # like the release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install MinGW
+        run: sudo apt-get update && sudo apt-get install -y g++-mingw-w64-x86-64
+
+      - name: Cache the Windows libraries
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            build/windows/work/dl
+            build/windows/work/ffmpeg
+          key: windows-runtime-${{ hashFiles('scripts/windows/*') }}
+
+      - name: Prepare GStreamer for Windows
+        run: scripts/windows/runtime.sh build/windows
+
+      - name: Vet, and build the tests
+        env:
+          GOOS: windows
+          GOARCH: amd64
+          CGO_ENABLED: '1'
+          CC: x86_64-w64-mingw32-gcc
+          CXX: x86_64-w64-mingw32-g++
+        run: |
+          export PKG_CONFIG_LIBDIR=$PWD/build/windows/sdk/lib/pkgconfig
+          go vet -mod=readonly ./...
+          mkdir wintests
+          cp -r build/windows/runtime wintests/
+          for pkg in cmd internal/updater internal/player/gst internal/player/local internal/player/smtc internal/player/browserless internal/player/browserless/cdm; do
+            go test -mod=readonly -c -o "wintests/$(echo "$pkg" | tr / "~").test.exe" "./$pkg"
+          done
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: windows-tests
+          path: wintests
+          if-no-files-found: error
+          retention-days: 2
+
   test-windows:
     name: build-vet-test-windows
+    needs: build-windows
     runs-on: windows-latest
     env:
       CGO_ENABLED: '0'
@@ -196,24 +245,35 @@ jobs:
           if ($lnk.Arguments -notlike '*--local') { throw 'no Start menu entry' }
           # A file that does not match its checksum must not be installed.
           $env:MULTISTREAMER_FROM = New-Item -ItemType Directory -Force "$env:TEMP\bad"
-          Set-Content "$env:TEMP\bad\multistreamer_windows_amd64.zip" 'x'
-          Set-Content "$env:TEMP\bad\checksums.txt" ('0' * 64 + '  multistreamer_windows_amd64.zip')
+          Set-Content "$env:TEMP\bad\multistreamer_windows_x64.zip" 'x'
+          Set-Content "$env:TEMP\bad\checksums.txt" ('0' * 64 + '  multistreamer_windows_x64.zip')
           $refused = $false
           try { Get-Content -Raw scripts/install.ps1 | Invoke-Expression } catch { $refused = "$_" -like '*damaged*' }
           if (-not $refused) { throw 'a damaged download was accepted' }
 
-      # The browserless engine on Windows is native code (a C++ CDM bridge and a
-      # Media Foundation/waveOut sink), so build and test it the way the release
-      # does: cgo with the MinGW toolchain preinstalled on the runner.
-      - name: Native browserless engine (cgo)
-        shell: bash
+      # The sound engine, media keys and Apple Music player are C and C++ code, built
+      # like the release: by MinGW on Linux, with the same GStreamer.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: windows-tests
+          path: wintests
+
+      - name: Test the native code
+        shell: pwsh
         env:
-          CGO_ENABLED: '1'
+          MULTISTREAMER_NULL_AUDIO: '1' # the runner has no sound device
         run: |
-          gcc --version
-          go build -mod=readonly ./...
-          go vet -mod=readonly ./internal/player/browserless/... ./internal/player/local/... ./internal/player/smtc/... ./cmd/...
-          go test -mod=readonly -v ./internal/player/browserless/... ./internal/player/local/...
-          # The reader-side SMTC test skips itself where the runner cannot
-          # host or read media sessions.
-          go test -mod=readonly -v ./internal/player/smtc/...
+          $root = $PWD.Path
+          $env:PATH = "$root\wintests\runtime;$env:PATH"
+          $env:GST_PLUGIN_SYSTEM_PATH_1_0 = "$root\wintests\runtime\gstreamer-1.0"
+          $failed = @()
+          foreach ($exe in Get-ChildItem wintests\*.test.exe) {
+            $pkg = $exe.Name -replace '\.test\.exe$', '' -replace '~', '\'
+            Write-Host "::group::$pkg"
+            Push-Location $pkg
+            & $exe.FullName '-test.v' '-test.timeout=5m'
+            if ($LASTEXITCODE -ne 0) { $failed += $pkg }
+            Pop-Location
+            Write-Host '::endgroup::'
+          }
+          if ($failed) { throw "failed: $failed" }

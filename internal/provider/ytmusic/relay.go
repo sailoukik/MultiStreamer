@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,6 +50,9 @@ func FindYtDlp(configured string) (string, error) {
 	}
 	path, err := exec.LookPath(configured)
 	if err != nil {
+		if runtime.GOOS == "windows" {
+			return "", errors.New("YouTube Music needs yt-dlp, which was not found; run: winget install yt-dlp.yt-dlp, then open a new terminal")
+		}
 		return "", errors.New("YouTube Music needs yt-dlp, which was not found; install it or set yt_dlp_path in the config")
 	}
 	return path, nil

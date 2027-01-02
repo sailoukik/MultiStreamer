@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || (windows && cgo)
 
 package local
 
@@ -7,7 +7,7 @@ import (
 	"fmt"
 )
 
-// outputEngine is implemented by engines that can play to an ALSA device
+// outputEngine is implemented by engines that can play to a sound card
 // directly. An empty device selects the normal output.
 type outputEngine interface {
 	SetOutput(device string) error
@@ -15,7 +15,7 @@ type outputEngine interface {
 
 // ExclusiveCard implements player.ExclusiveOutput.
 func (p *Player) ExclusiveCard(name string) (card string, ownVolume bool, err error) {
-	var c alsaCard
+	var c soundCard
 	if name == "" {
 		p.mu.RLock()
 		c = p.exclusive // the sound server no longer lists a card in direct use
@@ -44,7 +44,7 @@ func (p *Player) SetExclusive(card string) (err error) {
 	p.outMu.Lock()
 	defer p.outMu.Unlock()
 
-	var c alsaCard
+	var c soundCard
 	if card != "" {
 		if c, err = parseCard(card); err != nil {
 			return err
@@ -70,7 +70,7 @@ func (p *Player) SetExclusive(card string) (err error) {
 		p.releaseCard()
 		p.releaseCard = nil
 	}
-	p.setExclusive(alsaCard{})
+	p.setExclusive(soundCard{})
 	if c.id == "" || err != nil {
 		return err
 	}
@@ -88,7 +88,7 @@ func (p *Player) SetExclusive(card string) (err error) {
 	return nil
 }
 
-func (p *Player) setExclusive(c alsaCard) {
+func (p *Player) setExclusive(c soundCard) {
 	p.mu.Lock()
 	p.exclusive = c
 	p.state.Output = ""

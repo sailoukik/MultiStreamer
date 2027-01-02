@@ -3,7 +3,7 @@
 package browserless
 
 /*
-#cgo windows LDFLAGS: -lmfuuid -lole32 -lwinmm -static -static-libgcc -static-libstdc++
+#cgo windows LDFLAGS: -lmfuuid -lole32 -lwinmm -static-libgcc -static-libstdc++ -Wl,-Bstatic -lstdc++ -lwinpthread -Wl,-Bdynamic
 #include "sink_windows.h"
 #include <stdlib.h>
 
