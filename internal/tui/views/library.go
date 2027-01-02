@@ -941,6 +941,6 @@ func (p playlistItem) FilterValue() string { return p.Name }
 
 type trackListItem struct{ t provider.Track }
 
-func (i trackListItem) Title() string       { return i.t.Title }
-func (i trackListItem) Description() string { return fmt.Sprintf("%s — %s", i.t.Artist, i.t.Album) }
+func (i trackListItem) Title() string       { return titleWithBadge(i.t) }
+func (i trackListItem) Description() string { return describeTrack(i.t) }
 func (i trackListItem) FilterValue() string { return i.t.Title + " " + i.t.Artist }

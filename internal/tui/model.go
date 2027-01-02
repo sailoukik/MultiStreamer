@@ -124,10 +124,20 @@ func (p *eqPanel) Update(msg tea.KeyPressMsg) tea.Cmd {
 func (p *eqPanel) View() string { return p.m.View() }
 func (p *eqPanel) Back() bool   { return false }
 
+// keysPanel wraps views.CheatsheetModel to satisfy ContentView.
+type keysPanel struct{ m *views.CheatsheetModel }
+
+func (p *keysPanel) NavKey() string                     { return "?" }
+func (p *keysPanel) NavLabel() string                   { return "keys" }
+func (p *keysPanel) SetSize(w, h int)                   { p.m.SetSize(w, h) }
+func (p *keysPanel) Update(msg tea.KeyPressMsg) tea.Cmd { p.m.Update(msg); return nil }
+func (p *keysPanel) View() string                       { return p.m.View() }
+func (p *keysPanel) Back() bool                         { return false }
+
 // aboutPanel wraps views.AboutModel to satisfy ContentView.
 type aboutPanel struct{ m *views.AboutModel }
 
-func (p *aboutPanel) NavKey() string   { return "?" }
+func (p *aboutPanel) NavKey() string   { return "" } // opened with :about
 func (p *aboutPanel) NavLabel() string { return "about" }
 func (p *aboutPanel) SetSize(w, h int) { p.m.SetSize(w, h) }
 func (p *aboutPanel) Update(msg tea.KeyPressMsg) tea.Cmd {
@@ -426,6 +436,7 @@ type Model struct {
 	feedP       *feedPanel
 	eqP         *eqPanel
 	aboutP      *aboutPanel
+	keysP       *keysPanel
 
 	// Terminal focus (#264). blurred is set by tea.BlurMsg and cleared by
 	// tea.FocusMsg; focusedAt records the last FocusMsg. suppressNextFocus is
@@ -517,8 +528,9 @@ type Model struct {
 	onReauth func() tea.Cmd
 	onLogout func()
 	onRescan func() (started bool, msg string)
-	// onRefresh reads the music folder again outside hybrid mode.
-	onRefresh  func(context.Context) (LibraryChange, error)
+	// folder is the music folder outside hybrid mode, or nil. While refreshing is
+	// set, a command is working on it.
+	folder     MusicFolder
 	refreshing bool
 
 	// Hybrid local-library status surfaced in the Now Playing header.
@@ -571,7 +583,7 @@ func New(cfg *config.Config, prov provider.Provider, plyr player.Player, opts Op
 		onReauth:       opts.OnReauth,
 		onLogout:       opts.OnLogout,
 		onRescan:       opts.OnRescan,
-		onRefresh:      opts.OnRefresh,
+		folder:         opts.MusicFolder,
 		preMuteVol:     -1,
 		artMode:        cfg.GetAlbumArt(),
 		artwork:        artworkCache{rendered: map[art.Size][]string{}},
@@ -599,8 +611,9 @@ func New(cfg *config.Config, prov provider.Provider, plyr player.Player, opts Op
 	m.vibe = views.NewVibe()
 	m.search = views.NewSearch(prov)
 	m.ratings = make(map[string]provider.Rating)
+	m.keysP = &keysPanel{m: views.NewCheatsheet()}
 	m.aboutP = &aboutPanel{m: views.NewAbout()}
-	m.panels = []ContentView{m.library, m.queue, m.lyricsP, m.feedP, m.eqP, m.aboutP}
+	m.panels = []ContentView{m.library, m.queue, m.lyricsP, m.feedP, m.eqP, m.aboutP, m.keysP}
 	for _, line := range opts.InitialLogs {
 		m.appendLog(line)
 	}
@@ -650,6 +663,7 @@ func (m *Model) Init() tea.Cmd {
 	if m.player != nil {
 		cmds = append(cmds, m.restoreAudioSettings()...)
 	}
+	cmds = append(cmds, m.watchFolder())
 	return tea.Batch(cmds...)
 }
 
@@ -831,6 +845,7 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.feedP.SetSize(contentW, panelH)
 		m.eqP.SetSize(contentW, panelH)
 		m.aboutP.SetSize(contentW, panelH)
+		m.keysP.SetSize(contentW, panelH)
 
 	case errTickMsg:
 		if msg.gen != m.errTickGen {
@@ -1143,6 +1158,12 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case libraryRefreshedMsg:
 		cmds = append(cmds, m.libraryRefreshed(msg))
+
+	case folderCheckedMsg:
+		cmds = append(cmds, m.folderChecked(msg))
+
+	case folderPreviewMsg:
+		m.folderPreviewed(msg)
 
 	case HybridStatusMsg:
 		if m.hybrid.scanning && !msg.Scanning && msg.Err == "" && m.provider != nil {
@@ -2223,6 +2244,8 @@ var allCommands = []cmdEntry{
 	{"debug-logs", "debug-logs", "Toggle debug log panel"},
 	{"refresh", "refresh", "Refresh the library: find files added to your music folder (F5)"},
 	{"rescan", "rescan", "Same as :refresh"},
+	{"organize", "organize [on|off|undo]", "Sort your music folder into Artist/Album folders (alone: preview)"},
+	{"keys", "keys", "Show the cheatsheet (?)"},
 	{"q", "q", "Quit MultiStreamer"},
 	{"quit", "quit", "Quit MultiStreamer"},
 }
@@ -2318,6 +2341,8 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 			_ = m.player.Close()
 		}
 		return tea.Quit
+	case cmd == "keys", cmd == "cheatsheet", cmd == "help":
+		return m.activatePanel(slices.Index(m.panels, ContentView(m.keysP)))
 	case cmd == "about":
 		for i, p := range m.panels {
 			if p == m.aboutP {
@@ -2665,6 +2690,9 @@ func (m *Model) executeCommand(cmd string) tea.Cmd {
 		m.errMsg = fmt.Sprintf("✓ Vibe backend → %s", strings.TrimSpace(backend+" "+modelArg))
 		m.errExpiry = time.Now().Add(4 * time.Second)
 		return m.detectVibePlannerCmd()
+
+	case cmd == "organize", strings.HasPrefix(cmd, "organize "):
+		return m.organizeCommand(strings.TrimSpace(strings.TrimPrefix(cmd, "organize")))
 
 	case cmd == "rescan", cmd == "refresh":
 		return m.refreshLibrary()
@@ -4797,7 +4825,7 @@ func (m *Model) enrichTrackFromQueue(t *provider.Track) {
 	}
 	if t.LocalFormat == "" {
 		t.LocalFormat = qt.LocalFormat
-		t.SampleRate, t.BitDepth = qt.SampleRate, qt.BitDepth
+		t.SampleRate, t.BitDepth, t.Bitrate = qt.SampleRate, qt.BitDepth, qt.Bitrate
 	}
 }
 
@@ -5126,6 +5154,11 @@ func (m *Model) statusLinesCached(w int) (raw, padded []string) {
 		case m.activePanel >= 0 && m.panels[m.activePanel] == m.aboutP:
 			parts = []string{
 				accent.Render("Enter") + muted.Render(" open the project page"),
+				accent.Render("esc") + muted.Render(" close"),
+			}
+		case m.activePanel >= 0 && m.panels[m.activePanel] == m.keysP:
+			parts = []string{
+				accent.Render("↑/↓") + muted.Render(" scroll"),
 				accent.Render("esc/?") + muted.Render(" close"),
 			}
 		default:
@@ -5151,6 +5184,7 @@ func (m *Model) statusLinesCached(w int) (raw, padded []string) {
 				accent.Render("r") + muted.Render(" repeat"),
 				discoverHint,
 				radioHint,
+				accent.Render("?") + muted.Render(" keys"),
 				accent.Render(":q") + muted.Render(" quit"),
 			}
 		}

@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	scanCacheVersion    = 3
+	scanCacheVersion    = 4
 	maxScanWorkers      = 8
 	maxScanCacheBytes   = 64 << 20 // 64 MiB cap on persisted directory index
 	maxCachedGenreCount = 16
@@ -398,6 +398,7 @@ func sanitizeCachedTrack(path string, t provider.Track) provider.Track {
 	t.AudioVariants = nil
 	t.LocalFormat = sanitizeCachedFormat(path, t.LocalFormat)
 	t.SampleRate, t.BitDepth = saneFormat(t.SampleRate, t.BitDepth)
+	t.Bitrate = saneBitrate(t.Bitrate)
 	return t
 }
 
@@ -532,4 +533,24 @@ func saveScanCache(path, dir string, entries map[string]cachedTrackEntry) {
 		return
 	}
 	_ = os.Rename(tmp, path)
+}
+
+// moveCached keeps what is known about files that moved, so that the next scan
+// does not read them all again. from maps new to old paths below dir.
+func moveCached(dir string, from map[string]string) {
+	path := scanCachePath(dir)
+	entries := loadScanCache(path, dir)
+	if len(entries) == 0 || len(from) == 0 {
+		return
+	}
+	found := make(map[string]cachedTrackEntry, len(from))
+	for now, before := range from {
+		old := filepath.Join(dir, before)
+		if e, ok := entries[old]; ok {
+			found[filepath.Join(dir, now)] = e
+			delete(entries, old)
+		}
+	}
+	maps.Copy(entries, found)
+	saveScanCache(path, dir, entries)
 }

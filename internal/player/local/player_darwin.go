@@ -338,6 +338,7 @@ import (
 	"fmt"
 	"math"
 	"runtime/cgo"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1074,10 +1075,19 @@ func (p *Player) Close() error {
 }
 
 // UpdateLibrary replaces the tracks queued IDs are looked up in, after the music
-// folder was read again. The queue and playback stay as they are.
-func (p *Player) UpdateLibrary(tracks []provider.Track) {
+// folder was read again. Queued files that moved, given by their old ID, get
+// their new path. Playback goes on.
+func (p *Player) UpdateLibrary(tracks []provider.Track, moved map[string]provider.Track) {
 	p.mu.Lock()
 	p.allTracks = append([]provider.Track{}, tracks...)
+	queue := slices.Clone(p.queue) // others may still read the old one
+	for i, t := range queue {
+		if now, ok := moved[t.ID]; ok {
+			now.Container = t.Container
+			queue[i] = now
+		}
+	}
+	p.queue = queue
 	p.mu.Unlock()
 }
 

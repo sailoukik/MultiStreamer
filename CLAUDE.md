@@ -47,8 +47,12 @@ SUBSONIC_TEST_URL=http://127.0.0.1:14533 SUBSONIC_TEST_PASSWORD=... SUBSONIC_TES
   never rewritten, so a new source needs its own prefix (`local:`, `local-album:`, `local-artist:`, `subsonic*:` and `ytm*:` are taken).
   A failing source becomes a warning while any other works. Used by `--local`, `--subsonic` and `--youtube`; add sources in `cmd/root.go`.
 - `internal/provider/local/search.go`: local search, and album and artist IDs. `internal/tui/search_scope.go`: which
-  source a search covers (`multi.SearchIn`), and refreshing the library (`F5`; `cmd/refresh.go` outside hybrid mode).
+  source a search covers (`multi.SearchIn`). `internal/tui/music_folder.go`: refreshing (`F5`).
   Bump `scanCacheVersion` when a new tag is read, or files already scanned never get it.
+- `internal/provider/local/organize.go`: `:organize`. It moves the user's own files, so it must never overwrite, must
+  write the undo list before moving, and must skip files in use. Try changes on a scratch folder only. `cmd/refresh.go`
+  drives it, and `UpdateLibrary` in every player and `followMoves` in the TUI give queued songs their new path.
+- `internal/tui/views/cheatsheet.go`: the `?` panel. README.md holds the same list, and a test compares them.
 - `internal/provider/subsonic`: API client, provider and relay. The relay serves original files on
   loopback under `/range/`, which makes the engine use the seekable `souphttpsrc`. Server URLs
   carry the login, so never put them in a `Track`, an error or a log.

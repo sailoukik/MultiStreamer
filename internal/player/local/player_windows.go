@@ -104,14 +104,21 @@ func newPlayer() *Player {
 }
 
 // UpdateLibrary replaces the tracks queued IDs are looked up in, after the music
-// folder was read again. The queue and playback stay as they are.
-func (p *Player) UpdateLibrary(tracks []provider.Track) {
+// folder was read again. Queued files that moved, given by their old ID, get
+// their new path. Playback goes on.
+func (p *Player) UpdateLibrary(tracks []provider.Track, moved map[string]provider.Track) {
 	library := make(map[string]provider.Track, len(tracks))
 	for _, t := range tracks {
 		library[t.ID] = t
 	}
 	p.mu.Lock()
 	p.library = library
+	for i, e := range p.q.entries {
+		if now, ok := moved[e.track.ID]; ok {
+			now.Container = e.track.Container
+			p.q.entries[i].track = now
+		}
+	}
 	p.mu.Unlock()
 }
 

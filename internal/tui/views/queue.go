@@ -16,10 +16,10 @@ type queueItem struct {
 }
 
 func (q queueItem) Title() string {
-	return fmt.Sprintf("%d. %s", q.pos, q.track.Title)
+	return fmt.Sprintf("%d. %s", q.pos, titleWithBadge(q.track))
 }
 func (q queueItem) Description() string {
-	return fmt.Sprintf("   %s — %s", q.track.Artist, q.track.Album)
+	return "   " + describeTrack(q.track)
 }
 func (q queueItem) FilterValue() string { return q.track.Title }
 

@@ -58,7 +58,7 @@ func albumsOf(tracks []provider.Track) []provider.Album {
 		a := &albums[i]
 		a.TrackCount++
 		if t.AlbumArtist == "" && !strings.EqualFold(a.Artist, t.Artist) {
-			a.Artist = "Various Artists"
+			a.Artist = variousArtists
 		}
 	}
 	return albums

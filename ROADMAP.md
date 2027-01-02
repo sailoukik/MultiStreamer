@@ -31,6 +31,8 @@ Each milestone must build, pass tests and CI, and be merged before the next one 
   own rate. Linux only.
 - [x] **M11: Large lyrics.** Word-by-word highlighting in large type, and seeking by clicking a word or line.
   Large type needs Kitty or Ghostty, and fontconfig; other terminals show the same lyrics in their own font.
+- [x] **M12: A tidy library (2.8.0).** Separate searches per source, local artist and album search, `F5` to refresh,
+  `:organize` for Artist/Album folders, quality badges, and a cheatsheet.
 
 ## Known limits
 

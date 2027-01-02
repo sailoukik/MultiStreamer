@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -761,12 +762,37 @@ func (p *Player) Close() error {
 	return nil
 }
 
+// StagedIDs lists the tracks whose files the engine may have opened to continue
+// with after the current one.
+func (p *Player) StagedIDs() []string {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	ids := make([]string, 0, len(p.staged))
+	for _, id := range p.staged {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	return ids
+}
+
 // UpdateLibrary replaces the tracks queued IDs are looked up in, after the music
-// folder was read again. The queue and playback stay as they are.
-func (p *Player) UpdateLibrary(tracks []provider.Track) {
+// folder was read again. Queued files that moved, given by their old ID, get
+// their new path. Playback goes on.
+func (p *Player) UpdateLibrary(tracks []provider.Track, moved map[string]provider.Track) {
 	p.mu.Lock()
 	p.allTracks = append([]provider.Track{}, tracks...)
+	queue := slices.Clone(p.queue) // others may still read the old one
+	for i, t := range queue {
+		if now, ok := moved[t.ID]; ok {
+			now.Container = t.Container
+			queue[i] = now
+		}
+	}
+	p.queue = queue
 	p.mu.Unlock()
+	if len(moved) > 0 {
+		p.stageNext()
+	}
 }
 
 // This replaces the internal queue with the given tracks. Called after

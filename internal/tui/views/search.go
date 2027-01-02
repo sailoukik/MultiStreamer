@@ -571,8 +571,12 @@ func (m *SearchModel) View() string {
 		switch {
 		case row.track != nil:
 			t := row.track
-			sb.WriteString(cur + tStyle.Render(t.Title) + "\n")
-			sb.WriteString("    " + dStyle.Render(fmt.Sprintf("%s — %s", t.Artist, t.Album)) + "\n")
+			badge := ""
+			if t.HiRes() {
+				badge = " " + HiResBadge()
+			}
+			sb.WriteString(cur + tStyle.Render(t.Title) + badge + "\n")
+			sb.WriteString("    " + dStyle.Render(describeTrack(*t)) + "\n")
 
 		case row.album != nil:
 			a := row.album

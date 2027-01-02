@@ -32,7 +32,13 @@ takes longer with a large library.
 2. Press Enter on a song to play it, or Tab to add it to the queue.
 3. Press `P` to play the whole list you are looking at.
 
-Added new files to the folder? Press F5 and they show up, without a restart.
+Added new files to the folder? Press F5 and they show up, without a restart. Songs with 24 bits or more have a `HI-RES`
+badge, and every song shows its format, such as `FLAC 24/96 · 2903 kbps`.
+
+Is the folder a mess? Type `:organize` to see how its files would be sorted into `Artist/Album` folders. `:organize on`
+does it, and sorts every file you add later. `:organize undo` puts them all back.
+
+Forgot a key? Press `?` for the cheatsheet.
 
 ## 3. Search
 

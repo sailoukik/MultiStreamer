@@ -6,6 +6,7 @@ import (
 	"math"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 const maxSampleRate = 1 << 20 // FLAC stores 20 bits; real files stay far below
@@ -156,4 +157,62 @@ func findALAC(r io.ReadSeeker, pos, end int64, depth int, budget *int) (int, int
 		pos += size
 	}
 	return 0, 0
+}
+
+const maxBitrate = 1 << 20 // kbps; real files stay far below
+
+// readBitrate returns the average bit rate in kbps, or 0 if it is unknown. It
+// leaves out tags at the start of FLAC and MP3 files, where covers are kept.
+func readBitrate(f io.ReadSeeker, path string, d time.Duration) int {
+	if d < time.Second {
+		return 0
+	}
+	end, err := f.Seek(0, io.SeekEnd)
+	if err != nil {
+		return 0
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return 0
+	}
+	start := int64(0)
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".flac":
+		start = flacAudioStart(f)
+	case ".mp3":
+		if skipID3v2(f) == nil {
+			start, _ = f.Seek(0, io.SeekCurrent)
+		}
+	}
+	return saneBitrate(int(math.Round(float64(end-start) * 8 / d.Seconds() / 1000)))
+}
+
+func saneBitrate(kbps int) int {
+	if kbps < 0 || kbps > maxBitrate {
+		return 0
+	}
+	return kbps
+}
+
+// flacAudioStart returns where the metadata of a FLAC file ends, or 0.
+func flacAudioStart(r io.ReadSeeker) int64 {
+	var b [4]byte
+	if skipID3v2(r) != nil {
+		return 0
+	}
+	if _, err := io.ReadFull(r, b[:]); err != nil || string(b[:]) != "fLaC" {
+		return 0
+	}
+	for range maxMetadataBlocks {
+		if _, err := io.ReadFull(r, b[:]); err != nil {
+			return 0
+		}
+		pos, err := r.Seek(int64(b[1])<<16|int64(b[2])<<8|int64(b[3]), io.SeekCurrent)
+		if err != nil {
+			return 0
+		}
+		if b[0]&0x80 != 0 {
+			return pos
+		}
+	}
+	return 0
 }

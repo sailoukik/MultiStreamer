@@ -198,7 +198,7 @@ Set `"theme": "<name>"` in `config.json` and restart MultiStreamer.
 | `d` | Open Discovery similarity picker / toggle Discovery Mode off |
 | `D` | Toggle Discovery adaptive seed drift (`locked` ↔ `drift`) while Discovery is active |
 | `R` | Toggle Radio Mode seeded by the currently playing track |
-| `?` | Toggle About & support panel |
+| `?` | Toggle the cheatsheet |
 | `:q` / `ctrl+c` | Quit |
 
 ### Search (`/`)
@@ -266,10 +266,10 @@ Search retains your last query, result list, scroll offset, and open artist view
 | `r` | Reset all bands to flat |
 | `esc` / `e` | Close equalizer panel |
 
-### Discovery (`d`) & About (`?`)
+### Discovery (`d`) & About (`:about`)
 
 - **Discovery picker:** `↑`/`↓` or `j`/`k` choose similarity preset (`0.95` same artist → `0.10` pure discovery), `enter` confirms (clearing leftover tracks ahead in auto mode and buffering 4 tracks), `+`/`-` adjust on the fly, `D` toggles adaptive seed drift, `f`/`x` feed live Love/Suggest-Less preferences into the session, `d` stops discovery.
-- **About (`?`):** `enter` opens the project page in your browser.
+- **About (`:about`):** `enter` opens the project page in your browser.
 
 ### Command mode (`:`)
 
@@ -288,8 +288,28 @@ Press `:` anywhere to open the command bar. Use `↑`/`↓` (`ctrl+p`/`ctrl+n`) 
 | `:art` | Toggle cover-art mode in the Now Playing panel (saved to config) |
 | `:debug-logs` | Toggle the debug log panel |
 | `:refresh` / `:rescan` | Refresh the local music folder in the background (same as `F5`) |
+| `:organize` | Preview sorting the music folder into `Artist/Album` folders; the log (`:debug-logs`) lists every move |
+| `:organize on` / `:organize off` | Sort it now and keep sorting new files / stop sorting new files |
+| `:organize undo` | Put every file that was moved back, and stop sorting new files |
+| `:keys` | Open the cheatsheet (same as `?`) |
 | `:about` | Open the About & support panel |
 | `:q` / `:quit` | Quit MultiStreamer |
+
+### Organizing the music folder
+
+`:organize on` moves each song to `Artist/Album/` inside your music folder, going by its tags:
+
+- The album artist names the folder, or the first artist if there is none. Songs without an album go to the artist's
+  folder. Compilations with several artists go to `Various Artists`, and albums with several discs get `CD 1`, `CD 2`.
+- Files keep their names. `.lrc` lyrics move with their song, and a cover moves when its whole folder does.
+- Nothing is overwritten or deleted, apart from folders that are left empty. These stay where they are: songs without an
+  artist tag, songs whose name is taken in the new folder, folders with a `.cue` sheet, and hidden folders.
+- While MultiStreamer is open, it looks for new files every five seconds. The song that is playing moves once another
+  one plays.
+- Other programs that remember file paths, such as playlists (`.m3u`) or another player's library, will not find moved
+  files. `:organize undo` brings them back. The list it uses is `organized-files.json`, next to your config file.
+
+It works with `--local`, `--youtube` and `--subsonic`, not with `--hybrid`.
 
 ---
 
