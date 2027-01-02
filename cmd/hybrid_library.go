@@ -31,7 +31,7 @@ type hybridLibrary struct {
 func newHybridLibrary(files *localProvider.Provider, apple appleSource) *hybridLibrary {
 	return &hybridLibrary{
 		Provider: multi.New(
-			multi.Source{Provider: files, Owns: multi.HasPrefix("local:", "local-album:")},
+			multi.Source{Provider: files, Owns: multi.HasPrefix(localProvider.Prefixes()...)},
 			multi.Source{Provider: apple}, // Apple IDs have no common prefix
 		),
 		apple: apple,
